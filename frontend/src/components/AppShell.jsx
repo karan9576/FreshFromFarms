@@ -6,6 +6,7 @@ import AnnouncementBar from './AnnouncementBar';
 import Chatbot from './Chatbot';
 import { X, Plus, Minus, ShoppingBag } from 'lucide-react';
 import axios from 'axios';
+import { usePathname } from 'next/navigation';
 
 import { getApiUrl } from '../utils/api';
 
@@ -53,6 +54,8 @@ export default function AppShell({ children }) {
   const [pincodeLoading, setPincodeLoading] = useState(false);
 
   const apiURL = getApiUrl();
+  const pathname = usePathname();
+  const isAdminRoute = pathname === '/admin' || pathname?.startsWith('/admin/');
   const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
 
   // Autofill email when user state changes
@@ -297,8 +300,15 @@ export default function AppShell({ children }) {
     }
   };
 
+  const ctx = { cart, addToCart, updateQuantity, removeFromCart, user, setUser, authLoading };
+
+  // The admin console has its own layout: no store header, cart or chat there.
+  if (isAdminRoute) {
+    return <AppContext.Provider value={ctx}>{children}</AppContext.Provider>;
+  }
+
   return (
-    <AppContext.Provider value={{ cart, addToCart, updateQuantity, removeFromCart, user, setUser, authLoading }}>
+    <AppContext.Provider value={ctx}>
       <AnnouncementBar />
       <Navbar cartCount={cartCount} onCartClick={() => setIsCartOpen(true)} user={user} setUser={setUser} authLoading={authLoading} />
       

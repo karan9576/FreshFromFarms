@@ -6,7 +6,7 @@ const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 const NUMERIC_CODE_REGEX = /^\d{6}$/;
 const PINCODE_REGEX = /^\d{6}$/;
 const PHONE_REGEX = /^[+]*[(]{0,1}[0-9]{1,4}[)]{0,1}[-\s./0-9]{7,15}$/;
-const URL_OR_PATH_REGEX = /^(https?:\/\/[^\s/$.?#].[^\s]*|\/[a-zA-Z0-9_.-]+)$/i;
+const URL_OR_PATH_REGEX = /^(https:\/\/[^\s/$.?#<>\"']+[^\s<>\"']*|\/(?!\/)[a-zA-Z0-9_.\/-]+)$/i;
 
 const sanitizeString = (str) => {
   if (typeof str !== 'string') return '';
@@ -185,9 +185,44 @@ exports.validateAddProduct = (req, res, next) => {
   next();
 };
 
+exports.validateUpdateProduct = (req, res, next) => {
+  const { name, price, description, flavour, imageUrl, inStock } = req.body || {};
+  const out = {};
+
+  if (name !== undefined) {
+    if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 100) return sendValidationError(res, 'Product name must be 2 to 100 characters.');
+    out.name = sanitizeString(name);
+  }
+  if (price !== undefined) {
+    const p = parseFloat(price);
+    if (isNaN(p) || p <= 0 || p > 1000000) return sendValidationError(res, 'Product price must be a valid positive number.');
+    out.price = p;
+  }
+  if (description !== undefined) {
+    if (typeof description !== 'string' || description.trim().length < 5 || description.trim().length > 2000) return sendValidationError(res, 'Description must be 5 to 2000 characters.');
+    out.description = sanitizeString(description);
+  }
+  if (flavour !== undefined) {
+    if (typeof flavour !== 'string') return sendValidationError(res, 'Invalid flavour.');
+    out.flavour = sanitizeString(flavour);
+  }
+  if (imageUrl !== undefined && imageUrl !== '') {
+    if (typeof imageUrl !== 'string' || !URL_OR_PATH_REGEX.test(imageUrl.trim())) return sendValidationError(res, 'Image URL must be a valid HTTP/HTTPS URL or relative path.');
+    out.imageUrl = imageUrl.trim();
+  }
+  if (inStock !== undefined) {
+    if (typeof inStock !== 'boolean') return sendValidationError(res, 'inStock must be true or false.');
+    out.inStock = inStock;
+  }
+  if (Object.keys(out).length === 0) return sendValidationError(res, 'Nothing to update.');
+
+  req.body = out;
+  next();
+};
+
 exports.validateUpdateOrderStatus = (req, res, next) => {
   const { status } = req.body || {};
-  const allowedStatuses = ['Pending', 'Processing', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'];
+  const allowedStatuses = ['Paid', 'Pending (COD)', 'Pending', 'Processing', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'];
 
   if (!status || typeof status !== 'string' || !allowedStatuses.includes(status.trim())) {
     return sendValidationError(res, `Order status must be one of: ${allowedStatuses.join(', ')}.`);

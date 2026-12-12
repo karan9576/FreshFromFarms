@@ -1,4 +1,4 @@
-import AdminDashboard from '../../src/views/AdminDashboard';
+import AdminApp from '../../src/admin/AdminApp';
 
 export const metadata = {
   title: 'Admin Management Console | FreshFromFarms',
@@ -10,5 +10,5 @@ export const metadata = {
 };
 
 export default function AdminPage() {
-  return <AdminDashboard />;
+  return <AdminApp />;
 }
