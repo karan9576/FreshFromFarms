@@ -6,40 +6,43 @@ const esc = (v) => String(v ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
+// Sends one email through Brevo. Throws if it could not be sent, so callers
+// never tell a customer "sent" when nothing went out.
+class EmailError extends Error {}
+
 const sendMailHelper = async (mailOptions) => {
   const senderEmail = process.env.SENDER_EMAIL || process.env.SMTP_USER || 'care@freshfromfarms.shop';
   const senderName = process.env.SENDER_NAME || 'FreshFromFarms';
   const cleanApiKey = process.env.BREVO_API_KEY ? process.env.BREVO_API_KEY.trim() : null;
 
-  if (cleanApiKey) {
-    try {
-      await axios.post(
-        'https://api.brevo.com/v3/smtp/email',
-        {
-          sender: {
-            name: senderName,
-            email: senderEmail
-          },
-          to: [{ email: mailOptions.to }],
-          subject: mailOptions.subject,
-          htmlContent: mailOptions.html
-        },
-        {
-          headers: {
-            'api-key': cleanApiKey,
-            'Content-Type': 'application/json'
-          },
-          timeout: 8000
-        }
-      );
-      console.log(`⚡ Email sent instantly via Brevo API to: ${mailOptions.to}`);
-    } catch (brevoErr) {
-      console.error('❌ Brevo API email send error:', brevoErr.response?.data || brevoErr.message);
-    }
-  } else {
-    console.warn('[Email] BREVO_API_KEY is missing from environment variables.');
+  if (!cleanApiKey) {
+    console.error('❌ [Email] BREVO_API_KEY is missing; email not sent to', mailOptions.to);
+    throw new EmailError('Email service is not configured.');
+  }
+  try {
+    await axios.post(
+      'https://api.brevo.com/v3/smtp/email',
+      {
+        sender: { name: senderName, email: senderEmail },
+        to: [{ email: mailOptions.to }],
+        ...(mailOptions.replyTo ? { replyTo: { email: mailOptions.replyTo } } : {}),
+        subject: mailOptions.subject,
+        htmlContent: mailOptions.html
+      },
+      { headers: { 'api-key': cleanApiKey, 'Content-Type': 'application/json' }, timeout: 8000 }
+    );
+    console.log(`⚡ Email sent via Brevo to: ${mailOptions.to}`);
+  } catch (brevoErr) {
+    console.error('❌ Brevo API email send error:', brevoErr.response?.data || brevoErr.message, '→', mailOptions.to);
+    throw new EmailError('Email could not be sent.');
   }
 };
+
+// For emails that must not block the request (order receipts, welcome mail): log failures only.
+exports.sendInBackground = (promise, label) => {
+  Promise.resolve(promise).catch((err) => console.error(`[Email] ${label} failed:`, err.message));
+};
+exports.EmailError = EmailError;
 
 exports.sendSignupEmail = async (userEmail, displayName) => {
   const storeUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
@@ -84,7 +87,7 @@ exports.sendSignupEmail = async (userEmail, displayName) => {
   };
 
   // Run asynchronously
-  sendMailHelper(mailOptions);
+  return sendMailHelper(mailOptions);
 };
 
 exports.sendOrderConfirmationEmail = async (order) => {
@@ -175,7 +178,7 @@ exports.sendOrderConfirmationEmail = async (order) => {
   };
 
   // Run asynchronously
-  sendMailHelper(mailOptions);
+  return sendMailHelper(mailOptions);
 };
 
 exports.sendAdminNewOrderNotification = async (order) => {
@@ -195,6 +198,7 @@ exports.sendAdminNewOrderNotification = async (order) => {
 
   const emailList = adminEmails.split(',').map(e => e.trim()).filter(Boolean);
 
+  const sends = [];
   for (const recipient of emailList) {
     const mailOptions = {
       to: recipient,
@@ -264,8 +268,10 @@ exports.sendAdminNewOrderNotification = async (order) => {
         </div>
       `
     };
-    sendMailHelper(mailOptions);
+    sends.push(sendMailHelper(mailOptions));
   }
+  const results = await Promise.allSettled(sends);
+  if (results.every((r) => r.status === 'rejected')) throw new EmailError('Admin notification could not be sent.');
 };
 
 exports.sendVerificationEmail = async (userEmail, displayName, verificationCode) => {
@@ -301,7 +307,7 @@ exports.sendVerificationEmail = async (userEmail, displayName, verificationCode)
     `
   };
 
-  sendMailHelper(mailOptions);
+  return sendMailHelper(mailOptions);
 };
 
 exports.sendNewsletterSignupEmail = async (userEmail) => {
@@ -337,12 +343,13 @@ exports.sendNewsletterSignupEmail = async (userEmail) => {
     `
   };
 
-  sendMailHelper(mailOptions);
+  return sendMailHelper(mailOptions);
 };
 
 exports.sendContactFormEmail = async (name, email, phone, message) => {
   const mailOptions = {
     to: process.env.ADMIN_EMAIL ? process.env.ADMIN_EMAIL.split(',')[0].trim() : 'care@freshfromfarms.shop',
+    replyTo: email,
     subject: `New Contact Form Query from ${String(name).slice(0, 80)} 🔑`,
     html: `
       <div style="font-family: 'Segoe UI', Arial, sans-serif; background-color: #f7f9f7; padding: 30px; border-radius: 12px; max-width: 600px; margin: 0 auto; border: 1px solid #e0eae0;">
@@ -388,5 +395,5 @@ exports.sendContactFormEmail = async (name, email, phone, message) => {
     `
   };
 
-  sendMailHelper(mailOptions);
+  return sendMailHelper(mailOptions);
 };

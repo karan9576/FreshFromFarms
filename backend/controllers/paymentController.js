@@ -137,8 +137,8 @@ exports.verifyPayment = async (req, res) => {
       // 4. Send invoice confirmation email
       try {
         const emailService = require('../services/emailService');
-        emailService.sendOrderConfirmationEmail(newOrder);
-        emailService.sendAdminNewOrderNotification(newOrder);
+        emailService.sendInBackground(emailService.sendOrderConfirmationEmail(newOrder), 'Order confirmation');
+        emailService.sendInBackground(emailService.sendAdminNewOrderNotification(newOrder), 'Admin order alert');
       } catch (err) {
         console.error('Error triggering order confirmation email notification:', err);
       }
@@ -179,8 +179,8 @@ exports.createCodOrder = async (req, res) => {
 
     try {
       const emailService = require('../services/emailService');
-      emailService.sendOrderConfirmationEmail(newOrder);
-      emailService.sendAdminNewOrderNotification(newOrder);
+      emailService.sendInBackground(emailService.sendOrderConfirmationEmail(newOrder), 'Order confirmation');
+      emailService.sendInBackground(emailService.sendAdminNewOrderNotification(newOrder), 'Admin order alert');
     } catch (err) {
       console.error('Error triggering COD order email notification:', err);
     }

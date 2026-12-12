@@ -140,10 +140,13 @@ exports.register = async (req, res) => {
         existingUser.verificationCodeExpires = new Date(Date.now() + 3600000);
         
         await existingUser.save();
-        await emailService.sendVerificationEmail(existingUser.email, existingUser.displayName, verificationCode);
-        
+        const resent = await emailService.sendVerificationEmail(existingUser.email, existingUser.displayName, verificationCode).then(() => true, () => false);
+
         return res.status(201).json({
-          message: 'Verification code resent to your email. Please verify to complete registration.',
+          message: resent
+            ? 'Verification code resent to your email. Please verify to complete registration.'
+            : "We couldn't send your verification code right now. Please tap \"Resend code\" in a minute.",
+          emailSent: resent,
           email: existingUser.email,
           requiresVerification: true
         });
@@ -175,11 +178,14 @@ exports.register = async (req, res) => {
 
     await newUser.save();
 
-    // Send verification email
-    await emailService.sendVerificationEmail(newUser.email, newUser.displayName, verificationCode);
+    // Send verification email (the account is kept even if sending fails, so "Resend code" works)
+    const sent = await emailService.sendVerificationEmail(newUser.email, newUser.displayName, verificationCode).then(() => true, () => false);
 
     res.status(201).json({
-      message: 'Verification code sent to your email. Please verify to complete registration.',
+      message: sent
+        ? 'Verification code sent to your email. Please verify to complete registration.'
+        : "Your account is created, but we couldn't send the verification code right now. Please tap \"Resend code\" in a minute.",
+      emailSent: sent,
       email: newUser.email,
       requiresVerification: true
     });
@@ -230,10 +236,12 @@ exports.login = async (req, res) => {
       user.verificationCodeExpires = new Date(Date.now() + 3600000);
       await user.save();
 
-      await emailService.sendVerificationEmail(user.email, user.displayName, verificationCode);
+      const sent = await emailService.sendVerificationEmail(user.email, user.displayName, verificationCode).then(() => true, () => false);
 
       return res.status(403).json({
-        message: 'Your email address is not verified. A new code has been sent to your inbox.',
+        message: sent
+          ? 'Your email address is not verified. A new code has been sent to your inbox.'
+          : "Your email address is not verified, and we couldn't send a new code right now. Please try again in a minute.",
         email: user.email,
         requiresVerification: true
       });
@@ -297,9 +305,7 @@ exports.verifyEmail = async (req, res) => {
     await user.save();
 
     // Trigger welcome signup email asynchronously
-    emailService.sendSignupEmail(user.email, user.displayName).catch(err => {
-      console.error('Welcome email trigger failed:', err.message);
-    });
+    emailService.sendInBackground(emailService.sendSignupEmail(user.email, user.displayName), 'Welcome email');
 
     // Track signup stat
     try {
@@ -363,6 +369,9 @@ exports.resendVerificationCode = async (req, res) => {
 
     res.json({ message: 'A new verification code has been sent to your email.' });
   } catch (error) {
+    if (error instanceof emailService.EmailError) {
+      return res.status(503).json({ message: "We couldn't send the code right now. Please try again in a few minutes." });
+    }
     console.error('Resend error:', error);
     res.status(500).json({ message: 'Error resending verification code. Please try again.' });
   }
@@ -383,6 +392,9 @@ exports.subscribeNewsletter = async (req, res) => {
 
     res.json({ message: 'Thank you! You have successfully subscribed. Check your inbox for your 10% discount code!' });
   } catch (error) {
+    if (error instanceof emailService.EmailError) {
+      return res.status(503).json({ message: "We couldn't send your discount code right now. Please try again in a few minutes." });
+    }
     console.error('Newsletter subscription error:', error);
     res.status(500).json({ message: 'Error processing subscription. Please try again.' });
   }
@@ -403,6 +415,9 @@ exports.submitContactForm = async (req, res) => {
 
     res.json({ message: 'Thank you! Your message has been sent successfully. We will get back to you shortly.' });
   } catch (error) {
+    if (error instanceof emailService.EmailError) {
+      return res.status(503).json({ message: "Sorry, we couldn't send your message right now. Please email care.freshfromfarms@gmail.com or call +91 98704 15174." });
+    }
     console.error('Contact form submission error:', error);
     res.status(500).json({ message: 'Error sending your message. Please try again.' });
   }
