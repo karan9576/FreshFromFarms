@@ -17,10 +17,10 @@ import Customers from './sections/Customers';
 import OrderDrawer from './sections/OrderDrawer';
 
 const NAV = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'orders', label: 'Orders', icon: ShoppingBag },
-  { id: 'products', label: 'Products', icon: Package },
-  { id: 'customers', label: 'Customers', icon: Users },
+  { id: 'overview', label: 'Overview', hint: 'Sales at a glance', icon: LayoutDashboard },
+  { id: 'orders', label: 'Orders', hint: 'Pack & ship', icon: ShoppingBag },
+  { id: 'products', label: 'Products', hint: 'Prices, stock, photos', icon: Package },
+  { id: 'customers', label: 'Customers', hint: 'Accounts & spend', icon: Users },
 ];
 
 const readHash = () => {
@@ -94,13 +94,13 @@ function Console({ me }) {
     <div className={`adm-app ${navOpen ? 'is-nav-open' : ''}`}>
       <aside className="adm-side" aria-label="Admin navigation">
         <div className="adm-brand">
-          <span className="adm-brand-mark">F</span>
-          <span>
-            <strong>FreshFromFarms</strong>
-            <small>Admin</small>
-          </span>
+          <Link href="/" className="adm-brand-logo" aria-label="FreshFromFarms store">
+            <img src="/brand/logo-white.webp" alt="FreshFromFarms" width="596" height="471" />
+          </Link>
+          <span className="adm-brand-tag">Admin</span>
           <button type="button" className="adm-icon-btn adm-side-close" onClick={() => setNavOpen(false)} aria-label="Close menu"><X size={18} /></button>
         </div>
+        <p className="adm-nav-label">Manage</p>
         <nav className="adm-nav">
           {NAV.map((n) => {
             const Icon = n.icon;
@@ -112,16 +112,29 @@ function Console({ me }) {
                 aria-current={section === n.id ? 'page' : undefined}
                 onClick={(e) => { e.preventDefault(); goTo(n.id); }}
               >
-                <Icon size={18} />
-                <span>{n.label}</span>
+                <span className="adm-nav-icon"><Icon size={18} /></span>
+                <span className="adm-nav-text">
+                  <span>{n.label}</span>
+                  <small>{n.hint}</small>
+                </span>
                 {n.id === 'orders' && openCount > 0 && <em className="adm-nav-count" aria-label={`${openCount} need action`}>{openCount}</em>}
               </a>
             );
           })}
         </nav>
         <div className="adm-side-foot">
-          <Link href="/" className="adm-side-link"><ExternalLink size={16} /> View store</Link>
-          <button type="button" className="adm-side-link" onClick={logout}><LogOut size={16} /> Log out</button>
+          <Link href="/" className="adm-side-store">
+            <ExternalLink size={16} />
+            <span>View live store</span>
+          </Link>
+          <div className="adm-side-me">
+            <Avatar name={me.displayName || me.email} src={me.picture} />
+            <span className="adm-side-me-text">
+              <strong>{me.displayName || 'Admin'}</strong>
+              <small>{me.email}</small>
+            </span>
+            <button type="button" className="adm-side-logout" onClick={logout} aria-label="Log out" title="Log out"><LogOut size={17} /></button>
+          </div>
         </div>
       </aside>
       <button type="button" className="adm-scrim" aria-label="Close menu" tabIndex={-1} onClick={() => setNavOpen(false)} />
