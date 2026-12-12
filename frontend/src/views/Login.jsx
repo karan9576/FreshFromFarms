@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import axios from 'axios';
-import { getApiUrl } from '../utils/api';
+import { getApiUrl, getAuthUrl } from '../utils/api';
 
 export default function Login({ setUser }) {
   const searchParams = useSearchParams();
@@ -27,7 +27,7 @@ export default function Login({ setUser }) {
   const [resendStatus, setResendStatus] = useState('');
 
   const cleanApiURL = getApiUrl();
-  const backendAuthUrl = `${cleanApiURL}/auth/google`;
+  const backendAuthUrl = `${getAuthUrl()}/google`;
 
   const handleSubmit = async (e) => {
     e.preventDefault();

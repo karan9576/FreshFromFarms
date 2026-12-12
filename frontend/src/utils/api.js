@@ -13,3 +13,11 @@ export const getApiUrl = () => {
   
   return 'http://localhost:5000/api';
 };
+
+// Browser-facing auth links (Google login, logout). In production they go
+// through this site's /api/auth proxy instead of the backend's own address.
+export const getAuthUrl = () => {
+  const api = getApiUrl();
+  if (api.includes('localhost') || api.includes('127.0.0.1')) return `${api}/auth`;
+  return '/api/auth';
+};

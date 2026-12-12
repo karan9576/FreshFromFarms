@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { ShoppingBag, Menu, ChevronDown, LogOut, Shield, ClipboardList, User, LogIn } from 'lucide-react';
-import { getApiUrl } from '../utils/api';
+import { getAuthUrl } from '../utils/api';
 import MobileDrawer from './MobileDrawer';
 
 export default function Navbar({ cartCount, onCartClick, user, setUser, authLoading }) {
@@ -14,8 +14,7 @@ export default function Navbar({ cartCount, onCartClick, user, setUser, authLoad
   const router = useRouter();
   const pathname = usePathname();
 
-  const cleanApiURL = getApiUrl();
-  const backendLogoutUrl = `${cleanApiURL}/auth/logout`;
+  const backendLogoutUrl = `${getAuthUrl()}/logout`;
 
   // Close dropdown when clicking outside
   useEffect(() => {

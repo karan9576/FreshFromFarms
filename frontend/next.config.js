@@ -12,6 +12,12 @@ const nextConfig = {
   // Ensure transpile for three.js / fiber if required
   transpilePackages: ['three', '@react-three/fiber', '@react-three/drei'],
   poweredByHeader: false,
+  // Google login runs through the store's own domain, so the browser never
+  // shows the backend's onrender.com address (Chrome flags shared hosts).
+  async rewrites() {
+    const backend = (process.env.BACKEND_ORIGIN || 'https://freshfromfarms-ly62.onrender.com').replace(/\/$/, '');
+    return [{ source: '/api/auth/:path*', destination: `${backend}/api/auth/:path*` }];
+  },
   async headers() {
     return [
       {

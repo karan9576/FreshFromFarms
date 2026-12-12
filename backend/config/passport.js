@@ -8,7 +8,9 @@ module.exports = function (passport) {
       {
         clientID: process.env.GOOGLE_CLIENT_ID,
         clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-        callbackURL: '/api/auth/google/callback',
+        // Set GOOGLE_CALLBACK_URL to https://freshfromfarms.shop/api/auth/google/callback
+        // once that URL is an authorised redirect URI in Google Cloud Console.
+        callbackURL: process.env.GOOGLE_CALLBACK_URL || '/api/auth/google/callback',
       },
       async (accessToken, refreshToken, profile, done) => {
         try {
