@@ -1,14 +1,17 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, Clock, ShieldCheck, Sprout, Star, Truck } from 'lucide-react';
+import { notFound } from 'next/navigation';
+import { BadgeCheck, Clock, ShieldCheck, Sprout, Star, Truck } from 'lucide-react';
+import { fetchCatalog, fetchProduct } from '../../../src/lib/catalog';
+import ProductBuy from './ProductBuy';
 
-const productThemes = {
-  'raw-makhana': { cutout: '/packs/raw.webp', back: '/packs/raw-back.webp', tint: '#e2ebc4', accent: '#14532d' },
-  'salted-makhana': { cutout: '/packs/salted.webp', tint: '#dde6ef', accent: '#1d3a6b' },
-  'peri-peri-makhana': { cutout: '/packs/periperi.webp', tint: '#f5dccb', accent: '#a8361a' },
-  'mint-makhana': { cutout: '/packs/mint.webp', tint: '#d6efe4', accent: '#0d6b5f' },
-  'cheese-makhana': { cutout: '/packs/cheese.webp', tint: '#f3e8c2', accent: '#8a5d08' }
-};
+// Product pages are built from the database and refreshed at most once a minute,
+// so edits in the admin panel reach the live page without a redeploy.
+export const revalidate = 60;
+export const dynamicParams = true;
+
+const SITE = 'https://freshfromfarms.shop';
+const abs = (url) => (url?.startsWith('http') ? url : `${SITE}${url || ''}`);
 
 // Marketplace SVG Brand Icons (Dev Feature)
 const AmazonIcon = () => (
@@ -42,214 +45,77 @@ const FlipkartMinutesIcon = () => (
   </svg>
 );
 
-const productsData = {
-  'raw-makhana': {
-    id: 'raw-makhana',
-    name: 'Raw Premium Organic Makhana',
-    price: 199,
-    originalPrice: 249,
-    description: '100% natural, unroasted water-cultivated raw Makhana harvested directly from the pristine water bodies of Bihar. Ideal for home roasting, kheer, and traditional fasting recipes.',
-    flavour: 'Raw',
-    rating: 4.9,
-    reviewsCount: 142,
-    image: '/raw.png',
-    weight: '250g',
-    nutrition: 'High Protein, Rich in Calcium, Low Glycemic Index'
-  },
-  'salted-makhana': {
-    id: 'salted-makhana',
-    name: 'Himalayan Pink Salt Roasted Makhana',
-    price: 229,
-    originalPrice: 279,
-    description: 'Slow-roasted in pure cold-pressed coconut oil and seasoned with authentic mineral-rich Himalayan Pink Salt. A crisp, healthy, guilt-free snack.',
-    flavour: 'Salted',
-    rating: 4.8,
-    reviewsCount: 118,
-    image: '/salted.png',
-    weight: '200g',
-    nutrition: 'Zero Trans Fat, Mineral Rich, Low Calorie'
-  },
-  'peri-peri-makhana': {
-    id: 'peri-peri-makhana',
-    name: 'Spicy Peri Peri Roasted Makhana',
-    price: 249,
-    originalPrice: 299,
-    description: 'Zesty African Bird’s Eye chili seasoning infused with roasted crunchy water-cultivated foxnuts. Perfectly spicy, bold, and nutrient-packed superfood.',
-    flavour: 'Peri Peri',
-    rating: 4.9,
-    reviewsCount: 185,
-    image: '/periperi.png',
-    weight: '200g',
-    nutrition: 'Antioxidant Rich, Oil-Free Roasted, Spicy & Bold'
-  },
-  'mint-makhana': {
-    id: 'mint-makhana',
-    name: 'Pudina Crisp Herb Roasted Makhana',
-    price: 239,
-    originalPrice: 289,
-    description: 'Infused with natural garden-fresh Pudina (Mint) leaves and mild tangy Indian spices. Refreshing, digestive, and crunch-packed healthy snack.',
-    flavour: 'Mint',
-    rating: 4.7,
-    reviewsCount: 96,
-    image: '/mint.png',
-    weight: '200g',
-    nutrition: 'Digestive Friendly, Fresh Herb Seasoning, Natural'
-  },
-  'cheese-makhana': {
-    id: 'cheese-makhana',
-    name: 'Creamy Cheddar Cheese Makhana',
-    price: 259,
-    originalPrice: 309,
-    description: 'Rich, creamy cheddar cheese dusting over slow-roasted water lily seeds. The ultimate kid-friendly and party snack alternative to fried potato chips.',
-    flavour: 'Cheese',
-    rating: 4.8,
-    reviewsCount: 104,
-    image: '/cheese.png',
-    weight: '200g',
-    nutrition: 'Calcium Boosted, Gourmet Cheese Seasoning, Kid Favorite'
-  }
-};
+const MARKETS = [
+  { key: 'amazon', label: 'Amazon', Icon: AmazonIcon, style: { background: '#232F3E', color: '#FF9900' } },
+  { key: 'flipkart', label: 'Flipkart', Icon: FlipkartIcon, style: { background: '#2874F0', color: '#FFE11B' } },
+  { key: 'blinkit', label: 'Blinkit', Icon: BlinkitIcon, style: { background: '#F7C600', color: '#111111' } },
+  { key: 'flipkartMinutes', label: 'FK Minutes', Icon: FlipkartMinutesIcon, style: { background: '#4F1A87', color: '#FFE11B' } },
+];
 
 export async function generateStaticParams() {
-  return [
-    { id: 'raw-makhana' },
-    { id: 'salted-makhana' },
-    { id: 'peri-peri-makhana' },
-    { id: 'mint-makhana' },
-    { id: 'cheese-makhana' }
-  ];
+  const products = await fetchCatalog();
+  return products.map((p) => ({ id: p.slug }));
 }
 
 export async function generateMetadata(props) {
-  const params = await props.params;
-  const productId = params?.id || 'raw-makhana';
-  const product = productsData[productId] || {
-    name: 'Organic Makhana (Foxnuts)',
-    description: '100% natural water-cultivated organic Makhana from Bihar farms.',
-    image: '/makhana.png'
-  };
-
+  const { id } = await props.params;
+  const product = await fetchProduct(id);
+  if (!product) return { title: 'Product not found | FreshFromFarms' };
   const title = `${product.name} | FreshFromFarms Organic Makhana`;
-  const description = `${product.description} Order online directly from FreshFromFarms Bihar water farms.`;
-  const canonicalUrl = `https://freshfromfarms.shop/product/${productId}`;
-
+  const description = `${product.desc} Order online directly from FreshFromFarms Bihar water farms.`;
+  const canonicalUrl = `${SITE}/product/${product.slug}`;
   return {
     title,
     description,
-    keywords: [
-      product.name,
-      'Organic Makhana',
-      'Buy Makhana Online',
-      'Bihar Foxnuts',
-      'Water Lily Seeds',
-      'Healthy Snacks',
-      'FreshFromFarms'
-    ],
-    alternates: {
-      canonical: canonicalUrl
-    },
-    openGraph: {
-      title,
-      description,
-      url: canonicalUrl,
-      siteName: 'FreshFromFarms',
-      images: [
-        {
-          url: product.image,
-          width: 800,
-          height: 800,
-          alt: product.name
-        }
-      ],
-      type: 'website'
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description,
-      images: [product.image]
-    }
+    keywords: [product.name, 'Organic Makhana', 'Buy Makhana Online', 'Bihar Foxnuts', 'Water Lily Seeds', 'Healthy Snacks', 'FreshFromFarms'],
+    alternates: { canonical: canonicalUrl },
+    openGraph: { title, description, url: canonicalUrl, siteName: 'FreshFromFarms', images: [{ url: abs(product.image), alt: product.name }], type: 'website' },
+    twitter: { card: 'summary_large_image', title, description, images: [abs(product.image)] },
   };
 }
 
 export default async function ProductDetailPage(props) {
-  const params = await props.params;
-  const productId = params?.id || 'raw-makhana';
-  const product = productsData[productId] || productsData['raw-makhana'];
+  const { id } = await props.params;
+  const product = await fetchProduct(id);
+  if (!product) notFound();
 
-  // Individual Product JSON-LD Schema
+  const availability = product.available ? 'InStock' : product.status === 'out_of_stock' ? 'OutOfStock' : 'PreOrder';
   const productJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    image: `https://freshfromfarms.shop${product.image}`,
-    description: product.description,
-    sku: product.id,
-    mpn: `FFF-${product.id.toUpperCase()}`,
-    brand: {
-      '@type': 'Brand',
-      name: 'FreshFromFarms'
-    },
+    image: abs(product.image),
+    description: product.details,
+    sku: product.slug,
+    brand: { '@type': 'Brand', name: 'FreshFromFarms' },
     offers: {
-      '@type': 'Offer',
-      url: `https://freshfromfarms.shop/product/${product.id}`,
+      '@type': 'AggregateOffer',
+      url: `${SITE}/product/${product.slug}`,
       priceCurrency: 'INR',
-      price: product.price,
-      priceValidUntil: '2027-12-31',
-      itemCondition: 'https://schema.org/NewCondition',
-      availability: 'https://schema.org/InStock',
-      seller: {
-        '@type': 'Organization',
-        name: 'FreshFromFarms'
-      }
+      lowPrice: Math.min(...product.variants.map((v) => v.price)),
+      highPrice: Math.max(...product.variants.map((v) => v.price)),
+      offerCount: product.variants.length,
+      availability: `https://schema.org/${availability}`,
     },
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: product.rating,
-      reviewCount: product.reviewsCount
-    }
+    ...(product.rating && product.reviewsCount ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: product.rating, reviewCount: product.reviewsCount } } : {}),
   };
-
-  const theme = productThemes[product.id] || {};
-
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'Home',
-        item: 'https://freshfromfarms.shop'
-      },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: 'Products',
-        item: 'https://freshfromfarms.shop/#shop'
-      },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: product.name,
-        item: `https://freshfromfarms.shop/product/${product.id}`
-      }
-    ]
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE },
+      { '@type': 'ListItem', position: 2, name: 'Products', item: `${SITE}/#shop` },
+      { '@type': 'ListItem', position: 3, name: product.name, item: `${SITE}/product/${product.slug}` },
+    ],
   };
+  const hasLinks = MARKETS.some((m) => product.links?.[m.key]);
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
-      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
 
-      <div className="pp" style={{ '--tint': theme.tint, '--accent': theme.accent }}>
-        {/* Breadcrumb Links */}
+      <div className="pp" style={{ '--tint': product.tint, '--accent': product.accent }}>
         <nav className="pp-crumbs" aria-label="Breadcrumb">
           <Link href="/">Home</Link>
           <span>/</span>
@@ -260,14 +126,11 @@ export default async function ProductDetailPage(props) {
 
         <div className="pp-grid">
           <div className="pp-media">
-            <img
-              src={theme.cutout || product.image}
-              alt={`${product.name} - 100% Organic Water-Cultivated Bihar Makhana Foxnuts`}
-            />
-            {theme.back && (
+            <img src={product.image} alt={`${product.name} - 100% Organic Water-Cultivated Bihar Makhana Foxnuts`} />
+            {product.backImage && (
               <div className="pp-gallery">
-                <a href={theme.cutout} target="_blank" rel="noreferrer" aria-label="Pack front"><img src={theme.cutout} alt="" /></a>
-                <a href={theme.back} target="_blank" rel="noreferrer" aria-label="Pack back"><img src={theme.back} alt="" /></a>
+                <a href={product.image} target="_blank" rel="noreferrer" aria-label="Pack front"><img src={product.image} alt="" /></a>
+                <a href={product.backImage} target="_blank" rel="noreferrer" aria-label="Pack back"><img src={product.backImage} alt="" /></a>
               </div>
             )}
           </div>
@@ -275,31 +138,30 @@ export default async function ProductDetailPage(props) {
           <div>
             <div className="pp-badges">
               <span className="pp-badge is-green"><Sprout size={14} /> 100% Organic & Preservative-Free</span>
-              <span className="pp-badge is-soon"><Clock size={14} /> Coming Soon</span>
+              {product.status === 'coming_soon' && <span className="pp-badge is-soon"><Clock size={14} /> Coming Soon</span>}
+              {product.status === 'out_of_stock' && <span className="pp-badge is-soon"><Clock size={14} /> Out of stock</span>}
             </div>
 
             <h1>{product.name}</h1>
 
-            <div className="pp-rating">
-              <strong><Star size={14} fill="currentColor" /> {product.rating} / 5.0</strong>
-              <span>({product.reviewsCount} Customer Reviews)</span>
-            </div>
+            {product.rating > 0 && product.reviewsCount > 0 && (
+              <div className="pp-rating">
+                <strong><Star size={14} fill="currentColor" /> {product.rating} / 5.0</strong>
+                <span>({product.reviewsCount} Customer Reviews)</span>
+              </div>
+            )}
 
-            <div className="pp-price">
-              <span className="now">₹{product.price}</span>
-              <span className="was">₹{product.originalPrice}</span>
-              <span className="save">Save ₹{product.originalPrice - product.price}</span>
-            </div>
+            <ProductBuy product={product} />
 
-            <p className="pp-desc">{product.description}</p>
+            <p className="pp-desc">{product.details}</p>
 
             <div className="pp-specs">
-              <div className="pp-spec"><span>Pack weight</span><span>{product.weight}</span></div>
+              <div className="pp-spec"><span>Pack sizes</span><span>{product.variants.map((v) => v.weight).join(' · ')}</span></div>
               <div className="pp-spec"><span>Flavour</span><span>{product.flavour}</span></div>
-              <div className="pp-spec"><span>Key nutrition</span><span>{product.nutrition}</span></div>
+              {product.highlights && <div className="pp-spec"><span>Key nutrition</span><span>{product.highlights}</span></div>}
             </div>
 
-            {product.id === 'raw-makhana' && (
+            {product.category === 'raw' && (
               <div className="pp-nutri">
                 <div className="pp-nutri-head"><strong>Nutrition facts</strong><span>Per 100 g · serving 25 g</span></div>
                 {[
@@ -312,20 +174,12 @@ export default async function ProductDetailPage(props) {
               </div>
             )}
 
-            <div className="pp-actions">
-              <Link href="/#shop" className="ff-btn ff-btn-primary">
-                Shop full collection <ArrowRight size={18} />
-              </Link>
-            </div>
-
-            {/* Marketplace Buy Options */}
             <div className="pp-mkt">
-              <h4>Coming soon on fast delivery apps</h4>
+              <h4>{hasLinks ? 'Also available on' : 'Coming soon on fast delivery apps'}</h4>
               <div className="pp-mkt-grid">
-                <span className="is-soon" aria-disabled="true" style={{ background: '#232F3E', color: '#FF9900' }}><AmazonIcon /> Amazon</span>
-                <span className="is-soon" aria-disabled="true" style={{ background: '#2874F0', color: '#FFE11B' }}><FlipkartIcon /> Flipkart</span>
-                <span className="is-soon" aria-disabled="true" style={{ background: '#F7C600', color: '#111111' }}><BlinkitIcon /> Blinkit</span>
-                <span className="is-soon" aria-disabled="true" style={{ background: '#4F1A87', color: '#FFE11B' }}><FlipkartMinutesIcon /> FK Minutes</span>
+                {MARKETS.map(({ key, label, Icon, style }) => (product.links?.[key]
+                  ? <a key={key} href={product.links[key]} target="_blank" rel="noopener noreferrer" style={style}><Icon /> {label}</a>
+                  : <span key={key} className="is-soon" aria-disabled="true" style={style}><Icon /> {label}</span>))}
               </div>
             </div>
 

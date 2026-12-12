@@ -1,0 +1,43 @@
+const mongoose = require('mongoose');
+const Product = require('../models/Product');
+const defaults = require('./defaultProducts');
+
+const slugify = (s) => String(s || 'product').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'product';
+
+// Runs at startup. Never overwrites a product the admin already manages (one with a slug).
+// 1. Old products without a slug are upgraded to the matching launch product (new images, pack sizes).
+// 2. Launch products that are missing are created.
+// 3. Any other old product gets a slug and is hidden, so the shop shows no duplicates; the admin can show it again.
+module.exports = async function ensureCatalog() {
+  if (mongoose.connection.readyState !== 1) return;
+  try {
+    const legacy = await Product.find({ $or: [{ slug: { $exists: false } }, { slug: null }, { slug: '' }] });
+    const used = new Set();
+    for (const def of defaults) {
+      if (await Product.exists({ slug: def.slug })) continue;
+      const old = legacy.find((p) => p.flavour === def.flavour && !used.has(String(p._id)));
+      if (old) {
+        used.add(String(old._id));
+        old.set({ ...def, status: 'coming_soon', visible: true });
+        await old.save();
+        console.log(`[catalog] upgraded old product to ${def.slug}`);
+      } else {
+        await Product.create({ ...def, status: 'coming_soon', visible: true });
+        console.log(`[catalog] created ${def.slug}`);
+      }
+    }
+    for (const p of legacy) {
+      if (used.has(String(p._id))) continue;
+      let slug = slugify(p.name);
+      while (await Product.exists({ slug })) slug = `${slugify(p.name)}-${Math.random().toString(36).slice(2, 6)}`;
+      p.set({ slug, visible: false, status: p.status || 'coming_soon' });
+      if (!p.imageUrl || /^\/(raw|salted|periperi|cheese|mint|makhana)\.png$/.test(p.imageUrl)) {
+        p.imageUrl = (defaults.find((d) => d.flavour === p.flavour) || defaults[0]).imageUrl;
+      }
+      await p.save();
+      console.log(`[catalog] hid duplicate old product "${p.name}" as ${slug}`);
+    }
+  } catch (err) {
+    console.error('[catalog] could not prepare products:', err.message);
+  }
+};

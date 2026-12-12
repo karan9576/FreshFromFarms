@@ -1,4 +1,8 @@
 import HomeClientWrapper from '../src/components/HomeClientWrapper';
+import { fetchCatalog } from '../src/lib/catalog';
+
+// Re-check the product list at most once a minute so admin changes reach the page.
+export const revalidate = 60;
 
 export const metadata = {
   title: 'FreshFromFarms | Buy Organic Makhana, Fox Nuts & Healthy Snacks Online India',
@@ -59,7 +63,8 @@ export const metadata = {
   }
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  const products = await fetchCatalog();
   // JSON-LD Structured Data for Google Rich Snippets
   const organizationSchema = {
     '@context': 'https://schema.org',
@@ -133,7 +138,7 @@ export default function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
       />
 
-      <HomeClientWrapper />
+      <HomeClientWrapper initialProducts={products} />
     </>
   );
 }

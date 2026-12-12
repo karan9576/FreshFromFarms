@@ -10,7 +10,7 @@ const Stat = require('./models/Stat');
 const { JWT_SECRET, SESSION_SECRET } = require('./config/secrets');
 
 // Connect to Database
-connectDB();
+connectDB().then(() => require('./data/ensureCatalog')());
 
 const app = express();
 app.disable('x-powered-by');
@@ -30,6 +30,8 @@ app.use((req, res, next) => {
 require('./config/passport')(passport);
 
 // Middleware
+// Image uploads from the admin panel carry a resized image, so they get a larger limit.
+app.use('/api/admin/media', express.json({ limit: '2mb' }));
 app.use(express.json({ limit: '100kb' }));
 const allowedOrigins = [
   'https://freshfromfarms.shop',
@@ -140,6 +142,7 @@ app.use(async (req, res, next) => {
 // API Routes
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/products', require('./routes/product'));
+app.use('/api/media', require('./routes/media'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/payment', require('./routes/payment'));
 

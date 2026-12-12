@@ -2,18 +2,12 @@ const express = require('express');
 const router = express.Router();
 const adminController = require('../controllers/adminController');
 const { authedRateLimiter } = require('../middleware/rateLimiter');
-const {
-  validateAddProduct,
-  validateUpdateProduct,
-  validateUpdateOrderStatus,
-  validateParamObjectId
-} = require('../middleware/inputValidator');
+const { validateUpdateOrderStatus, validateParamObjectId } = require('../middleware/inputValidator');
+const { validateCreateProduct, validateUpdateProduct } = require('../middleware/productValidator');
 
-// Middleware to check if admin
+// Admin only
 const isAdmin = (req, res, next) => {
-  if (req.user && req.user.isAdmin) {
-    return next();
-  }
+  if (req.user && req.user.isAdmin) return next();
   return res.status(403).json({ message: 'Access denied, admin only' });
 };
 
@@ -21,10 +15,17 @@ router.use(isAdmin);
 router.use(authedRateLimiter);
 
 router.get('/stats', adminController.getStats);
-router.post('/products', validateAddProduct, adminController.addProduct);
 router.get('/users', adminController.getUsers);
+
+router.get('/products', adminController.getProducts);
+router.post('/products', validateCreateProduct, adminController.addProduct);
+router.put('/products/reorder', adminController.reorderProducts);
 router.put('/products/:id', validateParamObjectId, validateUpdateProduct, adminController.updateProduct);
 router.delete('/products/:id', validateParamObjectId, adminController.deleteProduct);
+
+router.get('/media', adminController.listMedia);
+router.post('/media', adminController.uploadMedia);
+
 router.get('/orders', adminController.getOrders);
 router.put('/orders/:id/status', validateParamObjectId, validateUpdateOrderStatus, adminController.updateOrderStatus);
 

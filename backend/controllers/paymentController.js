@@ -2,6 +2,7 @@ const Razorpay = require('razorpay');
 const crypto = require('crypto');
 const Stat = require('../models/Stat');
 const Order = require('../models/Order');
+const Product = require('../models/Product');
 
 const getRazorpayInstance = () => {
   const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
@@ -16,34 +17,31 @@ const getRazorpayInstance = () => {
   };
 };
 
-// Server-side price list: the browser never decides what a customer pays.
-const PRICE_LIST = {
-  raw: { '50g': 79, '100g': 139, '1kg': 899 },
-  salted: { '50g': 89, '100g': 159, '1kg': 999 },
-  flavoured: { '50g': 99, '100g': 179, '1kg': 1099 }
-};
-
-const categoryFor = (name = '') => {
-  const n = String(name).toLowerCase();
-  if (n.includes('salt')) return 'salted';
-  if (n.includes('raw') || n.includes('foxnut') || n.includes('plain')) return 'raw';
-  return 'flavoured';
-};
-
-// Returns { items, total } priced on the server, or null if the cart is invalid
-const priceCart = (cartItems) => {
-  if (!Array.isArray(cartItems) || cartItems.length === 0 || cartItems.length > 50) return null;
+// Prices always come from the product database, never from the browser.
+// Returns { items, total }, or { error } when the cart can't be bought.
+const priceCart = async (cartItems, { paid = false } = {}) => {
+  if (!Array.isArray(cartItems) || cartItems.length === 0 || cartItems.length > 50) return { error: 'Your cart is empty or invalid.' };
+  const wanted = cartItems.map((item) => ({
+    key: typeof item?.slug === 'string' ? item.slug.trim().toLowerCase().slice(0, 80) : '',
+    name: typeof item?.name === 'string' ? item.name.replace(/<[^>]*>?/g, '').trim().slice(0, 100) : '',
+    weight: typeof item?.weight === 'string' ? item.weight.trim().replace(/\s+/g, '') : '',
+    quantity: Number(item?.quantity)
+  }));
+  const products = await Product.find({
+    $or: [{ slug: { $in: wanted.map((w) => w.key).filter(Boolean) } }, { name: { $in: wanted.map((w) => w.name).filter(Boolean) } }]
+  });
   const items = [];
-  for (const item of cartItems) {
-    const name = typeof item?.name === 'string' ? item.name.replace(/<[^>]*>?/g, '').trim().slice(0, 100) : '';
-    const weight = typeof item?.weight === 'string' ? item.weight.trim() : '';
-    const quantity = Number(item?.quantity);
-    const price = PRICE_LIST[categoryFor(name)][weight];
-    if (!name || !price || !Number.isInteger(quantity) || quantity < 1 || quantity > 100) return null;
-    items.push({ name, weight, price, quantity });
+  for (const w of wanted) {
+    const product = products.find((p) => (w.key && p.slug === w.key)) || products.find((p) => p.name === w.name);
+    if (!product || product.visible === false) return { error: `${w.name || 'An item'} is no longer available.` };
+    // Once a customer has paid, a later stock change must not block recording the order.
+    if (!paid && product.status !== 'available') return { error: `${product.name} is not available to order yet.` };
+    const variant = (product.variants || []).find((v) => v.weight.toLowerCase() === w.weight.toLowerCase());
+    if (!variant) return { error: `${product.name} is not sold in ${w.weight || 'that size'}.` };
+    if (!Number.isInteger(w.quantity) || w.quantity < 1 || w.quantity > 100) return { error: 'Invalid quantity.' };
+    items.push({ name: product.name, weight: variant.weight, price: variant.price, quantity: w.quantity });
   }
-  const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-  return { items, total };
+  return { items, total: items.reduce((sum, i) => sum + i.price * i.quantity, 0) };
 };
 
 const cleanShipping = (info = {}) => {
@@ -65,9 +63,9 @@ const shippingIsValid = (s) =>
 
 exports.createOrder = async (req, res) => {
   try {
-    const priced = priceCart(req.body.cartItems);
-    if (!priced) {
-      return res.status(400).json({ message: 'Your cart is invalid. Please refresh and try again.' });
+    const priced = await priceCart(req.body.cartItems);
+    if (priced.error) {
+      return res.status(400).json({ message: priced.error });
     }
 
     const { instance, keyId } = getRazorpayInstance();
@@ -104,8 +102,8 @@ exports.verifyPayment = async (req, res) => {
       }
 
       const shipping = cleanShipping(shippingInfo);
-      const priced = priceCart(cartItems);
-      if (!priced || !shippingIsValid(shipping)) {
+      const priced = await priceCart(cartItems, { paid: true });
+      if (priced.error || !shippingIsValid(shipping)) {
         return res.status(400).json({ message: 'Order details are incomplete. Please contact support with your payment ID.' });
       }
 
@@ -160,10 +158,10 @@ exports.createCodOrder = async (req, res) => {
       return res.status(401).json({ message: 'Please login to continue' });
     }
 
-    const priced = priceCart(req.body.cartItems);
+    const priced = await priceCart(req.body.cartItems);
     const shipping = cleanShipping(req.body.shippingInfo);
-    if (!priced) {
-      return res.status(400).json({ message: 'Cart items are required.' });
+    if (priced.error) {
+      return res.status(400).json({ message: priced.error });
     }
     if (!shippingIsValid(shipping)) {
       return res.status(400).json({ message: 'Please fill in all delivery details.' });

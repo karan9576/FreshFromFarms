@@ -19,4 +19,12 @@ export const statusMeta = (value) =>
 
 export const OPEN_STATUSES = ['Pending (COD)', 'Pending', 'Paid', 'Processing', 'Packed', 'Shipped', 'Out for Delivery'];
 
-export const FLAVOURS = ['Raw', 'Salted', 'Peri Peri', 'Cheese & Herbs', 'Mint & Lime'];
+export const FLAVOURS = ['Raw', 'Salted', 'Peri Peri', 'Cheese & Herbs', 'Mint & Lime', 'Other'];
+
+// Product availability on the store
+export const PRODUCT_STATUSES = [
+  { value: 'available', label: 'On sale', hint: 'Customers can add it to cart', tone: 'good' },
+  { value: 'coming_soon', label: 'Coming soon', hint: 'Shown, but not orderable yet', tone: 'warning' },
+  { value: 'out_of_stock', label: 'Out of stock', hint: 'Shown as sold out', tone: 'critical' },
+];
+export const productStatus = (v) => PRODUCT_STATUSES.find((s) => s.value === v) || PRODUCT_STATUSES[1];

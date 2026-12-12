@@ -661,6 +661,7 @@ body {
 .ff-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 .ff-card-head h3 { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.03em; color: var(--ff-ink); }
 .ff-card-price { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.03em; color: var(--accent); }
+.ff-card-mrp { margin-left: 6px; font-size: .85rem; font-weight: 500; color: #8a8a85; }
 .ff-card-desc { color: var(--ff-muted); font-size: 0.92rem; line-height: 1.6; margin: 0.4rem 0 1.1rem; min-height: 3.2em; }
 
 .ff-weights {
@@ -1516,3 +1517,5 @@ body {
   .ff-slides > img { transition: opacity 0.3s; scale: 1; }
   .ff-slides-bars span.is-now::after { animation: none; transform: scaleX(1); }
 }
+
+.pp-weights { margin: -0.4rem 0 1.4rem; max-width: 360px; }

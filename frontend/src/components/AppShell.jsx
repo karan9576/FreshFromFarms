@@ -203,7 +203,7 @@ export default function AppShell({ children }) {
         `${apiURL}/payment/order`, 
         { 
           amount: cartTotal,
-          cartItems: cart.map(({ name, weight, quantity }) => ({ name, weight, quantity })),
+          cartItems: cart.map(({ slug, name, weight, quantity }) => ({ slug, name, weight, quantity })),
           phone: phone ? phone.trim() : undefined,
           pincode: pincode ? pincode.trim() : undefined,
           address: addressLine1 ? addressLine1.trim() : undefined
@@ -234,7 +234,7 @@ export default function AppShell({ children }) {
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
-                cartItems: cart.map(({ name, weight, quantity }) => ({ name, weight, quantity })),
+                cartItems: cart.map(({ slug, name, weight, quantity }) => ({ slug, name, weight, quantity })),
                 shippingInfo: {
                   email,
                   phone,

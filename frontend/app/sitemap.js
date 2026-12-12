@@ -1,14 +1,12 @@
-export default function sitemap() {
+import { fetchCatalog } from '../src/lib/catalog';
+
+export const revalidate = 3600;
+
+export default async function sitemap() {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://freshfromfarms.shop';
   const currentDate = new Date();
 
-  const productRoutes = [
-    'raw-makhana',
-    'salted-makhana',
-    'peri-peri-makhana',
-    'mint-makhana',
-    'cheese-makhana'
-  ].map(slug => ({
+  const productRoutes = (await fetchCatalog()).map(({ slug }) => ({
     url: `${baseUrl}/product/${slug}`,
     lastModified: currentDate,
     changeFrequency: 'weekly',

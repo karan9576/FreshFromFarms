@@ -8,35 +8,12 @@ import { faqs } from '../data/faq';
 import {
   ArrowRight, ArrowUpRight, Clock, Sprout, Dumbbell, Wheat, BadgeCheck,
   Phone, Mail, ShieldCheck, Check, X, Plus, MapPin, Hand, Flame, Sparkles,
-  Leaf as LeafIcon, HeartPulse, DropletOff, FlaskConicalOff, RotateCcw, CalendarClock, Package, Sun, Play, Pause, Camera
+  Leaf as LeafIcon, HeartPulse, DropletOff, FlaskConicalOff, RotateCcw, CalendarClock, Package, Sun, Play, Pause, Camera, ShoppingBag
 } from 'lucide-react';
+import { useApp } from '../components/AppShell';
+import { fallbackCatalog, normalizeProduct } from '../lib/catalog';
 
-const fallbackProducts = [
-  { id: 1, name: 'Raw Makhana', category: 'raw', desc: 'Premium, unprocessed organic fox nuts straight from our water farms.', prices: { '50g': 79, '100g': 139, '1kg': 899 }, imgUrl: '/raw.png' },
-  { id: 2, name: 'Salted Makhana', category: 'salted', desc: 'Lightly roasted with trace rock salt for a pure, salty crunch.', prices: { '50g': 89, '100g': 159, '1kg': 999 }, imgUrl: '/salted.png' },
-  { id: 3, name: 'Peri Peri Makhana', category: 'flavoured', desc: "Spiced with fiery African bird's eye chili and premium herbs.", prices: { '50g': 99, '100g': 179, '1kg': 1099 }, imgUrl: '/periperi.png' },
-  { id: 4, name: 'Cheese & Herbs', category: 'flavoured', desc: 'Rich cheese dusting mixed with natural Italian oregano.', prices: { '50g': 99, '100g': 179, '1kg': 1099 }, imgUrl: '/cheese.png' },
-  { id: 5, name: 'Mint & Lime', category: 'flavoured', desc: 'Tangy lemon zest with dried mint leaves for a refreshing kick.', prices: { '50g': 99, '100g': 179, '1kg': 1099 }, imgUrl: '/mint.png' }
-];
-
-// Visual identity per flavour (matched from the product image / name)
-const flavourStyles = {
-  raw:      { slug: 'raw-makhana',       label: 'Raw Makhana',       cutout: '/packs/raw.webp',      tint: '#e2ebc4', accent: '#14532d', tag: 'Our first harvest' },
-  salted:   { slug: 'salted-makhana',    label: 'Salted Makhana',    cutout: '/packs/salted.webp',   tint: '#dde6ef', accent: '#1d3a6b', tag: 'Classic' },
-  periperi: { slug: 'peri-peri-makhana', label: 'Peri Peri Makhana', cutout: '/packs/periperi.webp', tint: '#f5dccb', accent: '#a8361a', tag: 'Spicy' },
-  cheese:   { slug: 'cheese-makhana',    label: 'Cheese Makhana',    cutout: '/packs/cheese.webp',   tint: '#f3e8c2', accent: '#8a5d08', tag: 'Cheesy' },
-  mint:     { slug: 'mint-makhana',      label: 'Mint Makhana',      cutout: '/packs/mint.webp',     tint: '#d6efe4', accent: '#0d6b5f', tag: 'Zesty' }
-};
-
-const getFlavour = (product) => {
-  const src = `${product?.imgUrl || ''} ${product?.name || ''}`.toLowerCase();
-  if (src.includes('peri')) return flavourStyles.periperi;
-  if (src.includes('cheese')) return flavourStyles.cheese;
-  if (src.includes('mint') || src.includes('pudina')) return flavourStyles.mint;
-  if (src.includes('salt')) return flavourStyles.salted;
-  if (src.includes('raw')) return flavourStyles.raw;
-  return null;
-};
+// Products come from the database (managed in the admin panel); see src/lib/catalog.js.
 
 // Marketplace brand icons
 const AmazonIcon = () => (
@@ -96,65 +73,72 @@ function MktChip({ href, className, title, children }) {
 }
 
 function ProductCard({ product }) {
-  const pricesObj = product?.prices || { '100g': product?.price || 199 };
-  const weights = Object.keys(pricesObj);
-  const [weight, setWeight] = useState(weights.includes('100g') ? '100g' : weights[0] || '100g');
-  const price = pricesObj[weight] || product?.price || 199;
-  const flavour = getFlavour(product);
-  const tint = flavour?.tint || '#ece5d6';
-  const accent = flavour?.accent || '#0f3b26';
-  const detailHref = flavour ? `/product/${flavour.slug}` : null;
-  const image = flavour?.cutout || product.imgUrl;
+  const { addToCart } = useApp() || {};
+  const [weight, setWeight] = useState(product.defaultWeight || product.variants[0]?.weight);
+  const [added, setAdded] = useState(false);
+  const variant = product.variants.find((v) => v.weight === weight) || product.variants[0];
+  const price = variant?.price || product.price;
+  const detailHref = `/product/${product.slug}`;
+  const soldOut = product.status === 'out_of_stock';
 
-  const media = (
-    <>
-      <span className="ff-card-soon"><Clock size={12} /> Coming soon</span>
-      {flavour && <span className="ff-card-tag">{flavour.tag}</span>}
-      <img src={image} alt={product.name} className={`ff-card-img ${flavour ? '' : 'is-plain'}`} loading="lazy" />
-    </>
-  );
+  const add = () => {
+    if (!addToCart || !variant) return;
+    addToCart({ id: product.id, slug: product.slug, name: product.name, image: product.image, imgUrl: product.image }, variant.weight, variant.price);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1600);
+  };
 
   return (
-    <article className="ff-card" style={{ '--tint': tint, '--accent': accent }}>
-      {detailHref ? (
-        <Link href={detailHref} className="ff-card-media" aria-label={`View ${product.name}`}>{media}</Link>
-      ) : (
-        <div className="ff-card-media">{media}</div>
-      )}
+    <article className="ff-card" style={{ '--tint': product.tint, '--accent': product.accent }}>
+      <Link href={detailHref} className="ff-card-media" aria-label={`View ${product.name}`}>
+        {product.status === 'coming_soon' && <span className="ff-card-soon"><Clock size={12} /> Coming soon</span>}
+        {soldOut && <span className="ff-card-soon"><Clock size={12} /> Out of stock</span>}
+        {product.tagline && <span className="ff-card-tag">{product.tagline}</span>}
+        <img src={product.image} alt={product.name} className="ff-card-img" loading="lazy" />
+      </Link>
 
       <div className="ff-card-body">
         <div className="ff-card-head">
           <h3>{product.name}</h3>
-          <span className="ff-card-price">₹{price}</span>
+          <span className="ff-card-price">
+            ₹{price}
+            {variant?.mrp > price && <s className="ff-card-mrp">₹{variant.mrp}</s>}
+          </span>
         </div>
         <p className="ff-card-desc">{product.desc}</p>
 
-        <div className="ff-weights" role="group" aria-label="Pack size">
-          {weights.map(w => (
-            <button
-              key={w}
-              type="button"
-              className={`ff-weight ${weight === w ? 'is-active' : ''}`}
-              aria-pressed={weight === w}
-              onClick={() => setWeight(w)}
-            >
-              {w}
-            </button>
-          ))}
-        </div>
+        {product.variants.length > 1 && (
+          <div className="ff-weights" role="group" aria-label="Pack size">
+            {product.variants.map((v) => (
+              <button
+                key={v.weight}
+                type="button"
+                className={`ff-weight ${weight === v.weight ? 'is-active' : ''}`}
+                aria-pressed={weight === v.weight}
+                onClick={() => setWeight(v.weight)}
+              >
+                {v.weight}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="ff-card-actions">
-          <button className="ff-btn ff-btn-soon" disabled>
-            <Clock size={16} /> Launching soon
-          </button>
-          {detailHref && (
-            <Link href={detailHref} className="ff-icon-btn" aria-label={`Details for ${product.name}`}>
-              <ArrowUpRight size={18} />
-            </Link>
+          {product.available ? (
+            <button type="button" className="ff-btn ff-btn-primary" onClick={add}>
+              {added ? <><Check size={16} /> Added</> : <><ShoppingBag size={16} /> Add to cart</>}
+            </button>
+          ) : (
+            <button className="ff-btn ff-btn-soon" disabled>
+              <Clock size={16} /> {soldOut ? 'Out of stock' : 'Launching soon'}
+            </button>
           )}
+          <Link href={detailHref} className="ff-icon-btn" aria-label={`Details for ${product.name}`}>
+            <ArrowUpRight size={18} />
+          </Link>
         </div>
         <div className="ff-mkt">
-          <span className="ff-mkt-label">Coming soon on</span>
+          <span className="ff-mkt-label">{Object.values(product.links || {}).some(Boolean) ? 'Also on' : 'Coming soon on'}</span>
           <div className="ff-mkt-row">
             <MktChip href={product.links?.amazon} className="is-amazon" title="Amazon"><AmazonIcon /><span>Amazon</span></MktChip>
             <MktChip href={product.links?.flipkart} className="is-flipkart" title="Flipkart"><FlipkartIcon /><span>Flipkart</span></MktChip>
@@ -292,9 +276,9 @@ function FarmVideo() {
   );
 }
 
-export default function Home() {
+export default function Home({ initialProducts }) {
   const [activeCategory, setActiveCategory] = useState('all');
-  const [products, setProducts] = useState(fallbackProducts);
+  const [products, setProducts] = useState(() => (initialProducts?.length ? initialProducts : fallbackCatalog()));
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterLoading, setNewsletterLoading] = useState(false);
   const [contactName, setContactName] = useState('');
@@ -342,20 +326,7 @@ export default function Home() {
     const fetchProducts = async () => {
       try {
         const res = await axios.get(`${getApiUrl()}/products`);
-        if (res.data && res.data.length > 0) {
-          setProducts(res.data.map(p => {
-            let category = 'flavoured';
-            if (p.flavour === 'Raw') category = 'raw';
-            else if (p.flavour === 'Salted') category = 'salted';
-
-            let prices;
-            if (p.price === 139) prices = { '50g': 79, '100g': 139, '1kg': 899 };
-            else if (p.price === 159) prices = { '50g': 89, '100g': 159, '1kg': 999 };
-            else prices = { '50g': Math.round(p.price * 0.57), '100g': p.price, '1kg': Math.round(p.price * 6.47) };
-
-            return { id: p._id, name: p.name, category, desc: p.description, prices, imgUrl: p.imageUrl || '/raw.png', links: p.links };
-          }));
-        }
+        if (Array.isArray(res.data) && res.data.length > 0) setProducts(res.data.map(normalizeProduct));
       } catch (err) {
         console.warn('API error fetching products, using local fallback:', err);
       }
@@ -762,8 +733,8 @@ export default function Home() {
             </div>
             <div className="ff-footer-col">
               <h4>Flavours</h4>
-              {Object.values(flavourStyles).map(f => (
-                <Link key={f.slug} href={`/product/${f.slug}`}>{f.label}</Link>
+              {products.map(p => (
+                <Link key={p.slug} href={`/product/${p.slug}`}>{p.name}</Link>
               ))}
             </div>
             <div className="ff-footer-col">

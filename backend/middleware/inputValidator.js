@@ -157,69 +157,6 @@ exports.validateTrackGuestOrder = (req, res, next) => {
 };
 
 // 3. Admin & Product Schema Validators
-exports.validateAddProduct = (req, res, next) => {
-  const { name, price, description, flavour, imageUrl } = req.body || {};
-
-  if (!name || typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 100) {
-    return sendValidationError(res, 'Product name is required (2 to 100 characters).');
-  }
-
-  const parsedPrice = parseFloat(price);
-  if (isNaN(parsedPrice) || parsedPrice <= 0 || parsedPrice > 1000000) {
-    return sendValidationError(res, 'Product price must be a valid positive number.');
-  }
-
-  if (!description || typeof description !== 'string' || description.trim().length < 5 || description.trim().length > 2000) {
-    return sendValidationError(res, 'Product description is required (5 to 2000 characters).');
-  }
-
-  if (imageUrl && (typeof imageUrl !== 'string' || !URL_OR_PATH_REGEX.test(imageUrl.trim()))) {
-    return sendValidationError(res, 'Product Image URL must be a valid HTTP/HTTPS URL or relative media path.');
-  }
-
-  req.body.name = sanitizeString(name);
-  req.body.price = parsedPrice;
-  req.body.description = sanitizeString(description);
-  if (flavour) req.body.flavour = sanitizeString(flavour);
-  if (imageUrl) req.body.imageUrl = imageUrl.trim();
-  next();
-};
-
-exports.validateUpdateProduct = (req, res, next) => {
-  const { name, price, description, flavour, imageUrl, inStock } = req.body || {};
-  const out = {};
-
-  if (name !== undefined) {
-    if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 100) return sendValidationError(res, 'Product name must be 2 to 100 characters.');
-    out.name = sanitizeString(name);
-  }
-  if (price !== undefined) {
-    const p = parseFloat(price);
-    if (isNaN(p) || p <= 0 || p > 1000000) return sendValidationError(res, 'Product price must be a valid positive number.');
-    out.price = p;
-  }
-  if (description !== undefined) {
-    if (typeof description !== 'string' || description.trim().length < 5 || description.trim().length > 2000) return sendValidationError(res, 'Description must be 5 to 2000 characters.');
-    out.description = sanitizeString(description);
-  }
-  if (flavour !== undefined) {
-    if (typeof flavour !== 'string') return sendValidationError(res, 'Invalid flavour.');
-    out.flavour = sanitizeString(flavour);
-  }
-  if (imageUrl !== undefined && imageUrl !== '') {
-    if (typeof imageUrl !== 'string' || !URL_OR_PATH_REGEX.test(imageUrl.trim())) return sendValidationError(res, 'Image URL must be a valid HTTP/HTTPS URL or relative path.');
-    out.imageUrl = imageUrl.trim();
-  }
-  if (inStock !== undefined) {
-    if (typeof inStock !== 'boolean') return sendValidationError(res, 'inStock must be true or false.');
-    out.inStock = inStock;
-  }
-  if (Object.keys(out).length === 0) return sendValidationError(res, 'Nothing to update.');
-
-  req.body = out;
-  next();
-};
-
 exports.validateUpdateOrderStatus = (req, res, next) => {
   const { status } = req.body || {};
   const allowedStatuses = ['Paid', 'Pending (COD)', 'Pending', 'Processing', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'];
