@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { getApiUrl } from '../utils/api';
+import { Sprout, HeartPulse, BadgeCheck, Phone, Mail, ShieldCheck, ArrowRight, Clock, MapPin } from 'lucide-react';
 
 const fallbackProducts = [
   { 
@@ -158,36 +159,20 @@ function ProductCard({ product, addToCart, cart = [], updateQuantity }) {
   const currentPrice = pricesObj[selectedWeight] || product?.price || 199;
 
   return (
-    <div className="product-card" style={{ position: 'relative' }}>
-      <span style={{ 
-        position: 'absolute', 
-        top: '12px', 
-        right: '12px', 
-        background: '#e67e22', 
-        color: '#ffffff', 
-        fontSize: '0.75rem', 
-        fontWeight: 800, 
-        padding: '4px 10px', 
-        borderRadius: '50px', 
-        letterSpacing: '0.5px', 
-        textTransform: 'uppercase', 
-        zIndex: 2, 
-        boxShadow: '0 4px 12px rgba(230,126,34,0.3)' 
-      }}>
-        ⏳ Coming Soon
-      </span>
+    <div className="product-card">
+      <span className="soon-badge"><Clock size={12} /> Coming Soon</span>
       <div className="product-image-container">
         <img src={product.imgUrl} alt={product.name} className="product-package-img" />
       </div>
       <div className="product-info">
         <h3>{product.name}</h3>
         <p>{product.desc}</p>
-        
+
         {/* Size/Weight Selector pills */}
         <div className="weight-selector">
           {availableWeights.map(weight => (
-            <button 
-              key={weight} 
+            <button
+              key={weight}
               className={`weight-pill ${selectedWeight === weight ? 'active' : ''}`}
               onClick={() => setSelectedWeight(weight)}
             >
@@ -198,108 +183,25 @@ function ProductCard({ product, addToCart, cart = [], updateQuantity }) {
 
         <div className="card-footer">
           <span className="price">₹{currentPrice}</span>
-          <button 
-            className="btn-primary" 
-            disabled 
-            style={{ 
-              background: '#95a5a6', 
-              cursor: 'not-allowed', 
-              opacity: 0.85, 
-              boxShadow: 'none' 
-            }}
-          >
+          <button className="btn-primary btn-disabled" disabled>
             Coming Soon
           </button>
         </div>
 
-        {/* Marketplace Buy Options (Dev Feature) */}
-        <div style={{ marginTop: '14px', paddingTop: '12px', borderTop: '1px dashed rgba(0,0,0,0.1)' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#777', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>
-            🛒 Buy On Fast Delivery Apps:
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-            <a 
-              href={product.links?.amazon || '#amazon'} 
-              target="_blank" 
-              rel="noreferrer"
-              style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                justify: 'center', 
-                gap: '6px', 
-                padding: '6px 8px', 
-                background: '#232F3E', 
-                color: '#FF9900', 
-                borderRadius: '6px', 
-                fontSize: '0.75rem', 
-                fontWeight: 700, 
-                textDecoration: 'none',
-                transition: 'transform 0.2s ease'
-              }}
-            >
+        {/* Marketplace Buy Options */}
+        <div className="mkt-block">
+          <div className="mkt-label">Also available on</div>
+          <div className="mkt-grid">
+            <a className="mkt-btn mkt-amazon" href={product.links?.amazon || '#amazon'} target="_blank" rel="noreferrer">
               <AmazonIcon /> Amazon
             </a>
-            <a 
-              href={product.links?.flipkart || '#flipkart'} 
-              target="_blank" 
-              rel="noreferrer"
-              style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                justify: 'center', 
-                gap: '6px', 
-                padding: '6px 8px', 
-                background: '#2874F0', 
-                color: '#FFE11B', 
-                borderRadius: '6px', 
-                fontSize: '0.75rem', 
-                fontWeight: 700, 
-                textDecoration: 'none',
-                transition: 'transform 0.2s ease'
-              }}
-            >
+            <a className="mkt-btn mkt-flipkart" href={product.links?.flipkart || '#flipkart'} target="_blank" rel="noreferrer">
               <FlipkartIcon /> Flipkart
             </a>
-            <a 
-              href={product.links?.blinkit || '#blinkit'} 
-              target="_blank" 
-              rel="noreferrer"
-              style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                justify: 'center', 
-                gap: '6px', 
-                padding: '6px 8px', 
-                background: '#F7C600', 
-                color: '#111111', 
-                borderRadius: '6px', 
-                fontSize: '0.75rem', 
-                fontWeight: 800, 
-                textDecoration: 'none',
-                transition: 'transform 0.2s ease'
-              }}
-            >
+            <a className="mkt-btn mkt-blinkit" href={product.links?.blinkit || '#blinkit'} target="_blank" rel="noreferrer">
               <BlinkitIcon /> Blinkit
             </a>
-            <a 
-              href={product.links?.flipkartMinutes || '#flipkart-minutes'} 
-              target="_blank" 
-              rel="noreferrer"
-              style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                justify: 'center', 
-                gap: '6px', 
-                padding: '6px 8px', 
-                background: '#4F1A87', 
-                color: '#FFE11B', 
-                borderRadius: '6px', 
-                fontSize: '0.75rem', 
-                fontWeight: 700, 
-                textDecoration: 'none',
-                transition: 'transform 0.2s ease'
-              }}
-            >
+            <a className="mkt-btn mkt-fkmin" href={product.links?.flipkartMinutes || '#flipkart-minutes'} target="_blank" rel="noreferrer">
               <FlipkartMinutesIcon /> FK Minutes
             </a>
           </div>
@@ -479,17 +381,17 @@ export default function Home({ addToCart, cart = [], updateQuantity }) {
       {/* Hero Section */}
       <section className="hero">
         <div className="hero-content">
-          <span className="hero-badge">Handpicked. Healthy. Natural.</span>
+          <span className="hero-badge"><span className="badge-dot"></span>Handpicked. Healthy. Natural.</span>
           <h1 className="hero-title">
             Bring The Nature <br />
-            Close To You
+            <span className="hero-accent">Close To You</span>
           </h1>
           <p className="hero-subtitle">
             Experience India's own GI-tagged superfood. Sourced directly from pristine farms, roasted to perfection, and delivered fresh to your doorstep.
           </p>
           <div className="hero-actions">
             <button className="btn-primary" onClick={() => document.getElementById('shop').scrollIntoView({ behavior: 'smooth' })}>
-              Shop Makhana
+              Shop Makhana <ArrowRight size={18} />
             </button>
             <button className="btn-secondary" onClick={() => document.getElementById('story').scrollIntoView({ behavior: 'smooth' })}>
               Our Heritage
@@ -588,15 +490,18 @@ export default function Home({ addToCart, cart = [], updateQuantity }) {
 
       {/* Feature Cards Section (Ref 2) */}
       <section className="features-section">
-        <div className="feat-card">
+        <div className="feat-card reveal">
+          <span className="feat-icon"><Sprout size={22} /></span>
           <h3>Sourced Responsibly</h3>
           <p>Harvested by local farmers using eco-friendly water cultivation techniques that respect biodiversity.</p>
         </div>
-        <div className="feat-card">
+        <div className="feat-card reveal">
+          <span className="feat-icon"><HeartPulse size={22} /></span>
           <h3>Nutrient Powerhouse</h3>
           <p>Rich in proteins, dietary fibers, calcium, and iron. The perfect oil-free snacks to fuel your day.</p>
         </div>
-        <div className="feat-card">
+        <div className="feat-card reveal">
+          <span className="feat-icon"><BadgeCheck size={22} /></span>
           <h3>GI Tagged Authenticity</h3>
           <p>Grown in the geographically certified water fields of Mithila, providing true authenticity of origin.</p>
         </div>
@@ -605,11 +510,12 @@ export default function Home({ addToCart, cart = [], updateQuantity }) {
       {/* Brand Story Section */}
       <section className="story-section" id="story">
         <div className="story-grid">
-          <div className="story-image-container">
+          <div className="story-image-container reveal">
             <img src="/hero_image.png" alt="Makhana product range mockup" className="story-img" />
+            <span className="story-chip"><MapPin size={14} /> Mithila, Bihar · GI Tagged</span>
           </div>
-          <div className="story-content">
-            <span className="hero-badge" style={{ background: 'rgba(12, 56, 35, 0.08)', color: 'var(--bg-dark)', border: '1px solid rgba(12, 56, 35, 0.15)' }}>Our Heritage</span>
+          <div className="story-content reveal">
+            <span className="hero-badge badge-light">Our Heritage</span>
             <h2>Pure Makhana, Clean Farming</h2>
             <p>
               We harvest our lotus seeds from the mineral-rich waters of Bihar, using sustainable farming methods. Each seed is hand-selected, cleaned, graded, and roasted to perfection. 
@@ -624,7 +530,7 @@ export default function Home({ addToCart, cart = [], updateQuantity }) {
       {/* Shop/Product Grid Section (Ref 2 & 3) */}
       <section className="shop-section" id="shop">
         <div className="section-header">
-          <span className="hero-badge" style={{ background: 'rgba(12, 56, 35, 0.08)', color: 'var(--bg-dark)', border: '1px solid rgba(12, 56, 35, 0.15)' }}>The Collection</span>
+          <span className="hero-badge badge-light">The Collection</span>
           <h2>Explore Our Products</h2>
           <p>A handpicked selection of healthy, roasted fox nut snacks.</p>
         </div>
@@ -647,10 +553,12 @@ export default function Home({ addToCart, cart = [], updateQuantity }) {
 
       {/* Middle Banner (Ref 2) */}
       <section className="middle-banner">
+        <div className="middle-banner-inner">
         <h2>Taste the Crunch of Nature</h2>
         <p>Subscribe to our newsletter for seasonal harvest deals, exclusive recipe insights, and health snacking guides.</p>
         <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <button className="btn-primary" onClick={() => document.getElementById('shop').scrollIntoView({ behavior: 'smooth' })}>Shop Now</button>
+          <button className="btn-primary" onClick={() => document.getElementById('shop').scrollIntoView({ behavior: 'smooth' })}>Shop Now <ArrowRight size={18} /></button>
+        </div>
         </div>
       </section>
 
@@ -658,7 +566,7 @@ export default function Home({ addToCart, cart = [], updateQuantity }) {
       <section id="contact" className="contact-section">
         <div className="contact-container">
           <div className="contact-info">
-            <span className="contact-badge">GET IN TOUCH</span>
+            <span className="hero-badge badge-light">Get In Touch</span>
             <h2>We'd Love to Hear From You</h2>
             <p className="contact-desc">
               Have questions about our organic harvesting, bulk orders, or product range? Sourced straight from the farms of India, we are here to help!
@@ -666,11 +574,7 @@ export default function Home({ addToCart, cart = [], updateQuantity }) {
             
             <div className="contact-details">
               <div className="contact-item">
-                <span className="contact-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <svg style={{ width: '22px', height: '22px', fill: 'none', stroke: 'currentColor', strokeWidth: '2.2', strokeLinecap: 'round', strokeLinejoin: 'round' }} viewBox="0 0 24 24">
-                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                  </svg>
-                </span>
+                <span className="contact-icon"><Phone size={20} /></span>
                 <div>
                   <h4>Call / WhatsApp Us</h4>
                   <p><a href="tel:+919870415174">+91 9870415174</a></p>
@@ -679,7 +583,7 @@ export default function Home({ addToCart, cart = [], updateQuantity }) {
               </div>
 
               <div className="contact-item">
-                <span className="contact-icon">✉️</span>
+                <span className="contact-icon"><Mail size={20} /></span>
                 <div>
                   <h4>Email Support</h4>
                   <p><a href="mailto:care.freshfromfarms@gmail.com">care.freshfromfarms@gmail.com</a></p>
@@ -687,7 +591,7 @@ export default function Home({ addToCart, cart = [], updateQuantity }) {
               </div>
 
               <div className="contact-item">
-                <span className="contact-icon">🛡️</span>
+                <span className="contact-icon"><ShieldCheck size={20} /></span>
                 <div>
                   <h4>Compliance & Registrations</h4>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginTop: '0.4rem', marginBottom: '0.6rem' }}>
@@ -740,8 +644,8 @@ export default function Home({ addToCart, cart = [], updateQuantity }) {
                   onChange={(e) => setContactPhone(e.target.value)}
                   disabled={contactLoading}
                 />
-                <span style={{ display: 'inline-block', marginTop: '0.4rem', fontSize: '0.8rem', color: '#cf5c36', fontWeight: 700, backgroundColor: 'rgba(207, 92, 54, 0.08)', padding: '0.2rem 0.6rem', borderRadius: '4px' }}>
-                  ⚡ We respond to call back requests within 1 hour!
+                <span className="form-hint">
+                  <Clock size={13} /> We respond to call back requests within 1 hour!
                 </span>
               </div>
               <div className="form-group">

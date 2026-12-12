@@ -1,6 +1,7 @@
 import Script from 'next/script';
 import '../src/styles/index.css';
 import '../src/App.css';
+import '../src/styles/modern.css';
 import AppShell from '../src/components/AppShell';
 
 export const metadata = {
