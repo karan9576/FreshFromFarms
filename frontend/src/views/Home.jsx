@@ -1,14 +1,14 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import axios from 'axios';
 import { getApiUrl } from '../utils/api';
 import { faqs } from '../data/faq';
 import {
   ArrowRight, ArrowUpRight, Clock, Sprout, Dumbbell, Wheat, BadgeCheck,
-  Phone, Mail, ShieldCheck, Check, X, Plus, MapPin, Hand, Flame, PackageCheck, Sparkles,
-  Leaf as LeafIcon, HeartPulse, DropletOff, FlaskConicalOff, RotateCcw, CalendarClock, Package
+  Phone, Mail, ShieldCheck, Plus, MapPin, Hand, Flame, Sparkles,
+  Leaf as LeafIcon, HeartPulse, DropletOff, FlaskConicalOff, RotateCcw, Sun, Play, Pause, Camera
 } from 'lucide-react';
 
 const fallbackProducts = [
@@ -153,37 +153,125 @@ function ProductCard({ product }) {
             </Link>
           )}
         </div>
-
-        <div className="ff-mkt">
-          <span className="ff-mkt-label">Coming soon on</span>
-          <div className="ff-mkt-row">
-            <MktChip href={product.links?.amazon} className="is-amazon" title="Amazon"><AmazonIcon /><span>Amazon</span></MktChip>
-            <MktChip href={product.links?.flipkart} className="is-flipkart" title="Flipkart"><FlipkartIcon /><span>Flipkart</span></MktChip>
-            <MktChip href={product.links?.blinkit} className="is-blinkit" title="Blinkit"><BlinkitIcon /><span>Blinkit</span></MktChip>
-            <MktChip href={product.links?.flipkartMinutes} className="is-fkmin" title="Flipkart Minutes"><FlipkartMinutesIcon /><span>Minutes</span></MktChip>
-          </div>
-        </div>
       </div>
     </article>
   );
 }
 
-const marqueeItems = ['100% Natural', 'GI-Tagged Mithila Makhana', 'Water Grown', 'No Preservatives', 'Hand Picked', 'Rich in Protein', 'Roasted to Perfection', 'Direct From Farmers'];
+// Real photos from our farm partners in Bhagalpur, Bihar (public/farm)
+const farmSlides = [
+  { src: '/farm/drying-1.webp', caption: 'Seeds laid out to sun-dry at first light' },
+  { src: '/farm/drying-2.webp', caption: 'Rows of foxnut seeds drying in the open yard' },
+  { src: '/farm/drying-4.webp', caption: 'Turning the seeds so every one dries evenly' },
+  { src: '/farm/grading.webp', caption: 'Sieves and baskets used to grade seeds by size' },
+  { src: '/farm/drying-3.webp', caption: 'A whole morning of harvest, drying in the sun' },
+  { src: '/farm/popped.webp', caption: 'Freshly popped makhana, still warm' },
+  { src: '/farm/drying-5.webp', caption: 'The drying yard, Bhagalpur, Bihar' },
+  { src: '/farm/store.webp', caption: 'Where the seeds rest before roasting' }
+];
 
 const steps = [
-  { icon: Hand, title: 'Harvested by hand', text: 'Local farmers gather lotus seeds from the mineral-rich water ponds of Bihar using traditional, eco-friendly cultivation.' },
-  { icon: Sparkles, title: 'Cleaned & graded', text: 'Every seed is hand-selected, cleaned and graded, so only the best pops make it into your pack.' },
-  { icon: Flame, title: 'Roasted to perfection', text: 'Slow-roasted for a clean, airy crunch. No artificial preservatives, no shortcuts.' },
-  { icon: PackageCheck, title: 'Packed fresh', text: 'Sealed fresh and shipped across India, with free shipping on orders above ₹499.' }
+  { icon: Sun, title: 'Sun-dried', text: 'Seeds from the ponds are spread on open yards and dried naturally in the sun.', img: '/farm/drying-2.webp' },
+  { icon: Sparkles, title: 'Graded by size', text: 'Hand sieves sort every seed, so each batch pops evenly.', img: '/farm/grading.webp' },
+  { icon: Flame, title: 'Roasted on fire', text: 'Seeds are roasted in iron pans over a wood fire, stirred constantly by hand.', img: '/farm/roasting.webp' },
+  { icon: Hand, title: 'Popped by hand', text: 'Each hot seed is cracked with a wooden mallet, and pops into a white puff of makhana.', img: '/farm/popped.webp' }
 ];
 
-const compareRows = [
-  ['Roasted, never deep-fried', true, false],
-  ['No artificial preservatives', true, false],
-  ['Naturally rich in protein & fibre', true, false],
-  ['Single-origin, traceable crop', true, false],
-  ['Seriously satisfying crunch', true, true]
-];
+// Auto-advancing crossfade slideshow; pauses on hover and while off-screen
+function FarmSlideshow({ slides }) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setVisible(true); return; }
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.2 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (paused || !visible || reduce) return;
+    const t = setTimeout(() => setIndex(i => (i + 1) % slides.length), 4500);
+    return () => clearTimeout(t);
+  }, [index, paused, visible, slides.length]);
+
+  return (
+    <div
+      ref={ref}
+      className={`ff-slides ${paused ? 'is-paused' : ''}`}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      aria-roledescription="carousel"
+      aria-label="Photos from the farm"
+    >
+      {slides.map((s, i) => (
+        <img
+          key={s.src}
+          src={s.src}
+          alt={s.caption}
+          className={i === index ? 'is-active' : ''}
+          loading={i < 2 ? 'eager' : 'lazy'}
+          aria-hidden={i !== index}
+        />
+      ))}
+      <div className="ff-slides-bars" aria-hidden="true">
+        {slides.map((s, i) => (
+          <span key={s.src} className={i < index ? 'is-done' : i === index ? 'is-now' : ''} />
+        ))}
+      </div>
+      <div className="ff-slides-caption">
+        <span className="ff-live"><Camera size={14} /> Raw from the farm</span>
+        <p aria-live="polite">{slides[index].caption}</p>
+      </div>
+      <div className="ff-slides-nav">
+        {slides.map((s, i) => (
+          <button key={s.src} type="button" aria-label={`Show photo ${i + 1}`} aria-current={i === index} onClick={() => setIndex(i)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FarmVideo() {
+  const ref = useRef(null);
+  const [playing, setPlaying] = useState(true);
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { v.pause(); setPlaying(false); return; }
+    if (typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { v.play().then(() => setPlaying(true)).catch(() => setPlaying(false)); }
+      else v.pause();
+    }, { threshold: 0.25 });
+    io.observe(v);
+    return () => io.disconnect();
+  }, []);
+
+  const toggle = () => {
+    const v = ref.current;
+    if (!v) return;
+    if (v.paused) { v.play(); setPlaying(true); } else { v.pause(); setPlaying(false); }
+  };
+
+  return (
+    <figure className="ff-video">
+      <video ref={ref} src="/farm/popping.mp4" poster="/farm/popping-poster.webp" muted loop playsInline preload="metadata" aria-label="Makhana being popped by hand with a wooden mallet" />
+      <figcaption>
+        <span className="ff-live is-rec">The making of makhana</span>
+        <p>Hot seeds, cracked by hand.</p>
+      </figcaption>
+      <button type="button" className="ff-video-btn" onClick={toggle} aria-label={playing ? 'Pause video' : 'Play video'}>
+        {playing ? <Pause size={16} /> : <Play size={16} />}
+      </button>
+    </figure>
+  );
+}
 
 export default function Home() {
   const [activeCategory, setActiveCategory] = useState('all');
@@ -327,15 +415,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ================= MARQUEE ================= */}
-      <div className="ff-marquee" aria-hidden="true">
-        <div className="ff-marquee-track">
-          {[...marqueeItems, ...marqueeItems].map((t, i) => (
-            <span key={i}>{t} <Sprout size={18} /></span>
-          ))}
-        </div>
-      </div>
-
       {/* ================= FEATURED: RAW FOXNUTS ================= */}
       <section className="ff-section ff-feature" id="raw">
         <div className="ff-wrap ff-feature-grid">
@@ -369,12 +448,6 @@ export default function Home() {
               <div><strong>0.1<small>g</small></strong><em>Total fat</em></div>
             </div>
             <p className="ff-stats-note">Per 100 g, approximate values. Serving size 25 g.</p>
-
-            <div className="ff-facts">
-              <div><Package size={16} /><span><strong>Net wt.</strong> 200 g</span></div>
-              <div><Sprout size={16} /><span><strong>Ingredients</strong> 100% Foxnuts (Makhana)</span></div>
-              <div><CalendarClock size={16} /><span><strong>Best before</strong> 180 days from packaging</span></div>
-            </div>
 
             <div className="ff-feature-actions">
               <button className="ff-btn ff-btn-soon" disabled><Clock size={16} /> Launching soon</button>
@@ -412,6 +485,16 @@ export default function Home() {
             {filteredProducts.map(product => (
               <ProductCard key={product.id} product={product} />
             ))}
+          </div>
+
+          <div className="ff-mkt ff-mkt-strip">
+            <span className="ff-mkt-label">Coming soon on</span>
+            <div className="ff-mkt-row">
+              <MktChip className="is-amazon" title="Amazon"><AmazonIcon /><span>Amazon</span></MktChip>
+              <MktChip className="is-flipkart" title="Flipkart"><FlipkartIcon /><span>Flipkart</span></MktChip>
+              <MktChip className="is-blinkit" title="Blinkit"><BlinkitIcon /><span>Blinkit</span></MktChip>
+              <MktChip className="is-fkmin" title="Flipkart Minutes"><FlipkartMinutesIcon /><span>Flipkart Minutes</span></MktChip>
+            </div>
           </div>
         </div>
       </section>
@@ -460,58 +543,32 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ================= STORY / PROCESS ================= */}
-      <section className="ff-section ff-story" id="story">
-        <div className="ff-wrap ff-story-grid">
-          <div className="ff-story-side">
-            <span className="ff-eyebrow">Our heritage</span>
-            <h2 className="ff-h2 is-light">From the ponds of Mithila <em>to your pantry.</em></h2>
-            <p>We harvest our lotus seeds from the mineral-rich waters of Bihar, using sustainable farming methods. We believe in bridging the gap between conscious farmers and health-conscious snackers.</p>
-            <div className="ff-story-img">
-              <img src="/packs/raw-back.webp" alt="" className="s-back" loading="lazy" />
-              <img src="/packs/raw.webp" alt="FreshFromFarms Foxnuts Makhana pack" className="s-front" loading="lazy" />
-            </div>
+      {/* ================= FARM / MAKING OF ================= */}
+      <section className="ff-section ff-farm" id="story">
+        <div className="ff-wrap">
+          <div className="ff-farm-head">
+            <span className="ff-eyebrow">Raw from the farm</span>
+            <h2 className="ff-h2 is-light">This is where your makhana <em>comes from.</em></h2>
+            <p>No studio, no filters. Real photos and video from the drying yards and roasting sheds of our farm partners in Bhagalpur, Bihar.</p>
           </div>
 
-          <ol className="ff-steps">
-            {steps.map(({ icon: Icon, title, text }, i) => (
-              <li key={title} className="ff-step">
-                <span className="ff-step-num">0{i + 1}</span>
-                <div>
-                  <h3><Icon size={20} /> {title}</h3>
+          <div className="ff-farm-media">
+            <FarmSlideshow slides={farmSlides} />
+            <FarmVideo />
+          </div>
+
+          <div className="ff-making">
+            <h3 className="ff-making-title">The making of makhana</h3>
+            <ol className="ff-making-steps">
+              {steps.map(({ icon: Icon, title, text, img }, i) => (
+                <li key={title} className="ff-making-step">
+                  <div className="ff-making-img"><img src={img} alt={title} loading="lazy" /></div>
+                  <span className="ff-step-num">0{i + 1}</span>
+                  <h4><Icon size={18} /> {title}</h4>
                   <p>{text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* ================= COMPARE ================= */}
-      <section className="ff-section ff-compare">
-        <div className="ff-wrap ff-compare-grid">
-          <div>
-            <span className="ff-eyebrow is-dark">Snack swap</span>
-            <h2 className="ff-h2">Same crunch. <em>Better choice.</em></h2>
-            <p className="ff-lead">Makhana scratches the same itch as a bag of chips, without the deep fryer. Here&apos;s how it stacks up.</p>
-            <button className="ff-btn ff-btn-dark" onClick={() => scrollTo('shop')}>
-              Make the swap <ArrowRight size={18} />
-            </button>
-          </div>
-
-          <div className="ff-table" role="table" aria-label="Makhana compared to typical fried chips">
-            <div className="ff-tr ff-th" role="row">
-              <span role="columnheader"></span>
-              <span role="columnheader" className="is-us">FreshFromFarms</span>
-              <span role="columnheader">Fried chips</span>
-            </div>
-            {compareRows.map(([label, us, them]) => (
-              <div className="ff-tr" role="row" key={label}>
-                <span role="cell">{label}</span>
-                <span role="cell" className="is-us">{us ? <Check size={18} /> : <X size={18} />}</span>
-                <span role="cell" className={them ? 'is-yes' : 'is-no'}>{them ? <Check size={18} /> : <X size={18} />}</span>
-              </div>
-            ))}
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
       </section>
