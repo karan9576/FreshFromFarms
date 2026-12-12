@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { ShoppingBag, Menu, X, ChevronDown, LogOut, Shield, ClipboardList, User, LogIn } from 'lucide-react';
+import { ShoppingBag, Menu, ChevronDown, LogOut, Shield, ClipboardList, User, LogIn } from 'lucide-react';
 import { getApiUrl } from '../utils/api';
+import MobileDrawer from './MobileDrawer';
 
 export default function Navbar({ cartCount, onCartClick, user, setUser, authLoading }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -32,6 +33,8 @@ export default function Navbar({ cartCount, onCartClick, user, setUser, authLoad
     setIsMobileMenuOpen(false);
   }, [pathname]);
 
+  const closeMobileMenu = useCallback(() => setIsMobileMenuOpen(false), []);
+
   const handleLogout = (e) => {
     e.preventDefault();
     localStorage.removeItem('token');
@@ -55,14 +58,15 @@ export default function Navbar({ cartCount, onCartClick, user, setUser, authLoad
         <button 
           className="mobile-menu-toggle" 
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          aria-label="Toggle Navigation Menu"
+          aria-label="Open menu"
+          aria-expanded={isMobileMenuOpen}
         >
-          {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+          <Menu size={24} />
         </button>
       </div>
 
       {/* Navigation Links */}
-      <ul className={`nav-links ${isMobileMenuOpen ? 'active' : ''}`}>
+      <ul className="nav-links">
         <li>
           <Link href="/" className={pathname === '/' ? 'active-link' : ''}>Shop</Link>
         </li>
@@ -169,8 +173,17 @@ export default function Navbar({ cartCount, onCartClick, user, setUser, authLoad
         </li>
       </ul>
       
-      {/* Mobile Drawer Overlay background */}
-      {isMobileMenuOpen && <div className="mobile-menu-overlay" onClick={() => setIsMobileMenuOpen(false)}></div>}
+      <MobileDrawer
+        open={isMobileMenuOpen}
+        onClose={closeMobileMenu}
+        pathname={pathname}
+        user={user}
+        authLoading={authLoading}
+        cartCount={cartCount}
+        onCartClick={onCartClick}
+        onLogout={handleLogout}
+        logoutUrl={backendLogoutUrl}
+      />
     </nav>
   );
 }
