@@ -50,7 +50,7 @@ function Console({ me }) {
     window.location.hash = id;
     setSection(id);
     setNavOpen(false);
-    window.scrollTo({ top: 0 });
+    document.querySelector('.adm-main')?.scrollTo({ top: 0 });
   }, []);
 
   const load = useCallback(async () => {
