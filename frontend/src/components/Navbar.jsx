@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { ShoppingBag, Menu, X, ChevronDown, LogOut, Shield, ClipboardList, User, LogIn, Sprout } from 'lucide-react';
+import { ShoppingBag, Menu, X, ChevronDown, LogOut, Shield, ClipboardList, User, LogIn } from 'lucide-react';
 import { getApiUrl } from '../utils/api';
 
 export default function Navbar({ cartCount, onCartClick, user, setUser, authLoading }) {
@@ -43,8 +43,7 @@ export default function Navbar({ cartCount, onCartClick, user, setUser, authLoad
   return (
     <nav className="navbar">
       <Link href="/" className="nav-brand" aria-label="FreshFromFarms home">
-        <span className="nav-brand-mark"><Sprout size={18} /></span>
-        <span>Fresh<em>from</em>Farms</span>
+        <img src="/brand/logo-color.webp" alt="FreshFromFarms — Nature's Finest" className="nav-logo" />
       </Link>
       
       {/* Mobile action buttons (Cart + Hamburger) */}

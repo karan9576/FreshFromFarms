@@ -7,7 +7,8 @@ import { getApiUrl } from '../utils/api';
 import { faqs } from '../data/faq';
 import {
   ArrowRight, ArrowUpRight, Clock, Sprout, Dumbbell, Wheat, BadgeCheck,
-  Phone, Mail, ShieldCheck, Check, X, Plus, MapPin, Hand, Flame, PackageCheck, Sparkles
+  Phone, Mail, ShieldCheck, Check, X, Plus, MapPin, Hand, Flame, PackageCheck, Sparkles,
+  Leaf as LeafIcon, HeartPulse, DropletOff, FlaskConicalOff, RotateCcw, CalendarClock, Package
 } from 'lucide-react';
 
 const fallbackProducts = [
@@ -20,11 +21,11 @@ const fallbackProducts = [
 
 // Visual identity per flavour (matched from the product image / name)
 const flavourStyles = {
-  raw:      { slug: 'raw-makhana',       label: 'Raw Makhana',       cutout: '/cutouts/raw.webp',      tint: '#e3ead6', accent: '#2f5d3a', tag: 'Pure' },
-  salted:   { slug: 'salted-makhana',    label: 'Salted Makhana',    cutout: '/cutouts/salted.webp',   tint: '#dde4ee', accent: '#1f3a66', tag: 'Classic' },
-  periperi: { slug: 'peri-peri-makhana', label: 'Peri Peri Makhana', cutout: '/cutouts/periperi.webp', tint: '#f6dccb', accent: '#c4441b', tag: 'Spicy' },
-  cheese:   { slug: 'cheese-makhana',    label: 'Cheese Makhana',    cutout: '/cutouts/cheese.webp',   tint: '#f5e9c4', accent: '#a0700c', tag: 'Cheesy' },
-  mint:     { slug: 'mint-makhana',      label: 'Mint Makhana',      cutout: '/cutouts/mint.webp',     tint: '#e3efcb', accent: '#557f17', tag: 'Zesty' }
+  raw:      { slug: 'raw-makhana',       label: 'Raw Makhana',       cutout: '/packs/raw.webp',      tint: '#e2ebc4', accent: '#14532d', tag: 'Our first harvest' },
+  salted:   { slug: 'salted-makhana',    label: 'Salted Makhana',    cutout: '/packs/salted.webp',   tint: '#dde6ef', accent: '#1d3a6b', tag: 'Classic' },
+  periperi: { slug: 'peri-peri-makhana', label: 'Peri Peri Makhana', cutout: '/packs/periperi.webp', tint: '#f5dccb', accent: '#a8361a', tag: 'Spicy' },
+  cheese:   { slug: 'cheese-makhana',    label: 'Cheese Makhana',    cutout: '/packs/cheese.webp',   tint: '#f3e8c2', accent: '#8a5d08', tag: 'Cheesy' },
+  mint:     { slug: 'mint-makhana',      label: 'Mint Makhana',      cutout: '/packs/mint.webp',     tint: '#d6efe4', accent: '#0d6b5f', tag: 'Zesty' }
 };
 
 const getFlavour = (product) => {
@@ -187,6 +188,7 @@ export default function Home() {
   const [contactMessage, setContactMessage] = useState('');
   const [contactLoading, setContactLoading] = useState(false);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const [packSide, setPackSide] = useState('front');
 
   const handleNewsletterSubmit = async (e) => {
     e.preventDefault();
@@ -270,7 +272,7 @@ export default function Home() {
       {/* ================= HERO ================= */}
       <section className="ff-hero">
         <div className="ff-hero-meta">
-          <span className="ff-eyebrow is-dark"><span className="ff-dot" /> Handpicked · Healthy · Natural</span>
+          <span className="ff-eyebrow is-dark"><span className="ff-dot" /> Nature&apos;s finest · Handpicked · Natural</span>
           <span className="ff-eyebrow is-dark ff-hide-sm"><MapPin size={13} /> From the ponds of Mithila, Bihar</span>
         </div>
 
@@ -286,11 +288,11 @@ export default function Home() {
           </div>
 
           <div className="ff-hero-pouches" style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)` }}>
-            <button className="ff-pouch p-mint" onClick={() => handlePouchClick('flavoured')} aria-label="Shop Mint & Lime"><img src="/cutouts/mint.webp" alt="" /></button>
-            <button className="ff-pouch p-cheese" onClick={() => handlePouchClick('flavoured')} aria-label="Shop Cheese & Herbs"><img src="/cutouts/cheese.webp" alt="" /></button>
-            <button className="ff-pouch p-raw" onClick={() => handlePouchClick('raw')} aria-label="Shop Raw Makhana"><img src="/cutouts/raw.webp" alt="" /></button>
-            <button className="ff-pouch p-peri" onClick={() => handlePouchClick('flavoured')} aria-label="Shop Peri Peri Makhana"><img src="/cutouts/periperi.webp" alt="" /></button>
-            <button className="ff-pouch p-salted" onClick={() => handlePouchClick('salted')} aria-label="Shop Salted Makhana"><img src="/cutouts/salted.webp" alt="FreshFromFarms makhana range" /></button>
+            <button className="ff-pouch p-mint" onClick={() => handlePouchClick('flavoured')} aria-label="Shop Mint & Lime"><img src="/packs/mint.webp" alt="" /></button>
+            <button className="ff-pouch p-cheese" onClick={() => handlePouchClick('flavoured')} aria-label="Shop Cheese & Herbs"><img src="/packs/cheese.webp" alt="" /></button>
+            <button className="ff-pouch p-salted" onClick={() => handlePouchClick('salted')} aria-label="Shop Salted Makhana"><img src="/packs/salted.webp" alt="" /></button>
+            <button className="ff-pouch p-peri" onClick={() => handlePouchClick('flavoured')} aria-label="Shop Peri Peri Makhana"><img src="/packs/periperi.webp" alt="" /></button>
+            <button className="ff-pouch p-raw" onClick={() => scrollTo('raw')} aria-label="See our Foxnuts Makhana"><img src="/packs/raw.webp" alt="FreshFromFarms Foxnuts Makhana 200g pack" /></button>
           </div>
 
           <Leaf className="ff-leaf l1" />
@@ -326,6 +328,54 @@ export default function Home() {
         </div>
       </div>
 
+      {/* ================= FEATURED: RAW FOXNUTS ================= */}
+      <section className="ff-section ff-feature" id="raw">
+        <div className="ff-wrap ff-feature-grid">
+          <div className="ff-feature-media">
+            <div className={`ff-flip ${packSide === 'back' ? 'is-back' : ''}`}>
+              <img className="ff-flip-front" src="/packs/raw.webp" alt="FreshFromFarms Foxnuts Makhana pack, front" />
+              <img className="ff-flip-back" src="/packs/raw-back.webp" alt="FreshFromFarms Foxnuts Makhana pack, back with nutrition facts" />
+            </div>
+            <div className="ff-flip-toggle" role="group" aria-label="Pack side">
+              <button className={packSide === 'front' ? 'is-active' : ''} onClick={() => setPackSide('front')}>Front</button>
+              <button className={packSide === 'back' ? 'is-active' : ''} onClick={() => setPackSide('back')}><RotateCcw size={14} /> Back</button>
+            </div>
+          </div>
+
+          <div className="ff-feature-copy">
+            <span className="ff-eyebrow is-dark">Our first harvest</span>
+            <h2 className="ff-h2">Foxnuts Makhana. <em>Nature&apos;s finest.</em></h2>
+            <p className="ff-lead">Carefully sourced from trusted farms where quality meets tradition. Naturally grown and minimally processed to retain their purity, crunch and nutrition: a wholesome snack for a healthy lifestyle.</p>
+
+            <ul className="ff-claims">
+              <li><span><LeafIcon size={18} /></span>Plant protein</li>
+              <li><span><HeartPulse size={18} /></span>Guilt-free snack</li>
+              <li><span><DropletOff size={18} /></span>Cholesterol free</li>
+              <li><span><FlaskConicalOff size={18} /></span>Charcoal free</li>
+            </ul>
+
+            <div className="ff-stats">
+              <div><strong>350</strong><span>kcal</span><em>Energy</em></div>
+              <div><strong>9.7<small>g</small></strong><em>Protein</em></div>
+              <div><strong>0<small>g</small></strong><em>Added sugar</em></div>
+              <div><strong>0.1<small>g</small></strong><em>Total fat</em></div>
+            </div>
+            <p className="ff-stats-note">Per 100 g, approximate values. Serving size 25 g.</p>
+
+            <div className="ff-facts">
+              <div><Package size={16} /><span><strong>Net wt.</strong> 200 g</span></div>
+              <div><Sprout size={16} /><span><strong>Ingredients</strong> 100% Foxnuts (Makhana)</span></div>
+              <div><CalendarClock size={16} /><span><strong>Best before</strong> 180 days from packaging</span></div>
+            </div>
+
+            <div className="ff-feature-actions">
+              <button className="ff-btn ff-btn-soon" disabled><Clock size={16} /> Launching soon</button>
+              <Link href="/product/raw-makhana" className="ff-btn ff-btn-ghost">Full details <ArrowUpRight size={18} /></Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ================= SHOP ================= */}
       <section className="ff-section ff-shop" id="shop">
         <div className="ff-wrap">
@@ -333,7 +383,7 @@ export default function Home() {
             <div>
               <span className="ff-eyebrow is-dark">The collection</span>
               <h2 className="ff-h2">Pick your <em>crunch.</em></h2>
-              <p className="ff-lead">A handpicked selection of healthy, roasted fox nut snacks: five ways to love them.</p>
+              <p className="ff-lead">Our pure Foxnuts Makhana comes first. Roasted &amp; seasoned flavours are on their way.</p>
             </div>
             <div className="ff-tabs" role="tablist" aria-label="Filter products">
               {tabs.map(([key, label]) => (
@@ -410,7 +460,8 @@ export default function Home() {
             <h2 className="ff-h2 is-light">From the ponds of Mithila <em>to your pantry.</em></h2>
             <p>We harvest our lotus seeds from the mineral-rich waters of Bihar, using sustainable farming methods. We believe in bridging the gap between conscious farmers and health-conscious snackers.</p>
             <div className="ff-story-img">
-              <img src="/hero_image.png" alt="FreshFromFarms makhana pouches" loading="lazy" />
+              <img src="/packs/raw-back.webp" alt="" className="s-back" loading="lazy" />
+              <img src="/packs/raw.webp" alt="FreshFromFarms Foxnuts Makhana pack" className="s-front" loading="lazy" />
             </div>
           </div>
 
@@ -483,8 +534,8 @@ export default function Home() {
       <section className="ff-section ff-cta-wrap">
         <div className="ff-wrap">
           <div className="ff-cta">
-            <img src="/cutouts/periperi.webp" alt="" className="ff-cta-pouch c1" aria-hidden="true" />
-            <img src="/cutouts/salted.webp" alt="" className="ff-cta-pouch c2" aria-hidden="true" />
+            <img src="/packs/salted.webp" alt="" className="ff-cta-pouch c1" aria-hidden="true" />
+            <img src="/packs/raw.webp" alt="" className="ff-cta-pouch c2" aria-hidden="true" />
             <div className="ff-cta-copy">
               <span className="ff-eyebrow">Join the fresh farm</span>
               <h2>Taste the crunch of nature. <em>Get 10% off.</em></h2>
@@ -579,7 +630,7 @@ export default function Home() {
         <div className="ff-wrap">
           <div className="ff-footer-grid">
             <div className="ff-footer-brand">
-              <Link href="/" className="ff-footer-logo">FreshFromFarms</Link>
+              <Link href="/" className="ff-footer-logo" aria-label="FreshFromFarms home"><img src="/brand/logo-white.webp" alt="FreshFromFarms — Nature's Finest" /></Link>
               <p>Direct-to-consumer premium organic Makhana (Fox Nuts) snacks, sourced straight from the farms of Mithila, Bihar.</p>
               <button className="ff-btn ff-btn-lime" onClick={() => scrollTo('shop')}>Shop the range <ArrowRight size={16} /></button>
             </div>

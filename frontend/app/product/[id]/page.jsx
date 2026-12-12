@@ -3,11 +3,11 @@ import Link from 'next/link';
 import { ArrowRight, BadgeCheck, Clock, ShieldCheck, Sprout, Star, Truck } from 'lucide-react';
 
 const productThemes = {
-  'raw-makhana': { cutout: '/cutouts/raw.webp', tint: '#e3ead6', accent: '#2f5d3a' },
-  'salted-makhana': { cutout: '/cutouts/salted.webp', tint: '#dde4ee', accent: '#1f3a66' },
-  'peri-peri-makhana': { cutout: '/cutouts/periperi.webp', tint: '#f6dccb', accent: '#c4441b' },
-  'mint-makhana': { cutout: '/cutouts/mint.webp', tint: '#e3efcb', accent: '#557f17' },
-  'cheese-makhana': { cutout: '/cutouts/cheese.webp', tint: '#f5e9c4', accent: '#a0700c' }
+  'raw-makhana': { cutout: '/packs/raw.webp', back: '/packs/raw-back.webp', tint: '#e2ebc4', accent: '#14532d' },
+  'salted-makhana': { cutout: '/packs/salted.webp', tint: '#dde6ef', accent: '#1d3a6b' },
+  'peri-peri-makhana': { cutout: '/packs/periperi.webp', tint: '#f5dccb', accent: '#a8361a' },
+  'mint-makhana': { cutout: '/packs/mint.webp', tint: '#d6efe4', accent: '#0d6b5f' },
+  'cheese-makhana': { cutout: '/packs/cheese.webp', tint: '#f3e8c2', accent: '#8a5d08' }
 };
 
 // Marketplace SVG Brand Icons (Dev Feature)
@@ -264,6 +264,12 @@ export default async function ProductDetailPage(props) {
               src={theme.cutout || product.image}
               alt={`${product.name} - 100% Organic Water-Cultivated Bihar Makhana Foxnuts`}
             />
+            {theme.back && (
+              <div className="pp-gallery">
+                <a href={theme.cutout} target="_blank" rel="noreferrer" aria-label="Pack front"><img src={theme.cutout} alt="" /></a>
+                <a href={theme.back} target="_blank" rel="noreferrer" aria-label="Pack back"><img src={theme.back} alt="" /></a>
+              </div>
+            )}
           </div>
 
           <div>
@@ -292,6 +298,19 @@ export default async function ProductDetailPage(props) {
               <div className="pp-spec"><span>Flavour</span><span>{product.flavour}</span></div>
               <div className="pp-spec"><span>Key nutrition</span><span>{product.nutrition}</span></div>
             </div>
+
+            {product.id === 'raw-makhana' && (
+              <div className="pp-nutri">
+                <div className="pp-nutri-head"><strong>Nutrition facts</strong><span>Per 100 g · serving 25 g</span></div>
+                {[
+                  ['Energy', '350 kcal'], ['Protein', '9.7 g'], ['Carbohydrate', '77 g'],
+                  ['Total sugars', '0 g', 1], ['Added sugars', '0 g', 1], ['Total fat', '0.1 g'],
+                  ['Saturated fat', '0 g', 1], ['Trans fat', '0 g', 1], ['Sodium', '5 mg'],
+                ].map(([k, v, sub]) => (
+                  <div key={k} className={`pp-nutri-row${sub ? ' is-sub' : ''}`}><span>{k}</span><span>{v}</span></div>
+                ))}
+              </div>
+            )}
 
             <div className="pp-actions">
               <Link href="/#shop" className="ff-btn ff-btn-primary">
