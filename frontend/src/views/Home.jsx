@@ -242,7 +242,7 @@ function FarmSlideshow({ slides }) {
 
 function FarmVideo() {
   const ref = useRef(null);
-  const [playing, setPlaying] = useState(true);
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     const v = ref.current;
@@ -250,7 +250,8 @@ function FarmVideo() {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { v.pause(); setPlaying(false); return; }
     if (typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { v.play().then(() => setPlaying(true)).catch(() => setPlaying(false)); }
+      // Phones in power/data-saver mode block autoplay: the play button then shows instead
+      if (e.isIntersecting) v.play().catch(() => setPlaying(false));
       else v.pause();
     }, { threshold: 0.25 });
     io.observe(v);
@@ -260,12 +261,17 @@ function FarmVideo() {
   const toggle = () => {
     const v = ref.current;
     if (!v) return;
-    if (v.paused) { v.play(); setPlaying(true); } else { v.pause(); setPlaying(false); }
+    if (v.paused) v.play().catch(() => setPlaying(false)); else v.pause();
   };
 
   return (
     <figure className="ff-video">
-      <video ref={ref} src="/farm/popping.mp4" poster="/farm/popping-poster.webp" muted loop playsInline preload="metadata" aria-label="Makhana being popped by hand with a wooden mallet" />
+      <video ref={ref} src="/farm/popping.mp4" poster="/farm/popping-poster.webp" muted autoPlay loop playsInline preload="metadata" onClick={toggle} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} aria-label="Makhana being popped by hand with a wooden mallet" />
+      {!playing && (
+        <button type="button" className="ff-video-play" onClick={toggle} aria-label="Play video">
+          <Play size={28} />
+        </button>
+      )}
       <figcaption>
         <span className="ff-live is-rec">The making of makhana</span>
         <p>Hot seeds, cracked by hand.</p>

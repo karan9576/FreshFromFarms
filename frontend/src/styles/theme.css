@@ -1608,3 +1608,14 @@ body {
 @media (max-width: 850px) and (prefers-reduced-motion: reduce) {
   .ff-drawer, .ff-drawer-scrim { transition: none; }
 }
+
+/* Farm video: big play button when autoplay is blocked (phone power/data saver) */
+.ff-video video { cursor: pointer; }
+.ff-video-play {
+  position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(248, 249, 240, .92); color: #0f4a28; padding-left: 4px;
+  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, .5);
+}
+.ff-video-play:hover { background: #fff; }
+.ff-video-play:focus-visible { outline: 3px solid #8dc63f; outline-offset: 3px; }
