@@ -1496,7 +1496,9 @@ body {
 
 @media (max-width: 900px) {
   .ff-farm-media { grid-template-columns: 1fr; }
-  .ff-video { min-height: 0; aspect-ratio: 9 / 14; max-height: 78vh; }
+  /* Explicit height: some mobile Safari versions ignore aspect-ratio on grid items,
+     which collapsed the video (its children are all absolutely positioned) to 0px. */
+  .ff-video { min-height: 0; aspect-ratio: auto; align-self: start; height: min(78vh, 900px); }
   .ff-making-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2.5rem; }
 }
 @media (max-width: 640px) {
@@ -1511,7 +1513,8 @@ body {
   .ff-making-steps::-webkit-scrollbar { display: none; }
   .ff-making-step { flex: 0 0 80%; scroll-snap-align: start; }
   .ff-making-img { aspect-ratio: 4 / 3; }
-  .ff-video { aspect-ratio: 4 / 5; }
+  .ff-video { height: auto; }
+  .ff-video::before { content: ''; display: block; padding-top: 125%; } /* 4:5 box, works everywhere */
 }
 @media (prefers-reduced-motion: reduce) {
   .ff-slides > img { transition: opacity 0.3s; scale: 1; }

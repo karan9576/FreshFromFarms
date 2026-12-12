@@ -266,7 +266,7 @@ function FarmVideo() {
 
   return (
     <figure className="ff-video">
-      <video ref={ref} src="/farm/popping.mp4" poster="/farm/popping-poster.webp" muted autoPlay loop playsInline preload="metadata" onClick={toggle} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} aria-label="Makhana being popped by hand with a wooden mallet" />
+      <video ref={ref} width="720" height="1280" src="/farm/popping.mp4" poster="/farm/popping-poster.webp" muted autoPlay loop playsInline preload="metadata" onClick={toggle} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} aria-label="Makhana being popped by hand with a wooden mallet" />
       {!playing && (
         <button type="button" className="ff-video-play" onClick={toggle} aria-label="Play video">
           <Play size={28} />
