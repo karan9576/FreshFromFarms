@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 
 const announcements = [
   '🚚 Free Shipping on Orders Above ₹499',
@@ -10,19 +10,13 @@ const announcements = [
 ];
 
 export default function AnnouncementBar() {
-  const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setIndex((prevIndex) => (prevIndex + 1) % announcements.length);
-    }, 4000);
-    return () => clearInterval(timer);
-  }, []);
-
+  const items = [...announcements, ...announcements, ...announcements, ...announcements];
   return (
-    <div className="announcement-bar">
-      <div className="announcement-text" key={index}>
-        {announcements[index]}
+    <div className="announcement-bar" role="region" aria-label="Announcements">
+      <div className="announce-track">
+        {items.map((text, i) => (
+          <span key={i} aria-hidden={i >= announcements.length}>{text}</span>
+        ))}
       </div>
     </div>
   );

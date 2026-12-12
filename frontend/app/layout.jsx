@@ -1,7 +1,9 @@
 import Script from 'next/script';
 import '../src/styles/index.css';
 import '../src/App.css';
-import '../src/styles/modern.css';
+import '../src/styles/theme.css';
+import { faqs } from '../src/data/faq';
+
 import AppShell from '../src/components/AppShell';
 
 export const metadata = {
@@ -76,7 +78,7 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: '#0c3823',
+  themeColor: '#f4ecdc',
   width: 'device-width',
   initialScale: 1,
 };
@@ -84,40 +86,11 @@ export const viewport = {
 const faqJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
-  mainEntity: [
-    {
-      '@type': 'Question',
-      name: 'What is Makhana (Foxnuts / Water Lily Seeds)?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Makhana (Foxnuts) are edible puffed seeds of the Euryale ferox water lily plant, cultivated natively in pristine water ponds across Bihar, India. They are rich in protein, fiber, calcium, and antioxidants with a low glycemic index.'
-      }
-    },
-    {
-      '@type': 'Question',
-      name: 'Why buy organic Makhana directly from FreshFromFarms?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'FreshFromFarms sources 100% natural, GI-tagged water-cultivated Makhana directly from Bihar water farms. Our products are roasted oil-free, 100% preservative-free, and quality-tested for maximum crispness and safety.'
-      }
-    },
-    {
-      '@type': 'Question',
-      name: 'Are FreshFromFarms Makhana products FSSAI certified?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Yes, FreshFromFarms operates under strict FSSAI food safety regulations (FSSAI Licence No: 20426121001137) and GST compliance (GSTIN: 10ACJFA8885A1ZL).'
-      }
-    },
-    {
-      '@type': 'Question',
-      name: 'What are the delivery times and shipping fees?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'FreshFromFarms offers FREE Shipping across India on all orders above ₹499. Standard delivery takes 2 to 5 business days depending on location.'
-      }
-    }
-  ]
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a }
+  }))
 };
 
 export default function RootLayout({ children }) {
@@ -126,7 +99,7 @@ export default function RootLayout({ children }) {
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}

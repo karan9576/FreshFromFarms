@@ -1,5 +1,14 @@
 import React from 'react';
 import Link from 'next/link';
+import { ArrowRight, BadgeCheck, Clock, ShieldCheck, Sprout, Star, Truck } from 'lucide-react';
+
+const productThemes = {
+  'raw-makhana': { cutout: '/cutouts/raw.webp', tint: '#e3ead6', accent: '#2f5d3a' },
+  'salted-makhana': { cutout: '/cutouts/salted.webp', tint: '#dde4ee', accent: '#1f3a66' },
+  'peri-peri-makhana': { cutout: '/cutouts/periperi.webp', tint: '#f6dccb', accent: '#c4441b' },
+  'mint-makhana': { cutout: '/cutouts/mint.webp', tint: '#e3efcb', accent: '#557f17' },
+  'cheese-makhana': { cutout: '/cutouts/cheese.webp', tint: '#f5e9c4', accent: '#a0700c' }
+};
 
 // Marketplace SVG Brand Icons (Dev Feature)
 const AmazonIcon = () => (
@@ -201,6 +210,8 @@ export default async function ProductDetailPage(props) {
     }
   };
 
+  const theme = productThemes[product.id] || {};
+
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -215,7 +226,7 @@ export default async function ProductDetailPage(props) {
         '@type': 'ListItem',
         position: 2,
         name: 'Products',
-        item: 'https://freshfromfarms.shop/#products'
+        item: 'https://freshfromfarms.shop/#shop'
       },
       {
         '@type': 'ListItem',
@@ -237,162 +248,72 @@ export default async function ProductDetailPage(props) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
 
-      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '120px 20px 60px 20px', color: 'var(--text-color, #1a1a1a)' }}>
+      <div className="pp" style={{ '--tint': theme.tint, '--accent': theme.accent }}>
         {/* Breadcrumb Links */}
-        <nav style={{ marginBottom: '24px', fontSize: '0.9rem', color: '#666' }}>
-          <Link href="/" style={{ color: 'var(--primary-color, #0c3823)', textDecoration: 'none', fontWeight: 500 }}>Home</Link>
-          <span style={{ margin: '0 8px' }}>/</span>
-          <Link href="/#products" style={{ color: 'var(--primary-color, #0c3823)', textDecoration: 'none', fontWeight: 500 }}>Products</Link>
-          <span style={{ margin: '0 8px' }}>/</span>
+        <nav className="pp-crumbs" aria-label="Breadcrumb">
+          <Link href="/">Home</Link>
+          <span>/</span>
+          <Link href="/#shop">Products</Link>
+          <span>/</span>
           <span>{product.name}</span>
         </nav>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '40px', alignItems: 'center' }}>
-          {/* Product Image */}
-          <div style={{ background: '#f8f9fa', borderRadius: '24px', padding: '30px', textAlign: 'center', boxShadow: '0 10px 30px rgba(0,0,0,0.05)' }}>
+        <div className="pp-grid">
+          <div className="pp-media">
             <img
-              src={product.image}
+              src={theme.cutout || product.image}
               alt={`${product.name} - 100% Organic Water-Cultivated Bihar Makhana Foxnuts`}
-              style={{ maxWidth: '100%', maxHeight: '420px', objectFit: 'contain' }}
             />
           </div>
 
-          {/* Product Details */}
           <div>
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap' }}>
-              <span style={{ display: 'inline-block', padding: '6px 14px', background: '#e8f5e9', color: '#2e7d32', borderRadius: '50px', fontSize: '0.85rem', fontWeight: 600 }}>
-                🌿 100% Organic & Preservative-Free
-              </span>
-              <span style={{ display: 'inline-block', padding: '6px 14px', background: '#fff3e0', color: '#e67e22', borderRadius: '50px', fontSize: '0.85rem', fontWeight: 800 }}>
-                ⏳ Coming Soon
-              </span>
+            <div className="pp-badges">
+              <span className="pp-badge is-green"><Sprout size={14} /> 100% Organic & Preservative-Free</span>
+              <span className="pp-badge is-soon"><Clock size={14} /> Coming Soon</span>
             </div>
 
-            <h1 style={{ fontSize: '2.2rem', fontWeight: 800, color: 'var(--primary-color, #0c3823)', marginBottom: '12px', lineHeight: 1.2 }}>
-              {product.name}
-            </h1>
+            <h1>{product.name}</h1>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-              <span style={{ background: '#fff8e1', color: '#f57f17', padding: '4px 10px', borderRadius: '8px', fontWeight: 700, fontSize: '0.95rem' }}>
-                ★ {product.rating} / 5.0
-              </span>
-              <span style={{ color: '#777', fontSize: '0.9rem' }}>({product.reviewsCount} Customer Reviews)</span>
+            <div className="pp-rating">
+              <strong><Star size={14} fill="currentColor" /> {product.rating} / 5.0</strong>
+              <span>({product.reviewsCount} Customer Reviews)</span>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', marginBottom: '20px' }}>
-              <span style={{ fontSize: '2rem', fontWeight: 800, color: '#2e7d32' }}>₹{product.price}</span>
-              <span style={{ fontSize: '1.2rem', color: '#999', textDecoration: 'line-through' }}>₹{product.originalPrice}</span>
-              <span style={{ fontSize: '0.9rem', color: '#d32f2f', fontWeight: 700 }}>Save ₹{product.originalPrice - product.price}</span>
+            <div className="pp-price">
+              <span className="now">₹{product.price}</span>
+              <span className="was">₹{product.originalPrice}</span>
+              <span className="save">Save ₹{product.originalPrice - product.price}</span>
             </div>
 
-            <p style={{ fontSize: '1.05rem', lineHeight: 1.6, color: '#555', marginBottom: '24px' }}>
-              {product.description}
-            </p>
+            <p className="pp-desc">{product.description}</p>
 
-            <div style={{ background: '#f4f6f8', borderRadius: '16px', padding: '16px 20px', marginBottom: '28px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.95rem' }}>
-                <span style={{ fontWeight: 600, color: '#444' }}>Pack Weight:</span>
-                <span style={{ fontWeight: 700, color: '#1a1a1a' }}>{product.weight}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.95rem' }}>
-                <span style={{ fontWeight: 600, color: '#444' }}>Key Nutrition:</span>
-                <span style={{ fontWeight: 700, color: '#2e7d32' }}>{product.nutrition}</span>
-              </div>
+            <div className="pp-specs">
+              <div className="pp-spec"><span>Pack weight</span><span>{product.weight}</span></div>
+              <div className="pp-spec"><span>Flavour</span><span>{product.flavour}</span></div>
+              <div className="pp-spec"><span>Key nutrition</span><span>{product.nutrition}</span></div>
             </div>
 
-            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginBottom: '24px' }}>
-              <Link href="/" style={{ flex: 1, minWidth: '200px', textAlign: 'center', padding: '16px 28px', background: 'var(--primary-color, #0c3823)', color: '#fff', borderRadius: '12px', fontWeight: 700, fontSize: '1.1rem', textDecoration: 'none', boxShadow: '0 8px 20px rgba(12,56,35,0.25)' }}>
-                Shop Full Collection
+            <div className="pp-actions">
+              <Link href="/#shop" className="ff-btn ff-btn-primary">
+                Shop full collection <ArrowRight size={18} />
               </Link>
             </div>
 
-            {/* Marketplace Buy Options (Dev Feature) */}
-            <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px dashed rgba(0,0,0,0.15)' }}>
-              <h4 style={{ fontSize: '0.9rem', fontWeight: 800, color: '#444', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '12px' }}>
-                🛒 Also Available On Fast Delivery Apps:
-              </h4>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
-                <a 
-                  href="#amazon" 
-                  target="_blank" 
-                  rel="noreferrer"
-                  style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justify: 'center', 
-                    gap: '8px', 
-                    padding: '10px 14px', 
-                    background: '#232F3E', 
-                    color: '#FF9900', 
-                    borderRadius: '8px', 
-                    fontSize: '0.85rem', 
-                    fontWeight: 700, 
-                    textDecoration: 'none'
-                  }}
-                >
-                  <AmazonIcon /> Amazon
-                </a>
-                <a 
-                  href="#flipkart" 
-                  target="_blank" 
-                  rel="noreferrer"
-                  style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justify: 'center', 
-                    gap: '8px', 
-                    padding: '10px 14px', 
-                    background: '#2874F0', 
-                    color: '#FFE11B', 
-                    borderRadius: '8px', 
-                    fontSize: '0.85rem', 
-                    fontWeight: 700, 
-                    textDecoration: 'none'
-                  }}
-                >
-                  <FlipkartIcon /> Flipkart
-                </a>
-                <a 
-                  href="#blinkit" 
-                  target="_blank" 
-                  rel="noreferrer"
-                  style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justify: 'center', 
-                    gap: '8px', 
-                    padding: '10px 14px', 
-                    background: '#F7C600', 
-                    color: '#111111', 
-                    borderRadius: '8px', 
-                    fontSize: '0.85rem', 
-                    fontWeight: 800, 
-                    textDecoration: 'none'
-                  }}
-                >
-                  <BlinkitIcon /> Blinkit
-                </a>
-                <a 
-                  href="#flipkart-minutes" 
-                  target="_blank" 
-                  rel="noreferrer"
-                  style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justify: 'center', 
-                    gap: '8px', 
-                    padding: '10px 14px', 
-                    background: '#4F1A87', 
-                    color: '#FFE11B', 
-                    borderRadius: '8px', 
-                    fontSize: '0.85rem', 
-                    fontWeight: 700, 
-                    textDecoration: 'none'
-                  }}
-                >
-                  <FlipkartMinutesIcon /> FK Minutes
-                </a>
+            {/* Marketplace Buy Options */}
+            <div className="pp-mkt">
+              <h4>Also available on fast delivery apps</h4>
+              <div className="pp-mkt-grid">
+                <a href="#amazon" target="_blank" rel="noreferrer" style={{ background: '#232F3E', color: '#FF9900' }}><AmazonIcon /> Amazon</a>
+                <a href="#flipkart" target="_blank" rel="noreferrer" style={{ background: '#2874F0', color: '#FFE11B' }}><FlipkartIcon /> Flipkart</a>
+                <a href="#blinkit" target="_blank" rel="noreferrer" style={{ background: '#F7C600', color: '#111111' }}><BlinkitIcon /> Blinkit</a>
+                <a href="#flipkart-minutes" target="_blank" rel="noreferrer" style={{ background: '#4F1A87', color: '#FFE11B' }}><FlipkartMinutesIcon /> FK Minutes</a>
               </div>
+            </div>
+
+            <div className="pp-perks">
+              <div className="pp-perk"><Truck size={18} /> Free shipping above ₹499</div>
+              <div className="pp-perk"><BadgeCheck size={18} /> GI-tagged Mithila makhana</div>
+              <div className="pp-perk"><ShieldCheck size={18} /> FSSAI licensed</div>
             </div>
           </div>
         </div>

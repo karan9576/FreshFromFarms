@@ -1,231 +1,199 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import axios from 'axios';
 import { getApiUrl } from '../utils/api';
-import { Sprout, HeartPulse, BadgeCheck, Phone, Mail, ShieldCheck, ArrowRight, Clock, MapPin } from 'lucide-react';
+import { faqs } from '../data/faq';
+import {
+  ArrowRight, ArrowUpRight, Clock, Sprout, Dumbbell, Wheat, BadgeCheck,
+  Phone, Mail, ShieldCheck, Check, X, Plus, MapPin, Hand, Flame, PackageCheck, Sparkles
+} from 'lucide-react';
 
 const fallbackProducts = [
-  { 
-    id: 1, 
-    name: 'Raw Makhana', 
-    category: 'raw', 
-    desc: 'Premium, unprocessed organic fox nuts straight from our water farms.', 
-    prices: { '50g': 79, '100g': 139, '1kg': 899 },
-    imgUrl: '/raw.png' 
-  },
-  { 
-    id: 2, 
-    name: 'Salted Makhana', 
-    category: 'salted', 
-    desc: 'Lightly roasted with trace rock salt for a pure, salty crunch.', 
-    prices: { '50g': 89, '100g': 159, '1kg': 999 },
-    imgUrl: '/salted.png' 
-  },
-  { 
-    id: 3, 
-    name: 'Peri Peri Makhana', 
-    category: 'flavoured', 
-    desc: 'Spiced with fiery African bird\'s eye chili and premium herbs.', 
-    prices: { '50g': 99, '100g': 179, '1kg': 1099 },
-    imgUrl: '/periperi.png' 
-  },
-  { 
-    id: 4, 
-    name: 'Cheese & Herbs', 
-    category: 'flavoured', 
-    desc: 'Rich cheese dusting mixed with natural Italian oregano.', 
-    prices: { '50g': 99, '100g': 179, '1kg': 1099 },
-    imgUrl: '/cheese.png' 
-  },
-  { 
-    id: 5, 
-    name: 'Mint & Lime', 
-    category: 'flavoured', 
-    desc: 'Tangy lemon zest with dried mint leaves for a refreshing kick.', 
-    prices: { '50g': 99, '100g': 179, '1kg': 1099 },
-    imgUrl: '/mint.png' 
-  }
+  { id: 1, name: 'Raw Makhana', category: 'raw', desc: 'Premium, unprocessed organic fox nuts straight from our water farms.', prices: { '50g': 79, '100g': 139, '1kg': 899 }, imgUrl: '/raw.png' },
+  { id: 2, name: 'Salted Makhana', category: 'salted', desc: 'Lightly roasted with trace rock salt for a pure, salty crunch.', prices: { '50g': 89, '100g': 159, '1kg': 999 }, imgUrl: '/salted.png' },
+  { id: 3, name: 'Peri Peri Makhana', category: 'flavoured', desc: "Spiced with fiery African bird's eye chili and premium herbs.", prices: { '50g': 99, '100g': 179, '1kg': 1099 }, imgUrl: '/periperi.png' },
+  { id: 4, name: 'Cheese & Herbs', category: 'flavoured', desc: 'Rich cheese dusting mixed with natural Italian oregano.', prices: { '50g': 99, '100g': 179, '1kg': 1099 }, imgUrl: '/cheese.png' },
+  { id: 5, name: 'Mint & Lime', category: 'flavoured', desc: 'Tangy lemon zest with dried mint leaves for a refreshing kick.', prices: { '50g': 99, '100g': 179, '1kg': 1099 }, imgUrl: '/mint.png' }
 ];
 
-// Vector Leaf Component (Ref 1)
-const LeafSVG = ({ className }) => (
-  <svg 
-    viewBox="0 0 24 24" 
-    className={className} 
-    fill="none" 
-    xmlns="http://www.w3.org/2000/svg"
-    style={{ width: '45px', height: '45px' }}
-  >
-    <path 
-      d="M2 22C2 22 6 18 12 17C18 16 22 10 22 2C22 2 14 2 8 8C2 14 2 22 2 22Z" 
-      fill="#40916c" 
-    />
-    <path 
-      d="M2 22C10 14 16 8 22 2" 
-      stroke="#1b4332" 
-      strokeWidth="1.5" 
-      strokeLinecap="round"
-    />
-  </svg>
-);
+// Visual identity per flavour (matched from the product image / name)
+const flavourStyles = {
+  raw:      { slug: 'raw-makhana',       label: 'Raw Makhana',       cutout: '/cutouts/raw.webp',      tint: '#e3ead6', accent: '#2f5d3a', tag: 'Pure' },
+  salted:   { slug: 'salted-makhana',    label: 'Salted Makhana',    cutout: '/cutouts/salted.webp',   tint: '#dde4ee', accent: '#1f3a66', tag: 'Classic' },
+  periperi: { slug: 'peri-peri-makhana', label: 'Peri Peri Makhana', cutout: '/cutouts/periperi.webp', tint: '#f6dccb', accent: '#c4441b', tag: 'Spicy' },
+  cheese:   { slug: 'cheese-makhana',    label: 'Cheese Makhana',    cutout: '/cutouts/cheese.webp',   tint: '#f5e9c4', accent: '#a0700c', tag: 'Cheesy' },
+  mint:     { slug: 'mint-makhana',      label: 'Mint Makhana',      cutout: '/cutouts/mint.webp',     tint: '#e3efcb', accent: '#557f17', tag: 'Zesty' }
+};
 
-// Marketplace SVG Brand Icons (Dev Feature)
+const getFlavour = (product) => {
+  const src = `${product?.imgUrl || ''} ${product?.name || ''}`.toLowerCase();
+  if (src.includes('peri')) return flavourStyles.periperi;
+  if (src.includes('cheese')) return flavourStyles.cheese;
+  if (src.includes('mint') || src.includes('pudina')) return flavourStyles.mint;
+  if (src.includes('salt')) return flavourStyles.salted;
+  if (src.includes('raw')) return flavourStyles.raw;
+  return null;
+};
+
+// Marketplace brand icons
 const AmazonIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path d="M3 17.5C8 20.5 16 20.5 21 15.5" stroke="#FF9900" strokeWidth="2.5" strokeLinecap="round"/>
     <path d="M18.5 15L21.5 16L20.5 13.5" fill="#FF9900" stroke="#FF9900" strokeWidth="1"/>
     <path d="M7 7H14C16.2 7 18 8.8 18 11C18 13.2 16.2 15 14 15H7V7Z" fill="#FF9900"/>
   </svg>
 );
-
 const FlipkartIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path d="M5 4H19L21 9H3L5 4Z" fill="#FFE11B"/>
     <path d="M4 9H20V19C20 20.1 19.1 21 18 21H6C4.9 21 4 20.1 4 19V9Z" fill="#FFE11B"/>
     <path d="M9 12V16M9 12H13M9 14H12" stroke="#2874F0" strokeWidth="2.2" strokeLinecap="round"/>
   </svg>
 );
-
 const BlinkitIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <rect width="24" height="24" rx="6" fill="#F7C600"/>
     <path d="M7 5H13.5C15.4 5 17 6.6 17 8.5C17 9.8 16.3 10.9 15.2 11.5C16.6 12.1 17.5 13.4 17.5 15C17.5 16.9 15.9 18.5 14 18.5H7V5Z" fill="#00A651"/>
   </svg>
 );
-
 const FlipkartMinutesIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <circle cx="12" cy="13" r="7.5" stroke="#FFE11B" strokeWidth="2"/>
     <path d="M12 9.5V13L14.5 14.5" stroke="#FFE11B" strokeWidth="2" strokeLinecap="round"/>
     <path d="M9 3.5H15" stroke="#FFE11B" strokeWidth="2" strokeLinecap="round"/>
   </svg>
 );
 
-// Utility to chroma-key white background into transparency in runtime.
-const makeImageTransparent = (imgUrl) => {
-  return new Promise((resolve) => {
-    const img = new Image();
-    
-    img.onload = () => {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0);
-        
-        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const data = imgData.data;
-        
-        for (let i = 0; i < data.length; i += 4) {
-          const r = data[i];
-          const g = data[i+1];
-          const b = data[i+2];
-          const brightness = (r + g + b) / 3;
-          
-          // Remove white/very light background pixels
-          if (brightness > 245) {
-            data[i+3] = 0; 
-          } else if (brightness > 230) {
-            // Feather edges/shadows smoothly
-            const alpha = (brightness - 230) / (245 - 230);
-            data[i+3] = Math.min(data[i+3], Math.round((1 - alpha) * 255));
-          }
-        }
-        
-        ctx.putImageData(imgData, 0, 0);
-        resolve(canvas.toDataURL());
-      } catch (err) {
-        console.warn('Canvas transparency check failed, falling back:', err);
-        resolve(imgUrl); 
-      }
-    };
+const Leaf = ({ className }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <path d="M2 22C2 22 6 18 12 17C18 16 22 10 22 2C22 2 14 2 8 8C2 14 2 22 2 22Z" fill="#4c8a3f" />
+    <path d="M2 22C10 14 16 8 22 2" stroke="#1f4a2a" strokeWidth="1.4" strokeLinecap="round" />
+  </svg>
+);
 
-    img.onerror = () => {
-      console.warn('Failed to load image for transparency:', imgUrl);
-      resolve(imgUrl); 
-    };
+// Rotating circular text badge
+const SpinBadge = ({ text, id, className = '' }) => (
+  <div className={`ff-spin-badge ${className}`} aria-hidden="true">
+    <svg viewBox="0 0 200 200">
+      <defs>
+        <path id={id} d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0" />
+      </defs>
+      <text><textPath href={`#${id}`}>{text}</textPath></text>
+    </svg>
+    <span className="ff-spin-core"><Sprout size={28} /></span>
+  </div>
+);
 
-    img.src = imgUrl;
-  });
-};
-
-// Sub-component for Product Card to manage individual selected weights
-function ProductCard({ product, addToCart, cart = [], updateQuantity }) {
+function ProductCard({ product }) {
   const pricesObj = product?.prices || { '100g': product?.price || 199 };
-  const availableWeights = Object.keys(pricesObj);
-  const [selectedWeight, setSelectedWeight] = useState(availableWeights.includes('100g') ? '100g' : availableWeights[0] || '100g');
-  const currentPrice = pricesObj[selectedWeight] || product?.price || 199;
+  const weights = Object.keys(pricesObj);
+  const [weight, setWeight] = useState(weights.includes('100g') ? '100g' : weights[0] || '100g');
+  const price = pricesObj[weight] || product?.price || 199;
+  const flavour = getFlavour(product);
+  const tint = flavour?.tint || '#ece5d6';
+  const accent = flavour?.accent || '#0f3b26';
+  const detailHref = flavour ? `/product/${flavour.slug}` : null;
+  const image = flavour?.cutout || product.imgUrl;
+
+  const media = (
+    <>
+      <span className="ff-card-soon"><Clock size={12} /> Coming soon</span>
+      {flavour && <span className="ff-card-tag">{flavour.tag}</span>}
+      <img src={image} alt={product.name} className={`ff-card-img ${flavour ? '' : 'is-plain'}`} loading="lazy" />
+    </>
+  );
 
   return (
-    <div className="product-card">
-      <span className="soon-badge"><Clock size={12} /> Coming Soon</span>
-      <div className="product-image-container">
-        <img src={product.imgUrl} alt={product.name} className="product-package-img" />
-      </div>
-      <div className="product-info">
-        <h3>{product.name}</h3>
-        <p>{product.desc}</p>
+    <article className="ff-card" style={{ '--tint': tint, '--accent': accent }}>
+      {detailHref ? (
+        <Link href={detailHref} className="ff-card-media" aria-label={`View ${product.name}`}>{media}</Link>
+      ) : (
+        <div className="ff-card-media">{media}</div>
+      )}
 
-        {/* Size/Weight Selector pills */}
-        <div className="weight-selector">
-          {availableWeights.map(weight => (
+      <div className="ff-card-body">
+        <div className="ff-card-head">
+          <h3>{product.name}</h3>
+          <span className="ff-card-price">₹{price}</span>
+        </div>
+        <p className="ff-card-desc">{product.desc}</p>
+
+        <div className="ff-weights" role="group" aria-label="Pack size">
+          {weights.map(w => (
             <button
-              key={weight}
-              className={`weight-pill ${selectedWeight === weight ? 'active' : ''}`}
-              onClick={() => setSelectedWeight(weight)}
+              key={w}
+              type="button"
+              className={`ff-weight ${weight === w ? 'is-active' : ''}`}
+              aria-pressed={weight === w}
+              onClick={() => setWeight(w)}
             >
-              {weight}
+              {w}
             </button>
           ))}
         </div>
 
-        <div className="card-footer">
-          <span className="price">₹{currentPrice}</span>
-          <button className="btn-primary btn-disabled" disabled>
-            Coming Soon
+        <div className="ff-card-actions">
+          <button className="ff-btn ff-btn-soon" disabled>
+            <Clock size={16} /> Launching soon
           </button>
+          {detailHref && (
+            <Link href={detailHref} className="ff-icon-btn" aria-label={`Details for ${product.name}`}>
+              <ArrowUpRight size={18} />
+            </Link>
+          )}
         </div>
 
-        {/* Marketplace Buy Options */}
-        <div className="mkt-block">
-          <div className="mkt-label">Also available on</div>
-          <div className="mkt-grid">
-            <a className="mkt-btn mkt-amazon" href={product.links?.amazon || '#amazon'} target="_blank" rel="noreferrer">
-              <AmazonIcon /> Amazon
-            </a>
-            <a className="mkt-btn mkt-flipkart" href={product.links?.flipkart || '#flipkart'} target="_blank" rel="noreferrer">
-              <FlipkartIcon /> Flipkart
-            </a>
-            <a className="mkt-btn mkt-blinkit" href={product.links?.blinkit || '#blinkit'} target="_blank" rel="noreferrer">
-              <BlinkitIcon /> Blinkit
-            </a>
-            <a className="mkt-btn mkt-fkmin" href={product.links?.flipkartMinutes || '#flipkart-minutes'} target="_blank" rel="noreferrer">
-              <FlipkartMinutesIcon /> FK Minutes
-            </a>
+        <div className="ff-mkt">
+          <span className="ff-mkt-label">Also on</span>
+          <div className="ff-mkt-row">
+            <a className="ff-mkt-chip is-amazon" href={product.links?.amazon || '#amazon'} target="_blank" rel="noreferrer" title="Amazon"><AmazonIcon /><span>Amazon</span></a>
+            <a className="ff-mkt-chip is-flipkart" href={product.links?.flipkart || '#flipkart'} target="_blank" rel="noreferrer" title="Flipkart"><FlipkartIcon /><span>Flipkart</span></a>
+            <a className="ff-mkt-chip is-blinkit" href={product.links?.blinkit || '#blinkit'} target="_blank" rel="noreferrer" title="Blinkit"><BlinkitIcon /><span>Blinkit</span></a>
+            <a className="ff-mkt-chip is-fkmin" href={product.links?.flipkartMinutes || '#flipkart-minutes'} target="_blank" rel="noreferrer" title="Flipkart Minutes"><FlipkartMinutesIcon /><span>Minutes</span></a>
           </div>
         </div>
       </div>
-    </div>
+    </article>
   );
 }
 
-export default function Home({ addToCart, cart = [], updateQuantity }) {
+const marqueeItems = ['100% Natural', 'GI-Tagged Mithila Makhana', 'Water Grown', 'No Preservatives', 'Hand Picked', 'Rich in Protein', 'Roasted to Perfection', 'Direct From Farmers'];
+
+const steps = [
+  { icon: Hand, title: 'Harvested by hand', text: 'Local farmers gather lotus seeds from the mineral-rich water ponds of Bihar using traditional, eco-friendly cultivation.' },
+  { icon: Sparkles, title: 'Cleaned & graded', text: 'Every seed is hand-selected, cleaned and graded, so only the best pops make it into your pack.' },
+  { icon: Flame, title: 'Roasted to perfection', text: 'Slow-roasted for a clean, airy crunch. No artificial preservatives, no shortcuts.' },
+  { icon: PackageCheck, title: 'Packed fresh', text: 'Sealed fresh and shipped across India, with free shipping on orders above ₹499.' }
+];
+
+const compareRows = [
+  ['Roasted, never deep-fried', true, false],
+  ['No artificial preservatives', true, false],
+  ['Naturally rich in protein & fibre', true, false],
+  ['Single-origin, traceable crop', true, false],
+  ['Seriously satisfying crunch', true, true]
+];
+
+export default function Home() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [products, setProducts] = useState(fallbackProducts);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterLoading, setNewsletterLoading] = useState(false);
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [contactMessage, setContactMessage] = useState('');
+  const [contactLoading, setContactLoading] = useState(false);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
   const handleNewsletterSubmit = async (e) => {
     e.preventDefault();
     if (!newsletterEmail) return;
     setNewsletterLoading(true);
     try {
-      const cleanApiURL = getApiUrl();
-      const res = await axios.post(`${cleanApiURL}/auth/newsletter`, {
-        email: newsletterEmail
-      });
+      const res = await axios.post(`${getApiUrl()}/auth/newsletter`, { email: newsletterEmail });
       alert(res.data.message || 'Subscribed successfully! Check your inbox for your 10% discount code.');
       setNewsletterEmail('');
     } catch (err) {
@@ -235,29 +203,16 @@ export default function Home({ addToCart, cart = [], updateQuantity }) {
     }
   };
 
-  const [contactName, setContactName] = useState('');
-  const [contactEmail, setContactEmail] = useState('');
-  const [contactPhone, setContactPhone] = useState('');
-  const [contactMessage, setContactMessage] = useState('');
-  const [contactLoading, setContactLoading] = useState(false);
-
   const handleContactSubmit = async (e) => {
     e.preventDefault();
     if (!contactName || !contactEmail || !contactMessage) return;
     setContactLoading(true);
     try {
-      const cleanApiURL = getApiUrl();
-      const res = await axios.post(`${cleanApiURL}/auth/contact`, {
-        name: contactName,
-        email: contactEmail,
-        phone: contactPhone,
-        message: contactMessage
+      const res = await axios.post(`${getApiUrl()}/auth/contact`, {
+        name: contactName, email: contactEmail, phone: contactPhone, message: contactMessage
       });
       alert(res.data.message || 'Thank you! Your message has been sent successfully. We will get back to you shortly.');
-      setContactName('');
-      setContactEmail('');
-      setContactPhone('');
-      setContactMessage('');
+      setContactName(''); setContactEmail(''); setContactPhone(''); setContactMessage('');
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to send message. Please try again.');
     } finally {
@@ -265,458 +220,399 @@ export default function Home({ addToCart, cart = [], updateQuantity }) {
     }
   };
 
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const [transparentImages, setTransparentImages] = useState({
-    raw: '',
-    salted: '',
-    periperi: '',
-    cheese: '',
-    mint: ''
-  });
-
-  // Process all product pouch images to make them transparent on mount
-  useEffect(() => {
-    const paths = {
-      raw: '/raw.png',
-      salted: '/salted.png',
-      periperi: '/periperi.png',
-      cheese: '/cheese.png',
-      mint: '/mint.png'
-    };
-
-    const processAll = async () => {
-      const processed = {};
-      for (const [key, path] of Object.entries(paths)) {
-        try {
-          processed[key] = await makeImageTransparent(path);
-        } catch (e) {
-          processed[key] = path; 
-        }
-      }
-      setTransparentImages(processed);
-    };
-
-    processAll();
-  }, []);
-
   // Fetch products from the database on mount
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const cleanApiURL = getApiUrl();
-        const res = await axios.get(`${cleanApiURL}/products`);
+        const res = await axios.get(`${getApiUrl()}/products`);
         if (res.data && res.data.length > 0) {
-          const mapped = res.data.map(p => {
+          setProducts(res.data.map(p => {
             let category = 'flavoured';
             if (p.flavour === 'Raw') category = 'raw';
             else if (p.flavour === 'Salted') category = 'salted';
-            
-            let prices = { '50g': 99, '100g': 179, '1kg': 1099 }; // default flavoured pricing
+
+            let prices;
             if (p.price === 139) prices = { '50g': 79, '100g': 139, '1kg': 899 };
             else if (p.price === 159) prices = { '50g': 89, '100g': 159, '1kg': 999 };
-            else {
-              // Custom dynamic scaling for new admin added products
-              prices = {
-                '50g': Math.round(p.price * 0.57),
-                '100g': p.price,
-                '1kg': Math.round(p.price * 6.47)
-              };
-            }
+            else prices = { '50g': Math.round(p.price * 0.57), '100g': p.price, '1kg': Math.round(p.price * 6.47) };
 
-            return {
-              id: p._id,
-              name: p.name,
-              category,
-              desc: p.description,
-              prices,
-              imgUrl: p.imageUrl || '/raw.png'
-            };
-          });
-          setProducts(mapped);
-        } else {
-          setProducts(fallbackProducts);
+            return { id: p._id, name: p.name, category, desc: p.description, prices, imgUrl: p.imageUrl || '/raw.png', links: p.links };
+          }));
         }
       } catch (err) {
         console.warn('API error fetching products, using local fallback:', err);
-        setProducts(fallbackProducts);
       }
     };
-
     fetchProducts();
   }, []);
 
-  // 3D Parallax Tilt calculation
   const handleMouseMove = (e) => {
-    if (window.innerWidth < 968) return; // Disable tilt on mobile/tablets to prevent NaN scroll bugs
-    const el = e.currentTarget;
-    const rect = el.getBoundingClientRect();
-    const x = e.clientX - rect.left - rect.width / 2;
-    const y = e.clientY - rect.top - rect.height / 2;
-    
-    const rx = -(y / (rect.height / 2)) * 12;
-    const ry = (x / (rect.width / 2)) * 12;
-
-    setTilt({ x: rx, y: ry });
+    if (window.innerWidth < 968) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({ x: -y * 8, y: x * 10 });
   };
 
-  const handleMouseLeave = () => {
-    setTilt({ x: 0, y: 0 });
-  };
+  const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 
-  // Helper to filter categories and smooth scroll to shop
   const handlePouchClick = (category) => {
     setActiveCategory(category);
-    const shopSection = document.getElementById('shop');
-    if (shopSection) {
-      shopSection.scrollIntoView({ behavior: 'smooth' });
-    }
+    scrollTo('shop');
   };
 
-  const filteredProducts = activeCategory === 'all' 
-    ? products 
-    : products.filter(p => p.category === activeCategory);
+  const filteredProducts = activeCategory === 'all' ? products : products.filter(p => p.category === activeCategory);
+
+  const tabs = [['all', 'All'], ['raw', 'Raw'], ['salted', 'Salted'], ['flavoured', 'Flavoured']];
 
   return (
-    <div className="home-container">
-      {/* Hero Section */}
-      <section className="hero">
-        <div className="hero-content">
-          <span className="hero-badge"><span className="badge-dot"></span>Handpicked. Healthy. Natural.</span>
-          <h1 className="hero-title">
-            Bring The Nature <br />
-            <span className="hero-accent">Close To You</span>
-          </h1>
-          <p className="hero-subtitle">
-            Experience India's own GI-tagged superfood. Sourced directly from pristine farms, roasted to perfection, and delivered fresh to your doorstep.
-          </p>
-          <div className="hero-actions">
-            <button className="btn-primary" onClick={() => document.getElementById('shop').scrollIntoView({ behavior: 'smooth' })}>
-              Shop Makhana <ArrowRight size={18} />
-            </button>
-            <button className="btn-secondary" onClick={() => document.getElementById('story').scrollIntoView({ behavior: 'smooth' })}>
-              Our Heritage
-            </button>
-          </div>
-          <div className="hero-features">
-            <div className="feat-item">
-              <span className="feat-val">100% Organic</span>
-              <span className="feat-lbl">Certified Crops</span>
-            </div>
-            <div className="feat-divider"></div>
-            <div className="feat-item">
-              <span className="feat-val">Water Grown</span>
-              <span className="feat-lbl">Traditional Farming</span>
-            </div>
-            <div className="feat-divider"></div>
-            <div className="feat-item">
-              <span className="feat-val">No Preservatives</span>
-              <span className="feat-lbl">0% Added Additives</span>
-            </div>
-          </div>
+    <div className="ff-home">
+      {/* ================= HERO ================= */}
+      <section className="ff-hero">
+        <div className="ff-hero-meta">
+          <span className="ff-eyebrow is-dark"><span className="ff-dot" /> Handpicked · Healthy · Natural</span>
+          <span className="ff-eyebrow is-dark ff-hide-sm"><MapPin size={13} /> From the ponds of Mithila, Bihar</span>
         </div>
 
-        {/* 3D Parallax Graphic Layering with 5 Flying Pouches */}
-        <div 
-          className="hero-graphic-container"
+        <div
+          className="ff-hero-stage"
           onMouseMove={handleMouseMove}
-          onMouseLeave={handleMouseLeave}
+          onMouseLeave={() => setTilt({ x: 0, y: 0 })}
         >
-          {/* Only the center image (inside tilt-layer) tilts on hover */}
-          <div 
-            className="tilt-layer"
-            style={{
-              transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`
-            }}
-          >
-            {/* Morphing Blob shape enclosing high quality makhana bowl */}
-            <div className="morphing-blob">
-              <img src="/makhana.png" alt="Earthy Bowl of roasted Makhana" className="blob-img" />
-            </div>
+          <div className="ff-hero-words" aria-hidden="true">
+            <span>Makhana</span>
+            <span className="is-outline">Makhana</span>
+            <span>Makhana</span>
           </div>
 
-          {/* 5 Floating Flavoured Pouches wrapped in containers for independent hover effects */}
-          {transparentImages.raw && (
-            <div className="pouch-raw" onClick={() => handlePouchClick('raw')}>
-              <img 
-                src={transparentImages.raw} 
-                alt="Raw Makhana Pouch" 
-                className="pouch-hover-target" 
-              />
-            </div>
-          )}
-          {transparentImages.salted && (
-            <div className="pouch-salted" onClick={() => handlePouchClick('salted')}>
-              <img 
-                src={transparentImages.salted} 
-                alt="Classic Sea Salt Makhana Pouch" 
-                className="pouch-hover-target" 
-              />
-            </div>
-          )}
-          {transparentImages.periperi && (
-            <div className="pouch-periperi" onClick={() => handlePouchClick('flavoured')}>
-              <img 
-                src={transparentImages.periperi} 
-                alt="Tangy Peri Peri Makhana Pouch" 
-                className="pouch-hover-target" 
-              />
-            </div>
-          )}
-          {transparentImages.cheese && (
-            <div className="pouch-cheese" onClick={() => handlePouchClick('flavoured')}>
-              <img 
-                src={transparentImages.cheese} 
-                alt="Cheese & Herbs Makhana Pouch" 
-                className="pouch-hover-target" 
-              />
-            </div>
-          )}
-          {transparentImages.mint && (
-            <div className="pouch-mint" onClick={() => handlePouchClick('flavoured')}>
-              <img 
-                src={transparentImages.mint} 
-                alt="Mint & Lime Makhana Pouch" 
-                className="pouch-hover-target" 
-              />
-            </div>
-          )}
-
-          {/* Vector floating leaves */}
-          <LeafSVG className="floating-leaf leaf-1" />
-          <LeafSVG className="floating-leaf leaf-2" />
-          <LeafSVG className="floating-leaf leaf-3" />
-        </div>
-      </section>
-
-      {/* Feature Cards Section (Ref 2) */}
-      <section className="features-section">
-        <div className="feat-card reveal">
-          <span className="feat-icon"><Sprout size={22} /></span>
-          <h3>Sourced Responsibly</h3>
-          <p>Harvested by local farmers using eco-friendly water cultivation techniques that respect biodiversity.</p>
-        </div>
-        <div className="feat-card reveal">
-          <span className="feat-icon"><HeartPulse size={22} /></span>
-          <h3>Nutrient Powerhouse</h3>
-          <p>Rich in proteins, dietary fibers, calcium, and iron. The perfect oil-free snacks to fuel your day.</p>
-        </div>
-        <div className="feat-card reveal">
-          <span className="feat-icon"><BadgeCheck size={22} /></span>
-          <h3>GI Tagged Authenticity</h3>
-          <p>Grown in the geographically certified water fields of Mithila, providing true authenticity of origin.</p>
-        </div>
-      </section>
-
-      {/* Brand Story Section */}
-      <section className="story-section" id="story">
-        <div className="story-grid">
-          <div className="story-image-container reveal">
-            <img src="/hero_image.png" alt="Makhana product range mockup" className="story-img" />
-            <span className="story-chip"><MapPin size={14} /> Mithila, Bihar · GI Tagged</span>
+          <div className="ff-hero-pouches" style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)` }}>
+            <button className="ff-pouch p-mint" onClick={() => handlePouchClick('flavoured')} aria-label="Shop Mint & Lime"><img src="/cutouts/mint.webp" alt="" /></button>
+            <button className="ff-pouch p-cheese" onClick={() => handlePouchClick('flavoured')} aria-label="Shop Cheese & Herbs"><img src="/cutouts/cheese.webp" alt="" /></button>
+            <button className="ff-pouch p-raw" onClick={() => handlePouchClick('raw')} aria-label="Shop Raw Makhana"><img src="/cutouts/raw.webp" alt="" /></button>
+            <button className="ff-pouch p-peri" onClick={() => handlePouchClick('flavoured')} aria-label="Shop Peri Peri Makhana"><img src="/cutouts/periperi.webp" alt="" /></button>
+            <button className="ff-pouch p-salted" onClick={() => handlePouchClick('salted')} aria-label="Shop Salted Makhana"><img src="/cutouts/salted.webp" alt="FreshFromFarms makhana range" /></button>
           </div>
-          <div className="story-content reveal">
-            <span className="hero-badge badge-light">Our Heritage</span>
-            <h2>Pure Makhana, Clean Farming</h2>
-            <p>
-              We harvest our lotus seeds from the mineral-rich waters of Bihar, using sustainable farming methods. Each seed is hand-selected, cleaned, graded, and roasted to perfection. 
-            </p>
-            <p>
-              No artificial preservatives, no extra oils—just pure, clean crunch packed with protein, calcium, and essential antioxidants. We believe in bridging the gap between conscious farmers and health-conscious snackers.
-            </p>
+
+          <Leaf className="ff-leaf l1" />
+          <Leaf className="ff-leaf l2" />
+          <Leaf className="ff-leaf l3" />
+          <Leaf className="ff-leaf l4" />
+
+          <SpinBadge id="ffHeroCircle" className="ff-hero-badge" text="India's own GI-tagged superfood • Mithila makhana • " />
+        </div>
+
+        <div className="ff-hero-foot">
+          <div className="ff-hero-copy">
+            <h1>Bring the nature <em>close to you.</em></h1>
+            <p>India&apos;s own GI-tagged superfood. Sourced directly from pristine farms, roasted to perfection, and delivered fresh to your doorstep.</p>
+          </div>
+          <div className="ff-hero-cta">
+            <button className="ff-btn ff-btn-primary" onClick={() => scrollTo('shop')}>
+              Shop makhana <ArrowRight size={18} />
+            </button>
+            <button className="ff-btn ff-btn-ghost" onClick={() => scrollTo('story')}>
+              Our story
+            </button>
           </div>
         </div>
       </section>
 
-      {/* Shop/Product Grid Section (Ref 2 & 3) */}
-      <section className="shop-section" id="shop">
-        <div className="section-header">
-          <span className="hero-badge badge-light">The Collection</span>
-          <h2>Explore Our Products</h2>
-          <p>A handpicked selection of healthy, roasted fox nut snacks.</p>
-        </div>
-
-        {/* Categories Tab (Ref 2) */}
-        <div className="filter-tabs">
-          <button className={`tab-btn ${activeCategory === 'all' ? 'active' : ''}`} onClick={() => setActiveCategory('all')}>ALL PRODUCTS</button>
-          <button className={`tab-btn ${activeCategory === 'raw' ? 'active' : ''}`} onClick={() => setActiveCategory('raw')}>RAW MAKHANA</button>
-          <button className={`tab-btn ${activeCategory === 'salted' ? 'active' : ''}`} onClick={() => setActiveCategory('salted')}>SALTED MAKHANA</button>
-          <button className={`tab-btn ${activeCategory === 'flavoured' ? 'active' : ''}`} onClick={() => setActiveCategory('flavoured')}>FLAVOURED</button>
-        </div>
-
-        {/* Product Grid */}
-        <div className="product-grid">
-          {filteredProducts.map(product => (
-            <ProductCard key={product.id} product={product} addToCart={addToCart} cart={cart} updateQuantity={updateQuantity} />
+      {/* ================= MARQUEE ================= */}
+      <div className="ff-marquee" aria-hidden="true">
+        <div className="ff-marquee-track">
+          {[...marqueeItems, ...marqueeItems].map((t, i) => (
+            <span key={i}>{t} <Sprout size={18} /></span>
           ))}
         </div>
-      </section>
+      </div>
 
-      {/* Middle Banner (Ref 2) */}
-      <section className="middle-banner">
-        <div className="middle-banner-inner">
-        <h2>Taste the Crunch of Nature</h2>
-        <p>Subscribe to our newsletter for seasonal harvest deals, exclusive recipe insights, and health snacking guides.</p>
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <button className="btn-primary" onClick={() => document.getElementById('shop').scrollIntoView({ behavior: 'smooth' })}>Shop Now <ArrowRight size={18} /></button>
-        </div>
-        </div>
-      </section>
-
-      {/* Contact Us Section */}
-      <section id="contact" className="contact-section">
-        <div className="contact-container">
-          <div className="contact-info">
-            <span className="hero-badge badge-light">Get In Touch</span>
-            <h2>We'd Love to Hear From You</h2>
-            <p className="contact-desc">
-              Have questions about our organic harvesting, bulk orders, or product range? Sourced straight from the farms of India, we are here to help!
-            </p>
-            
-            <div className="contact-details">
-              <div className="contact-item">
-                <span className="contact-icon"><Phone size={20} /></span>
-                <div>
-                  <h4>Call / WhatsApp Us</h4>
-                  <p><a href="tel:+919870415174">+91 9870415174</a></p>
-                  <p><a href="tel:+919576600246">+91 9576600246</a></p>
-                </div>
-              </div>
-
-              <div className="contact-item">
-                <span className="contact-icon"><Mail size={20} /></span>
-                <div>
-                  <h4>Email Support</h4>
-                  <p><a href="mailto:care.freshfromfarms@gmail.com">care.freshfromfarms@gmail.com</a></p>
-                </div>
-              </div>
-
-              <div className="contact-item">
-                <span className="contact-icon"><ShieldCheck size={20} /></span>
-                <div>
-                  <h4>Compliance & Registrations</h4>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginTop: '0.4rem', marginBottom: '0.6rem' }}>
-                    <img src="/fssai.png" alt="FSSAI Logo" style={{ height: '24px', width: 'auto', objectFit: 'contain' }} />
-                    <span style={{ fontSize: '0.95rem', color: 'var(--text-dark)' }}><strong>FSSAI Licence No:</strong> 20426121001137</span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                    <img src="/gst.png" alt="GST Logo" style={{ height: '20px', width: 'auto', objectFit: 'contain' }} />
-                    <span style={{ fontSize: '0.95rem', color: 'var(--text-dark)' }}><strong>GST Registration No:</strong> 10ACJFA8885A1ZL</span>
-                  </div>
-                </div>
-              </div>
+      {/* ================= SHOP ================= */}
+      <section className="ff-section ff-shop" id="shop">
+        <div className="ff-wrap">
+          <div className="ff-shop-head">
+            <div>
+              <span className="ff-eyebrow is-dark">The collection</span>
+              <h2 className="ff-h2">Pick your <em>crunch.</em></h2>
+              <p className="ff-lead">A handpicked selection of healthy, roasted fox nut snacks: five ways to love them.</p>
+            </div>
+            <div className="ff-tabs" role="tablist" aria-label="Filter products">
+              {tabs.map(([key, label]) => (
+                <button
+                  key={key}
+                  role="tab"
+                  aria-selected={activeCategory === key}
+                  className={`ff-tab ${activeCategory === key ? 'is-active' : ''}`}
+                  onClick={() => setActiveCategory(key)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
 
-          <div className="contact-form-panel glass-panel">
-            <h3>Send a Message</h3>
-            <form onSubmit={handleContactSubmit}>
-              <div className="form-group">
-                <label htmlFor="contact-name">Full Name</label>
-                <input 
-                  type="text" 
-                  id="contact-name" 
-                  placeholder="Enter your name" 
-                  value={contactName}
-                  onChange={(e) => setContactName(e.target.value)}
-                  required 
-                  disabled={contactLoading}
-                />
+          <div className="ff-grid">
+            {filteredProducts.map(product => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= WHY / BENTO ================= */}
+      <section className="ff-section ff-why" id="why">
+        <div className="ff-wrap">
+          <div className="ff-center-head">
+            <span className="ff-eyebrow is-dark">Why makhana</span>
+            <h2 className="ff-h2">Small seed. <em>Serious goodness.</em></h2>
+          </div>
+
+          <div className="ff-bento">
+            <div className="ff-tile t-photo">
+              <img src="/makhana.png" alt="Roasted makhana fox nuts" loading="lazy" />
+              <div className="ff-tile-overlay">
+                <span className="ff-eyebrow">Superfood</span>
+                <h3>A snack that grows in water.</h3>
+                <p>Puffed seeds of the Euryale ferox water lily, grown in the ponds of Bihar.</p>
               </div>
-              <div className="form-group">
-                <label htmlFor="contact-email">Email Address</label>
-                <input 
-                  type="email" 
-                  id="contact-email" 
-                  placeholder="Enter your email" 
-                  value={contactEmail}
-                  onChange={(e) => setContactEmail(e.target.value)}
-                  required 
-                  disabled={contactLoading}
-                />
+            </div>
+            <div className="ff-tile t-lime">
+              <span className="ff-tile-icon"><Dumbbell size={22} /></span>
+              <h3>Protein-packed</h3>
+              <p>Rich in protein, calcium and iron to keep you going between meals.</p>
+            </div>
+            <div className="ff-tile t-cream">
+              <span className="ff-tile-icon"><Wheat size={22} /></span>
+              <h3>Fibre for fullness</h3>
+              <p>Naturally rich in dietary fibre, with a low glycemic index.</p>
+            </div>
+            <div className="ff-tile t-forest">
+              <div>
+                <span className="ff-tile-icon is-light"><BadgeCheck size={22} /></span>
+                <h3>GI-tagged authenticity</h3>
+                <p>Grown in the geographically certified water fields of Mithila, for true authenticity of origin.</p>
               </div>
-              <div className="form-group">
-                <label htmlFor="contact-phone">Phone Number / Mobile (for Call Back)</label>
-                <input 
-                  type="tel" 
-                  id="contact-phone" 
-                  placeholder="Enter phone number (e.g. +91 99999 99999)" 
-                  value={contactPhone}
-                  onChange={(e) => setContactPhone(e.target.value)}
-                  disabled={contactLoading}
-                />
-                <span className="form-hint">
-                  <Clock size={13} /> We respond to call back requests within 1 hour!
-                </span>
+              <SpinBadge id="ffTileCircle" className="ff-tile-badge" text="Certified origin • Mithila • Bihar • " />
+            </div>
+            <div className="ff-tile t-terra">
+              <span className="ff-tile-icon is-light"><Sprout size={22} /></span>
+              <h3>Nothing artificial</h3>
+              <p>No preservatives, no additives. Just the seed, roasted right.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= STORY / PROCESS ================= */}
+      <section className="ff-section ff-story" id="story">
+        <div className="ff-wrap ff-story-grid">
+          <div className="ff-story-side">
+            <span className="ff-eyebrow">Our heritage</span>
+            <h2 className="ff-h2 is-light">From the ponds of Mithila <em>to your pantry.</em></h2>
+            <p>We harvest our lotus seeds from the mineral-rich waters of Bihar, using sustainable farming methods. We believe in bridging the gap between conscious farmers and health-conscious snackers.</p>
+            <div className="ff-story-img">
+              <img src="/hero_image.png" alt="FreshFromFarms makhana pouches" loading="lazy" />
+            </div>
+          </div>
+
+          <ol className="ff-steps">
+            {steps.map(({ icon: Icon, title, text }, i) => (
+              <li key={title} className="ff-step">
+                <span className="ff-step-num">0{i + 1}</span>
+                <div>
+                  <h3><Icon size={20} /> {title}</h3>
+                  <p>{text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ================= COMPARE ================= */}
+      <section className="ff-section ff-compare">
+        <div className="ff-wrap ff-compare-grid">
+          <div>
+            <span className="ff-eyebrow is-dark">Snack swap</span>
+            <h2 className="ff-h2">Same crunch. <em>Better choice.</em></h2>
+            <p className="ff-lead">Makhana scratches the same itch as a bag of chips, without the deep fryer. Here&apos;s how it stacks up.</p>
+            <button className="ff-btn ff-btn-dark" onClick={() => scrollTo('shop')}>
+              Make the swap <ArrowRight size={18} />
+            </button>
+          </div>
+
+          <div className="ff-table" role="table" aria-label="Makhana compared to typical fried chips">
+            <div className="ff-tr ff-th" role="row">
+              <span role="columnheader"></span>
+              <span role="columnheader" className="is-us">FreshFromFarms</span>
+              <span role="columnheader">Fried chips</span>
+            </div>
+            {compareRows.map(([label, us, them]) => (
+              <div className="ff-tr" role="row" key={label}>
+                <span role="cell">{label}</span>
+                <span role="cell" className="is-us">{us ? <Check size={18} /> : <X size={18} />}</span>
+                <span role="cell" className={them ? 'is-yes' : 'is-no'}>{them ? <Check size={18} /> : <X size={18} />}</span>
               </div>
-              <div className="form-group">
-                <label htmlFor="contact-message">Your Message</label>
-                <textarea 
-                  id="contact-message" 
-                  rows="4" 
-                  placeholder="How can we help you?" 
-                  value={contactMessage}
-                  onChange={(e) => setContactMessage(e.target.value)}
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= FAQ ================= */}
+      <section className="ff-section ff-faq" id="faq">
+        <div className="ff-wrap ff-faq-grid">
+          <div>
+            <span className="ff-eyebrow is-dark">FAQ</span>
+            <h2 className="ff-h2">Questions, <em>answered.</em></h2>
+            <p className="ff-lead">Can&apos;t find what you&apos;re looking for? <a href="#contact" onClick={(e) => { e.preventDefault(); scrollTo('contact'); }}>Get in touch</a> and we&apos;ll reply fast.</p>
+          </div>
+          <div className="ff-faq-list">
+            {faqs.map((f, i) => (
+              <details key={f.q} className="ff-faq-item" open={i === 0}>
+                <summary>
+                  <span>{f.q}</span>
+                  <span className="ff-faq-icon"><Plus size={18} /></span>
+                </summary>
+                <p>{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= NEWSLETTER CTA ================= */}
+      <section className="ff-section ff-cta-wrap">
+        <div className="ff-wrap">
+          <div className="ff-cta">
+            <img src="/cutouts/periperi.webp" alt="" className="ff-cta-pouch c1" aria-hidden="true" />
+            <img src="/cutouts/salted.webp" alt="" className="ff-cta-pouch c2" aria-hidden="true" />
+            <div className="ff-cta-copy">
+              <span className="ff-eyebrow">Join the fresh farm</span>
+              <h2>Taste the crunch of nature. <em>Get 10% off.</em></h2>
+              <p>Subscribe for seasonal harvest deals, recipe ideas and healthy snacking guides, plus 10% off your first order.</p>
+              <form className="ff-subscribe" onSubmit={handleNewsletterSubmit}>
+                <label htmlFor="ff-news-email" className="ff-sr">Email address</label>
+                <input
+                  id="ff-news-email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={newsletterEmail}
+                  onChange={(e) => setNewsletterEmail(e.target.value)}
                   required
-                  disabled={contactLoading}
-                ></textarea>
+                  disabled={newsletterLoading}
+                />
+                <button type="submit" disabled={newsletterLoading}>
+                  {newsletterLoading ? 'Joining…' : <>Get my code <ArrowRight size={16} /></>}
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= CONTACT ================= */}
+      <section className="ff-section ff-contact" id="contact">
+        <div className="ff-wrap ff-contact-grid">
+          <div className="ff-contact-info">
+            <span className="ff-eyebrow is-dark">Get in touch</span>
+            <h2 className="ff-h2">We&apos;d love to <em>hear from you.</em></h2>
+            <p className="ff-lead">Questions about our harvest, bulk orders or the range? Sourced straight from the farms of India, we&apos;re here to help.</p>
+
+            <div className="ff-contact-cards">
+              <div className="ff-ccard">
+                <span className="ff-ccard-icon"><Phone size={18} /></span>
+                <div>
+                  <h4>Call / WhatsApp</h4>
+                  <a href="tel:+919870415174">+91 98704 15174</a>
+                  <a href="tel:+919576600246">+91 95766 00246</a>
+                </div>
               </div>
-              <button type="submit" className="btn-primary" style={{ width: '100%' }} disabled={contactLoading}>
-                {contactLoading ? 'Sending...' : 'Send Message'}
+              <div className="ff-ccard">
+                <span className="ff-ccard-icon"><Mail size={18} /></span>
+                <div>
+                  <h4>Email support</h4>
+                  <a href="mailto:care.freshfromfarms@gmail.com">care.freshfromfarms@gmail.com</a>
+                </div>
+              </div>
+              <div className="ff-ccard is-wide">
+                <span className="ff-ccard-icon"><ShieldCheck size={18} /></span>
+                <div>
+                  <h4>Compliance & registrations</h4>
+                  <div className="ff-reg"><img src="/fssai.png" alt="FSSAI" /> <span><strong>FSSAI Licence No:</strong> 20426121001137</span></div>
+                  <div className="ff-reg"><img src="/gst.png" alt="GST" /> <span><strong>GST Registration No:</strong> 10ACJFA8885A1ZL</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="ff-form-card">
+            <h3>Send a message</h3>
+            <form onSubmit={handleContactSubmit}>
+              <div className="ff-field-row">
+                <div className="ff-field">
+                  <label htmlFor="contact-name">Full name</label>
+                  <input type="text" id="contact-name" placeholder="Your name" value={contactName} onChange={(e) => setContactName(e.target.value)} required disabled={contactLoading} />
+                </div>
+                <div className="ff-field">
+                  <label htmlFor="contact-email">Email</label>
+                  <input type="email" id="contact-email" placeholder="you@example.com" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} required disabled={contactLoading} />
+                </div>
+              </div>
+              <div className="ff-field">
+                <label htmlFor="contact-phone">Phone (for a call back)</label>
+                <input type="tel" id="contact-phone" placeholder="+91 99999 99999" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} disabled={contactLoading} />
+                <span className="ff-hint"><Clock size={13} /> We respond to call back requests within 1 hour!</span>
+              </div>
+              <div className="ff-field">
+                <label htmlFor="contact-message">Message</label>
+                <textarea id="contact-message" rows="4" placeholder="How can we help you?" value={contactMessage} onChange={(e) => setContactMessage(e.target.value)} required disabled={contactLoading}></textarea>
+              </div>
+              <button type="submit" className="ff-btn ff-btn-primary ff-btn-block" disabled={contactLoading}>
+                {contactLoading ? 'Sending…' : <>Send message <ArrowRight size={18} /></>}
               </button>
             </form>
           </div>
         </div>
       </section>
 
-      {/* Footer (Ref 2) */}
-      <footer className="footer">
-        <div className="footer-grid">
-          <div className="footer-col">
-            <h3 style={{ fontSize: '1.4rem', color: '#fff', marginBottom: '1.2rem' }}>FreshFromFarms</h3>
-            <p>Direct-to-consumer premium organic Makhana (Fox Nuts) snacks sourced straight from agricultural farms of India.</p>
-          </div>
-          <div className="footer-col">
-            <h3>Quick Links</h3>
-            <ul>
-              <li><a href="#story">Our Story</a></li>
-              <li><a href="#shop">Shop</a></li>
-              <li><a href="#faq">FAQ</a></li>
-            </ul>
-          </div>
-          <div className="footer-col">
-            <h3>Contact & Compliance</h3>
-            <p style={{ fontSize: '0.9rem', marginBottom: '0.4rem', color: 'rgba(255,255,255,0.7)' }}><strong>Phone:</strong> +91 9870415174</p>
-            <p style={{ fontSize: '0.9rem', marginBottom: '0.4rem', color: 'rgba(255,255,255,0.7)' }}><strong>Phone:</strong> +91 9576600246</p>
-            <p style={{ fontSize: '0.9rem', marginBottom: '1.2rem', color: 'rgba(255,255,255,0.7)' }}><strong>Email:</strong> care.freshfromfarms@gmail.com</p>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0.4rem 0' }}>
-              <img src="/fssai.png" alt="FSSAI Logo" style={{ height: '22px', objectFit: 'contain' }} />
-              <span style={{ fontSize: '0.82rem', color: 'rgba(255,255,255,0.5)' }}><strong>FSSAI:</strong> 20426121001137</span>
+      {/* ================= FOOTER ================= */}
+      <footer className="ff-footer">
+        <div className="ff-wrap">
+          <div className="ff-footer-grid">
+            <div className="ff-footer-brand">
+              <Link href="/" className="ff-footer-logo">FreshFromFarms</Link>
+              <p>Direct-to-consumer premium organic Makhana (Fox Nuts) snacks, sourced straight from the farms of Mithila, Bihar.</p>
+              <button className="ff-btn ff-btn-lime" onClick={() => scrollTo('shop')}>Shop the range <ArrowRight size={16} /></button>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0.4rem 0' }}>
-              <img src="/gst.png" alt="GST Logo" style={{ height: '18px', objectFit: 'contain' }} />
-              <span style={{ fontSize: '0.82rem', color: 'rgba(255,255,255,0.5)' }}><strong>GSTIN:</strong> 10ACJFA8885A1ZL</span>
+            <div className="ff-footer-col">
+              <h4>Explore</h4>
+              <a href="#shop">Shop</a>
+              <a href="#story">Our story</a>
+              <a href="#why">Why makhana</a>
+              <a href="#faq">FAQ</a>
+              <Link href="/my-orders">Track orders</Link>
+            </div>
+            <div className="ff-footer-col">
+              <h4>Flavours</h4>
+              {Object.values(flavourStyles).map(f => (
+                <Link key={f.slug} href={`/product/${f.slug}`}>{f.label}</Link>
+              ))}
+            </div>
+            <div className="ff-footer-col">
+              <h4>Contact</h4>
+              <a href="tel:+919870415174">+91 98704 15174</a>
+              <a href="tel:+919576600246">+91 95766 00246</a>
+              <a href="mailto:care.freshfromfarms@gmail.com">care.freshfromfarms@gmail.com</a>
+              <span className="ff-footer-reg"><img src="/fssai.png" alt="FSSAI" /> 20426121001137</span>
+              <span className="ff-footer-reg"><img src="/gst.png" alt="GST" /> 10ACJFA8885A1ZL</span>
             </div>
           </div>
-          <div className="footer-col">
-            <h3>Join the Fresh Farm</h3>
-            <p>Sign up to receive 10% off your first order!</p>
-            <form className="newsletter-form" onSubmit={handleNewsletterSubmit}>
-              <input 
-                type="email" 
-                placeholder="Enter your email" 
-                value={newsletterEmail} 
-                onChange={(e) => setNewsletterEmail(e.target.value)} 
-                required 
-                disabled={newsletterLoading}
-              />
-              <button type="submit" disabled={newsletterLoading}>
-                {newsletterLoading ? '...' : 'Join'}
-              </button>
-            </form>
+
+          <div className="ff-wordmark" aria-hidden="true">FreshFromFarms</div>
+
+          <div className="ff-footer-bottom">
+            <span>© 2026 FreshFromFarms. All rights reserved.</span>
+            <span>Sourced organically in Mithila, Bihar.</span>
           </div>
-        </div>
-        <div className="footer-bottom">
-          <p>© 2026 FreshFromFarms. All rights reserved. Sourced organically.</p>
         </div>
       </footer>
     </div>
