@@ -58,7 +58,8 @@ const SpinBadge = ({ text, id, className = '' }) => (
       <defs>
         <path id={id} d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0" />
       </defs>
-      <text><textPath href={`#${id}`}>{text}</textPath></text>
+      {/* textLength = circle circumference (2π·78), so the words always fill the ring exactly and never overlap */}
+      <text><textPath href={`#${id}`} textLength="488" lengthAdjust="spacing">{text}</textPath></text>
     </svg>
     <span className="ff-spin-core"><Sprout size={28} /></span>
   </div>
@@ -386,7 +387,7 @@ export default function Home({ initialProducts }) {
           <Leaf className="ff-leaf l3" />
           <Leaf className="ff-leaf l4" />
 
-          <SpinBadge id="ffHeroCircle" className="ff-hero-badge" text="India's own GI-tagged superfood • Mithila makhana • " />
+          <SpinBadge id="ffHeroCircle" className="ff-hero-badge" text="Mithila makhana • GI-tagged superfood • " />
         </div>
 
         <div className="ff-hero-foot">
