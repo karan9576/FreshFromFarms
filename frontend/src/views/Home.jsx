@@ -7,8 +7,8 @@ import { getApiUrl } from '../utils/api';
 import { faqs } from '../data/faq';
 import {
   ArrowRight, ArrowUpRight, Clock, Sprout, Dumbbell, Wheat, BadgeCheck,
-  Phone, Mail, ShieldCheck, Plus, MapPin, Hand, Flame, Sparkles,
-  Leaf as LeafIcon, HeartPulse, DropletOff, FlaskConicalOff, RotateCcw, Sun, Play, Pause, Camera
+  Phone, Mail, ShieldCheck, Check, X, Plus, MapPin, Hand, Flame, Sparkles,
+  Leaf as LeafIcon, HeartPulse, DropletOff, FlaskConicalOff, RotateCcw, CalendarClock, Package, Sun, Play, Pause, Camera
 } from 'lucide-react';
 
 const fallbackProducts = [
@@ -153,10 +153,21 @@ function ProductCard({ product }) {
             </Link>
           )}
         </div>
+        <div className="ff-mkt">
+          <span className="ff-mkt-label">Coming soon on</span>
+          <div className="ff-mkt-row">
+            <MktChip href={product.links?.amazon} className="is-amazon" title="Amazon"><AmazonIcon /><span>Amazon</span></MktChip>
+            <MktChip href={product.links?.flipkart} className="is-flipkart" title="Flipkart"><FlipkartIcon /><span>Flipkart</span></MktChip>
+            <MktChip href={product.links?.blinkit} className="is-blinkit" title="Blinkit"><BlinkitIcon /><span>Blinkit</span></MktChip>
+            <MktChip href={product.links?.flipkartMinutes} className="is-fkmin" title="Flipkart Minutes"><FlipkartMinutesIcon /><span>Minutes</span></MktChip>
+          </div>
+        </div>
       </div>
     </article>
   );
 }
+
+const marqueeItems = ['100% Natural', 'GI-Tagged Mithila Makhana', 'Water Grown', 'No Preservatives', 'Hand Picked', 'Rich in Protein', 'Roasted to Perfection', 'Direct From Farmers'];
 
 // Real photos from our farm partners in Bhagalpur, Bihar (public/farm)
 const farmSlides = [
@@ -175,6 +186,14 @@ const steps = [
   { icon: Sparkles, title: 'Graded by size', text: 'Hand sieves sort every seed, so each batch pops evenly.', img: '/farm/grading.webp' },
   { icon: Flame, title: 'Roasted on fire', text: 'Seeds are roasted in iron pans over a wood fire, stirred constantly by hand.', img: '/farm/roasting.webp' },
   { icon: Hand, title: 'Popped by hand', text: 'Each hot seed is cracked with a wooden mallet, and pops into a white puff of makhana.', img: '/farm/popped.webp' }
+];
+
+const compareRows = [
+  ['Roasted, never deep-fried', true, false],
+  ['No artificial preservatives', true, false],
+  ['Naturally rich in protein & fibre', true, false],
+  ['Single-origin, traceable crop', true, false],
+  ['Seriously satisfying crunch', true, true]
 ];
 
 // Auto-advancing crossfade slideshow; pauses on hover and while off-screen
@@ -415,6 +434,15 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ================= MARQUEE ================= */}
+      <div className="ff-marquee" aria-hidden="true">
+        <div className="ff-marquee-track">
+          {[...marqueeItems, ...marqueeItems].map((t, i) => (
+            <span key={i}>{t} <Sprout size={18} /></span>
+          ))}
+        </div>
+      </div>
+
       {/* ================= FEATURED: RAW FOXNUTS ================= */}
       <section className="ff-section ff-feature" id="raw">
         <div className="ff-wrap ff-feature-grid">
@@ -448,6 +476,12 @@ export default function Home() {
               <div><strong>0.1<small>g</small></strong><em>Total fat</em></div>
             </div>
             <p className="ff-stats-note">Per 100 g, approximate values. Serving size 25 g.</p>
+
+            <div className="ff-facts">
+              <div><Package size={16} /><span><strong>Net wt.</strong> 200 g</span></div>
+              <div><Sprout size={16} /><span><strong>Ingredients</strong> 100% Foxnuts (Makhana)</span></div>
+              <div><CalendarClock size={16} /><span><strong>Best before</strong> 180 days from packaging</span></div>
+            </div>
 
             <div className="ff-feature-actions">
               <button className="ff-btn ff-btn-soon" disabled><Clock size={16} /> Launching soon</button>
@@ -485,16 +519,6 @@ export default function Home() {
             {filteredProducts.map(product => (
               <ProductCard key={product.id} product={product} />
             ))}
-          </div>
-
-          <div className="ff-mkt ff-mkt-strip">
-            <span className="ff-mkt-label">Coming soon on</span>
-            <div className="ff-mkt-row">
-              <MktChip className="is-amazon" title="Amazon"><AmazonIcon /><span>Amazon</span></MktChip>
-              <MktChip className="is-flipkart" title="Flipkart"><FlipkartIcon /><span>Flipkart</span></MktChip>
-              <MktChip className="is-blinkit" title="Blinkit"><BlinkitIcon /><span>Blinkit</span></MktChip>
-              <MktChip className="is-fkmin" title="Flipkart Minutes"><FlipkartMinutesIcon /><span>Flipkart Minutes</span></MktChip>
-            </div>
           </div>
         </div>
       </section>
@@ -569,6 +593,35 @@ export default function Home() {
                 </li>
               ))}
             </ol>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= COMPARE ================= */}
+      <section className="ff-section ff-compare">
+        <div className="ff-wrap ff-compare-grid">
+          <div>
+            <span className="ff-eyebrow is-dark">Snack swap</span>
+            <h2 className="ff-h2">Same crunch. <em>Better choice.</em></h2>
+            <p className="ff-lead">Makhana scratches the same itch as a bag of chips, without the deep fryer. Here&apos;s how it stacks up.</p>
+            <button className="ff-btn ff-btn-dark" onClick={() => scrollTo('shop')}>
+              Make the swap <ArrowRight size={18} />
+            </button>
+          </div>
+
+          <div className="ff-table" role="table" aria-label="Makhana compared to typical fried chips">
+            <div className="ff-tr ff-th" role="row">
+              <span role="columnheader"></span>
+              <span role="columnheader" className="is-us">FreshFromFarms</span>
+              <span role="columnheader">Fried chips</span>
+            </div>
+            {compareRows.map(([label, us, them]) => (
+              <div className="ff-tr" role="row" key={label}>
+                <span role="cell">{label}</span>
+                <span role="cell" className="is-us">{us ? <Check size={18} /> : <X size={18} />}</span>
+                <span role="cell" className={them ? 'is-yes' : 'is-no'}>{them ? <Check size={18} /> : <X size={18} />}</span>
+              </div>
+            ))}
           </div>
         </div>
       </section>

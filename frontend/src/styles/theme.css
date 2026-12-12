@@ -215,7 +215,7 @@ body {
   padding: 0 clamp(1.25rem, 4vw, 2.75rem);
 }
 
-.ff-section { padding: clamp(5.5rem, 11vw, 10rem) 0; position: relative; }
+.ff-section { padding: clamp(4.5rem, 9vw, 8rem) 0; position: relative; }
 
 .ff-eyebrow {
   display: inline-flex;
@@ -250,7 +250,7 @@ body {
   line-height: 1;
   letter-spacing: -0.045em;
   color: var(--ff-ink);
-  margin-bottom: 1.4rem;
+  margin-bottom: 1.2rem;
 }
 .ff-h2 em, .ff-hero-copy h1 em, .ff-cta h2 em {
   font-family: var(--ff-font-serif);
@@ -265,7 +265,7 @@ body {
 .ff-lead {
   color: var(--ff-muted);
   font-size: clamp(1rem, 1.25vw, 1.12rem);
-  line-height: 1.75;
+  line-height: 1.7;
   max-width: 520px;
 }
 .ff-lead a { color: var(--ff-terra); font-weight: 700; text-decoration: none; border-bottom: 1.5px solid currentColor; }
@@ -501,6 +501,38 @@ body {
 .ff-hero-cta { display: flex; gap: 0.75rem; flex-shrink: 0; }
 
 /* ---------------------------------------------------------------------
+   MARQUEE
+   --------------------------------------------------------------------- */
+.ff-marquee {
+  background: var(--ff-forest);
+  color: var(--ff-cream);
+  overflow: hidden;
+  padding: 1.15rem 0;
+  rotate: -1.6deg;
+  margin: -1.2rem -2% 0;
+  position: relative;
+  z-index: 3;
+  box-shadow: 0 20px 40px -20px rgba(10, 42, 27, 0.5);
+}
+.ff-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: ffTicker 32s linear infinite;
+}
+.ff-marquee-track span {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.6rem;
+  padding-right: 1.6rem;
+  font-family: var(--ff-font-poster);
+  font-size: clamp(1.4rem, 2.4vw, 2.1rem);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.ff-marquee-track svg { color: var(--ff-lime); }
+
+/* ---------------------------------------------------------------------
    SHOP
    --------------------------------------------------------------------- */
 .ff-shop { background: var(--ff-cream); }
@@ -546,7 +578,7 @@ body {
 .ff-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: clamp(1.5rem, 2.5vw, 2.25rem);
+  gap: 1.5rem;
 }
 .ff-grid > .ff-card { grid-column: span 2; }
 /* 5 (or 3n+2) items: last row of two fills the width */
@@ -877,6 +909,43 @@ body {
 .ff-making-step h4 { display: flex; align-items: center; gap: 0.5rem; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.5rem; }
 .ff-making-step h4 svg { color: var(--ff-lime); }
 .ff-making-step p { color: rgba(251, 248, 241, 0.66); line-height: 1.65; font-size: 0.95rem; }
+
+/* ---------------------------------------------------------------------
+   COMPARE
+   --------------------------------------------------------------------- */
+.ff-compare { background: var(--ff-cream); }
+.ff-compare-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: clamp(2.5rem, 6vw, 5rem); align-items: center; }
+
+.ff-table {
+  background: var(--ff-white);
+  border: 1px solid var(--ff-line);
+  border-radius: var(--ff-r-lg);
+  padding: 0.6rem;
+  box-shadow: var(--ff-shadow);
+}
+.ff-tr {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr 1fr;
+  align-items: center;
+  padding: 1.05rem 1.1rem;
+  border-bottom: 1px solid var(--ff-line);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.ff-tr:last-child { border-bottom: none; }
+.ff-tr > span:nth-child(2), .ff-tr > span:nth-child(3) { display: flex; justify-content: center; }
+.ff-th { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ff-muted); }
+.ff-th .is-us { color: var(--ff-forest); }
+.ff-tr .is-us svg {
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--ff-forest);
+  color: var(--ff-lime);
+}
+.ff-tr .is-no svg { width: 30px; height: 30px; padding: 6px; border-radius: 50%; background: #f4e7e2; color: #b24a2c; }
+.ff-tr .is-yes svg { width: 30px; height: 30px; padding: 6px; border-radius: 50%; background: #eef0ea; color: var(--ff-muted); }
 
 /* ---------------------------------------------------------------------
    FAQ
@@ -1319,7 +1388,7 @@ body {
    --------------------------------------------------------------------- */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .ff-card, .ff-tile, .ff-making-step, .ff-faq-item, .ff-ccard, .ff-form-card {
+    .ff-card, .ff-tile, .ff-making-step, .ff-faq-item, .ff-table, .ff-ccard, .ff-form-card {
       animation: ffReveal linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 30%;
@@ -1386,7 +1455,7 @@ body {
   .t-forest { flex-direction: column; align-items: flex-start; }
   .ff-tile-badge { width: 120px; height: 120px; align-self: flex-end; margin-top: -1rem; }
 
-  .ff-faq-grid, .ff-contact-grid, .pp-grid { grid-template-columns: 1fr; }
+  .ff-compare-grid, .ff-faq-grid, .ff-contact-grid, .pp-grid { grid-template-columns: 1fr; }
   .pp-media { position: static; }
   .ff-tabs { width: 100%; }
   .ff-tab { flex: 1; }
@@ -1399,6 +1468,7 @@ body {
   .ff-tile { min-height: 210px; }
   .ff-contact-cards, .ff-field-row { grid-template-columns: 1fr; }
   .ff-ccard.is-wide { grid-column: auto; }
+  .ff-tr { grid-template-columns: 1.5fr 1fr 1fr; padding: 0.9rem 0.6rem; font-size: 0.85rem; }
   .ff-th { font-size: 0.62rem; letter-spacing: 0.04em; }
   .ff-cta { min-height: 0; padding-bottom: 12rem; }
   .ff-cta-pouch.c2 { width: 170px; right: 50%; translate: 50% 0; top: auto; bottom: -50px; rotate: 6deg; }
@@ -1423,11 +1493,6 @@ body {
   .login-container, .auth-container, .dashboard-container { padding-bottom: 88px; }
 }
 
-/* Marketplace strip under the product grid */
-.ff-mkt-strip { flex-direction: row; align-items: center; justify-content: center; flex-wrap: wrap; gap: 1rem; margin-top: clamp(2.5rem, 5vw, 3.5rem); padding-top: 0; border-top: 0; }
-.ff-mkt-strip .ff-mkt-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.ff-mkt-strip .ff-mkt-chip { padding: 0.5rem 0.9rem; font-size: 0.8rem; }
-
 @media (max-width: 900px) {
   .ff-farm-media { grid-template-columns: 1fr; }
   .ff-video { min-height: 0; aspect-ratio: 9 / 14; max-height: 78vh; }
@@ -1451,4 +1516,3 @@ body {
   .ff-slides > img { transition: opacity 0.3s; scale: 1; }
   .ff-slides-bars span.is-now::after { animation: none; transform: scaleX(1); }
 }
-.ff-feature + .ff-shop { padding-top: clamp(1rem, 3vw, 2.5rem); }
