@@ -18,9 +18,13 @@ const orderSchema = new mongoose.Schema({
   city: { type: String, required: true },
   state: { type: String, required: true },
   pincode: { type: String, required: true },
-  razorpayOrderId: { type: String, required: true },
+  razorpayOrderId: { type: String, required: true, index: true },
   razorpayPaymentId: { type: String, required: true },
-  status: { type: String, enum: ['Paid', 'Shipped', 'Delivered'], default: 'Paid' }
+  status: {
+    type: String,
+    enum: ['Paid', 'Pending (COD)', 'Pending', 'Processing', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'],
+    default: 'Paid'
+  }
 }, { timestamps: true });
 
 module.exports = mongoose.model('Order', orderSchema);

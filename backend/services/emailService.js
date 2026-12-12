@@ -1,6 +1,11 @@
 const axios = require('axios');
 const nodemailer = require('nodemailer');
 
+// Escape user-supplied values before putting them into email HTML
+const esc = (v) => String(v ?? '')
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
 const sendMailHelper = async (mailOptions) => {
   const senderEmail = process.env.SENDER_EMAIL || process.env.SMTP_USER || 'care@freshfromfarms.shop';
   const senderName = process.env.SENDER_NAME || 'FreshFromFarms';
@@ -52,7 +57,7 @@ exports.sendSignupEmail = async (userEmail, displayName) => {
 
         <!-- Body -->
         <div style="background-color: #ffffff; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(12, 56, 35, 0.04); border: 1px solid #edf2ed;">
-          <h2 style="color: #0c3823; font-size: 20px; font-weight: 700; margin-top: 0;">Welcome, ${displayName}!</h2>
+          <h2 style="color: #0c3823; font-size: 20px; font-weight: 700; margin-top: 0;">Welcome, ${esc(displayName)}!</h2>
           <p style="color: #2c3e50; font-size: 16px; line-height: 1.6; margin: 0 0 20px;">
             Thank you for signing up to FreshFromFarms! We specialize in sourcing the highest grade water-cultivated lotus seeds (Makhana) straight from our local water fields.
           </p>
@@ -87,7 +92,7 @@ exports.sendOrderConfirmationEmail = async (order) => {
   
   const itemsRows = order.items.map(item => `
     <tr style="border-bottom: 1px solid #edf2ed; font-size: 14px;">
-      <td style="padding: 12px 8px; color: #2c3e50;">${item.name} (${item.weight})</td>
+      <td style="padding: 12px 8px; color: #2c3e50;">${esc(item.name)} (${esc(item.weight)})</td>
       <td style="padding: 12px 8px; text-align: center; color: #2c3e50;">${item.quantity}</td>
       <td style="padding: 12px 8px; text-align: right; color: #0c3823; font-weight: 600;">₹${item.price * item.quantity}</td>
     </tr>
@@ -146,10 +151,10 @@ exports.sendOrderConfirmationEmail = async (order) => {
           <!-- Shipping -->
           <h3 style="color: #0c3823; font-size: 15px; font-weight: 700; border-top: 1px solid #edf2ed; padding-top: 15px; margin-top: 15px; margin-bottom: 10px;">Delivery Coordinates</h3>
           <p style="color: #2c3e50; font-size: 14px; line-height: 1.5; margin: 0 0 25px;">
-            <strong>Mobile Contact:</strong> ${order.phone}<br/>
-            <strong>Address Line 1:</strong> ${order.addressLine1}<br/>
-            ${order.addressLine2 ? `<strong>Address Line 2:</strong> ${order.addressLine2}<br/>` : ''}
-            <strong>Location:</strong> ${order.city}, ${order.state} - <strong>${order.pincode}</strong>
+            <strong>Mobile Contact:</strong> ${esc(order.phone)}<br/>
+            <strong>Address Line 1:</strong> ${esc(order.addressLine1)}<br/>
+            ${order.addressLine2 ? `<strong>Address Line 2:</strong> ${esc(order.addressLine2)}<br/>` : ''}
+            <strong>Location:</strong> ${esc(order.city)}, ${esc(order.state)} - <strong>${esc(order.pincode)}</strong>
           </p>
 
           <!-- Button -->
@@ -183,7 +188,7 @@ exports.sendAdminNewOrderNotification = async (order) => {
   
   const itemsRows = order.items.map(item => `
     <tr style="border-bottom: 1px solid #edf2ed; font-size: 14px;">
-      <td style="padding: 12px 8px; color: #2c3e50;">${item.name} (${item.weight})</td>
+      <td style="padding: 12px 8px; color: #2c3e50;">${esc(item.name)} (${esc(item.weight)})</td>
       <td style="padding: 12px 8px; text-align: center; color: #2c3e50;">${item.quantity}</td>
     </tr>
   `).join('');
@@ -217,7 +222,7 @@ exports.sendAdminNewOrderNotification = async (order) => {
                 </tr>
                 <tr>
                   <td style="padding: 6px 0; color: #7f8c8d; font-size: 14px;">Buyer Email:</td>
-                  <td style="padding: 6px 0; color: #2c3e50; font-size: 14px; text-align: right;">${order.email}</td>
+                  <td style="padding: 6px 0; color: #2c3e50; font-size: 14px; text-align: right;">${esc(order.email)}</td>
                 </tr>
               </tbody>
             </table>
@@ -238,10 +243,10 @@ exports.sendAdminNewOrderNotification = async (order) => {
             <!-- Shipping Details -->
             <h3 style="color: #0c3823; font-size: 15px; font-weight: 700; border-top: 1px solid #edf2ed; padding-top: 15px; margin-top: 15px; margin-bottom: 10px;">Shipping Details</h3>
             <p style="color: #2c3e50; font-size: 14px; line-height: 1.5; margin: 0 0 25px;">
-              <strong>Mobile Contact:</strong> ${order.phone}<br/>
-              <strong>Address Line 1:</strong> ${order.addressLine1}<br/>
-              ${order.addressLine2 ? `<strong>Address Line 2:</strong> ${order.addressLine2}<br/>` : ''}
-              <strong>Location:</strong> ${order.city}, ${order.state} - <strong>${order.pincode}</strong>
+              <strong>Mobile Contact:</strong> ${esc(order.phone)}<br/>
+              <strong>Address Line 1:</strong> ${esc(order.addressLine1)}<br/>
+              ${order.addressLine2 ? `<strong>Address Line 2:</strong> ${esc(order.addressLine2)}<br/>` : ''}
+              <strong>Location:</strong> ${esc(order.city)}, ${esc(order.state)} - <strong>${esc(order.pincode)}</strong>
             </p>
 
             <!-- Button -->
@@ -275,7 +280,7 @@ exports.sendVerificationEmail = async (userEmail, displayName, verificationCode)
         </div>
 
         <div style="background-color: #ffffff; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(12, 56, 35, 0.04); border: 1px solid #edf2ed; text-align: center;">
-          <h2 style="color: #0c3823; font-size: 20px; font-weight: 700; margin-top: 0;">Verify your email, ${displayName}!</h2>
+          <h2 style="color: #0c3823; font-size: 20px; font-weight: 700; margin-top: 0;">Verify your email, ${esc(displayName)}!</h2>
           <p style="color: #2c3e50; font-size: 16px; line-height: 1.6; margin: 0 0 25px;">
             Thank you for starting your signup. Please use the verification code below to confirm your email and log in to your account.
           </p>
@@ -338,7 +343,7 @@ exports.sendNewsletterSignupEmail = async (userEmail) => {
 exports.sendContactFormEmail = async (name, email, phone, message) => {
   const mailOptions = {
     to: process.env.ADMIN_EMAIL ? process.env.ADMIN_EMAIL.split(',')[0].trim() : 'care@freshfromfarms.shop',
-    subject: `New Contact Form Query from ${name} 🔑`,
+    subject: `New Contact Form Query from ${String(name).slice(0, 80)} 🔑`,
     html: `
       <div style="font-family: 'Segoe UI', Arial, sans-serif; background-color: #f7f9f7; padding: 30px; border-radius: 12px; max-width: 600px; margin: 0 auto; border: 1px solid #e0eae0;">
         <div style="text-align: center; margin-bottom: 25px;">
@@ -353,15 +358,15 @@ exports.sendContactFormEmail = async (name, email, phone, message) => {
             <tbody>
               <tr>
                 <td style="padding: 6px 0; color: #7f8c8d; font-size: 14px; width: 120px;">Customer Name:</td>
-                <td style="padding: 6px 0; font-weight: 700; color: #2c3e50; font-size: 14px;">${name}</td>
+                <td style="padding: 6px 0; font-weight: 700; color: #2c3e50; font-size: 14px;">${esc(name)}</td>
               </tr>
               <tr>
                 <td style="padding: 6px 0; color: #7f8c8d; font-size: 14px;">Customer Email:</td>
-                <td style="padding: 6px 0; color: #cf5c36; font-weight: 600; font-size: 14px;">${email}</td>
+                <td style="padding: 6px 0; color: #cf5c36; font-weight: 600; font-size: 14px;">${esc(email)}</td>
               </tr>
               <tr>
                 <td style="padding: 6px 0; color: #7f8c8d; font-size: 14px;">Customer Phone:</td>
-                <td style="padding: 6px 0; color: #2c3e50; font-weight: 600; font-size: 14px;">${phone}</td>
+                <td style="padding: 6px 0; color: #2c3e50; font-weight: 600; font-size: 14px;">${esc(phone)}</td>
               </tr>
               <tr>
                 <td style="padding: 6px 0; color: #7f8c8d; font-size: 14px;">Received Date:</td>
@@ -372,7 +377,7 @@ exports.sendContactFormEmail = async (name, email, phone, message) => {
 
           <h3 style="color: #0c3823; font-size: 15px; font-weight: 700; margin-top: 20px; margin-bottom: 10px; border-top: 1px solid #edf2ed; padding-top: 15px;">Customer Message:</h3>
           <div style="background-color: #f9fbf9; padding: 15px; border-radius: 8px; border: 1px solid #edf2ed; color: #2c3e50; font-size: 14px; line-height: 1.6; white-space: pre-wrap;">
-            ${message}
+            ${esc(message)}
           </div>
         </div>
 

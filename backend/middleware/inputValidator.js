@@ -119,13 +119,24 @@ exports.validateContact = (req, res, next) => {
 };
 
 exports.validateChat = (req, res, next) => {
-  const { message } = req.body || {};
+  const { messages } = req.body || {};
 
-  if (!message || typeof message !== 'string' || message.trim().length < 1 || message.trim().length > 2000) {
+  if (!Array.isArray(messages) || messages.length === 0 || messages.length > 50) {
+    return sendValidationError(res, 'Conversation history (messages) is required.');
+  }
+
+  const cleaned = [];
+  for (const msg of messages.slice(-10)) {
+    const text = msg && typeof msg.text === 'string' ? sanitizeString(msg.text).slice(0, 2000) : '';
+    if (!text) continue;
+    cleaned.push({ sender: msg.sender === 'user' ? 'user' : 'assistant', text });
+  }
+
+  if (cleaned.length === 0 || cleaned[cleaned.length - 1].sender !== 'user') {
     return sendValidationError(res, 'Message text is required (1 to 2000 characters).');
   }
 
-  req.body.message = sanitizeString(message);
+  req.body.messages = cleaned;
   next();
 };
 
@@ -136,12 +147,12 @@ exports.validateTrackGuestOrder = (req, res, next) => {
     return sendValidationError(res, 'A valid email address is required to track orders.');
   }
 
-  if (orderId && typeof orderId === 'string' && orderId.trim().length > 0 && !OBJECT_ID_REGEX.test(orderId.trim())) {
-    return sendValidationError(res, 'Order ID must be a 24-character hexadecimal ObjectId.');
+  if (!orderId || typeof orderId !== 'string' || !OBJECT_ID_REGEX.test(orderId.trim())) {
+    return sendValidationError(res, 'Please enter your 24-character Order ID (from your confirmation email).');
   }
 
   req.body.email = email.trim().toLowerCase();
-  if (orderId) req.body.orderId = orderId.trim();
+  req.body.orderId = orderId.trim();
   next();
 };
 
@@ -188,11 +199,10 @@ exports.validateUpdateOrderStatus = (req, res, next) => {
 
 // 4. Payment & Order Schema Validators
 exports.validateCreateOrder = (req, res, next) => {
-  const { amount, address, pincode, phone } = req.body || {};
+  const { cartItems, pincode, phone } = req.body || {};
 
-  const parsedAmount = parseFloat(amount);
-  if (isNaN(parsedAmount) || parsedAmount <= 0) {
-    return sendValidationError(res, 'Order amount must be a positive number.');
+  if (!Array.isArray(cartItems) || cartItems.length === 0) {
+    return sendValidationError(res, 'Your cart is empty.');
   }
 
   if (pincode && (typeof pincode !== 'string' || !PINCODE_REGEX.test(pincode.trim()))) {
@@ -203,7 +213,6 @@ exports.validateCreateOrder = (req, res, next) => {
     return sendValidationError(res, 'Invalid phone number format.');
   }
 
-  req.body.amount = parsedAmount;
   next();
 };
 

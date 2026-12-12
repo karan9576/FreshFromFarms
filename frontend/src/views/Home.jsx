@@ -87,6 +87,14 @@ const SpinBadge = ({ text, id, className = '' }) => (
   </div>
 );
 
+// Marketplace chip: a real link when we have a store URL, otherwise a non-clickable "coming soon" badge
+function MktChip({ href, className, title, children }) {
+  if (href && /^https?:\/\//.test(href)) {
+    return <a className={`ff-mkt-chip ${className}`} href={href} target="_blank" rel="noopener noreferrer" title={title}>{children}</a>;
+  }
+  return <span className={`ff-mkt-chip ${className} is-soon`} title={`${title} — coming soon`} aria-disabled="true">{children}</span>;
+}
+
 function ProductCard({ product }) {
   const pricesObj = product?.prices || { '100g': product?.price || 199 };
   const weights = Object.keys(pricesObj);
@@ -147,12 +155,12 @@ function ProductCard({ product }) {
         </div>
 
         <div className="ff-mkt">
-          <span className="ff-mkt-label">Also on</span>
+          <span className="ff-mkt-label">Coming soon on</span>
           <div className="ff-mkt-row">
-            <a className="ff-mkt-chip is-amazon" href={product.links?.amazon || '#amazon'} target="_blank" rel="noreferrer" title="Amazon"><AmazonIcon /><span>Amazon</span></a>
-            <a className="ff-mkt-chip is-flipkart" href={product.links?.flipkart || '#flipkart'} target="_blank" rel="noreferrer" title="Flipkart"><FlipkartIcon /><span>Flipkart</span></a>
-            <a className="ff-mkt-chip is-blinkit" href={product.links?.blinkit || '#blinkit'} target="_blank" rel="noreferrer" title="Blinkit"><BlinkitIcon /><span>Blinkit</span></a>
-            <a className="ff-mkt-chip is-fkmin" href={product.links?.flipkartMinutes || '#flipkart-minutes'} target="_blank" rel="noreferrer" title="Flipkart Minutes"><FlipkartMinutesIcon /><span>Minutes</span></a>
+            <MktChip href={product.links?.amazon} className="is-amazon" title="Amazon"><AmazonIcon /><span>Amazon</span></MktChip>
+            <MktChip href={product.links?.flipkart} className="is-flipkart" title="Flipkart"><FlipkartIcon /><span>Flipkart</span></MktChip>
+            <MktChip href={product.links?.blinkit} className="is-blinkit" title="Blinkit"><BlinkitIcon /><span>Blinkit</span></MktChip>
+            <MktChip href={product.links?.flipkartMinutes} className="is-fkmin" title="Flipkart Minutes"><FlipkartMinutesIcon /><span>Minutes</span></MktChip>
           </div>
         </div>
       </div>

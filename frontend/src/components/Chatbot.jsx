@@ -39,7 +39,7 @@ export default function Chatbot() {
 
     try {
       const res = await axios.post(`${cleanApiURL}/auth/chat`, {
-        messages: updatedMessages
+        messages: updatedMessages.slice(-10)
       });
       setMessages(prev => [...prev, { sender: 'assistant', text: res.data.text }]);
     } catch (err) {
@@ -59,10 +59,14 @@ export default function Chatbot() {
   };
 
   // Convert simple bold/bullet markdown text to formatted HTML safely
+  const escapeHtml = (str) => String(str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
   const formatText = (text) => {
-    return text.split('\n').map((line, idx) => {
-      // Bold formatter **text**
-      let formattedLine = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    return String(text || '').split('\n').map((line, idx) => {
+      // Escape first so replies can never inject HTML, then apply **bold**
+      let formattedLine = escapeHtml(line).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
       // Bullet point formatter
       if (formattedLine.trim().startsWith('•') || formattedLine.trim().startsWith('-')) {
         return (
@@ -82,9 +86,11 @@ export default function Chatbot() {
   ];
 
   return (
-    <div style={{ position: 'fixed', bottom: '30px', right: '30px', zIndex: 9000, fontFamily: "'Inter', -apple-system, sans-serif" }}>
+    <div className="ff-chatbot" style={{ position: 'fixed', bottom: '30px', right: '30px', zIndex: 9000, fontFamily: "'Inter', -apple-system, sans-serif" }}>
       {/* Floating Toggle Button */}
       <button 
+        className="ff-chatbot-toggle"
+        aria-label={isOpen ? 'Close chat assistant' : 'Open chat assistant'}
         onClick={() => setIsOpen(!isOpen)}
         style={{
           width: '60px',
@@ -121,7 +127,7 @@ export default function Chatbot() {
 
       {/* Chat Window Panel */}
       {isOpen && (
-        <div style={{
+        <div className="ff-chatbot-panel" style={{
           position: 'absolute',
           bottom: '75px',
           right: '0',

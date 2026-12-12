@@ -2,12 +2,39 @@ const passport = require('passport');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const User = require('../models/User');
 const Order = require('../models/Order');
 const emailService = require('../services/emailService');
 const { resetAuthAttempt } = require('../middleware/rateLimiter');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'freshfromfarms_jwt_secret_secure_key_2026';
+const { JWT_SECRET } = require('../config/secrets');
+
+// 6-digit code from a cryptographically secure source
+const newVerificationCode = () => crypto.randomInt(100000, 1000000).toString();
+
+// Only these fields ever leave the server for a user (never the password hash or codes)
+const publicUser = (user) => ({
+  _id: user._id,
+  displayName: user.displayName,
+  name: user.displayName,
+  email: user.email,
+  picture: user.picture,
+  isAdmin: user.isAdmin
+});
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Fields a guest may see when tracking an order (no phone / full address)
+const publicOrder = (o) => ({
+  _id: o._id,
+  status: o.status,
+  items: o.items,
+  totalAmount: o.totalAmount,
+  city: o.city,
+  state: o.state,
+  createdAt: o.createdAt
+});
 
 exports.googleLogin = passport.authenticate('google', { scope: ['profile', 'email'] });
 
@@ -28,7 +55,7 @@ exports.googleCallback = (req, res, next) => {
         { expiresIn: '30d' }
       );
       
-      return res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:5173'}/login-success?token=${token}`);
+      return res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:5173'}/login-success#token=${token}`);
     });
   })(req, res, next);
 };
@@ -42,7 +69,7 @@ exports.logout = (req, res, next) => {
 
 exports.getCurrentUser = (req, res) => {
   if (req.user) {
-    res.json(req.user);
+    res.json(publicUser(req.user));
   } else {
     res.status(401).json({ message: 'Not authenticated' });
   }
@@ -60,38 +87,23 @@ exports.getMyOrders = async (req, res) => {
 exports.trackGuestOrder = async (req, res) => {
   try {
     const { orderId, email } = req.body;
-    if (!email) {
-      return res.status(400).json({ message: 'Email address is required to track orders.' });
+    if (!email || !orderId) {
+      return res.status(400).json({ message: 'Order ID and email address are both required to track an order.' });
+    }
+    if (!mongoose.Types.ObjectId.isValid(orderId)) {
+      return res.status(400).json({ message: 'Invalid Order ID format. It must be a 24-character hex string.' });
     }
 
-    const emailRegex = new RegExp(`^${email.trim()}$`, 'i');
+    const order = await Order.findOne({
+      _id: orderId,
+      email: new RegExp(`^${escapeRegex(email.trim())}$`, 'i')
+    });
 
-    // If orderId is provided, track that specific order
-    if (orderId && orderId.trim()) {
-      if (!mongoose.Types.ObjectId.isValid(orderId.trim())) {
-        return res.status(400).json({ message: 'Invalid Order ID format. It must be a 24-character hex string.' });
-      }
-
-      const order = await Order.findOne({
-        _id: orderId.trim(),
-        email: emailRegex
-      });
-
-      if (!order) {
-        return res.status(404).json({ message: 'No matching order found for this Order ID and email.' });
-      }
-
-      return res.json([order]); // Return as array for consistent frontend mapping
+    if (!order) {
+      return res.status(404).json({ message: 'No matching order found for this Order ID and email.' });
     }
 
-    // If orderId is NOT provided, return all guest orders associated with this email
-    const orders = await Order.find({ email: emailRegex }).sort({ createdAt: -1 });
-    
-    if (!orders || orders.length === 0) {
-      return res.status(404).json({ message: 'No orders found associated with this email address.' });
-    }
-
-    res.json(orders);
+    return res.json([publicOrder(order)]);
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Error tracking orders' });
@@ -123,7 +135,7 @@ exports.register = async (req, res) => {
         existingUser.displayName = displayName.trim();
         existingUser.password = hashedPassword;
         
-        const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+        const verificationCode = newVerificationCode();
         existingUser.verificationCode = verificationCode;
         existingUser.verificationCodeExpires = new Date(Date.now() + 3600000);
         
@@ -144,7 +156,7 @@ exports.register = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, salt);
 
     // Generate verification code
-    const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const verificationCode = newVerificationCode();
     const verificationCodeExpires = new Date(Date.now() + 3600000); // 1 hour expiration
 
     // Create the user (unverified by default)
@@ -213,7 +225,7 @@ exports.login = async (req, res) => {
 
     // Check if account is verified
     if (!user.isVerified) {
-      const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const verificationCode = newVerificationCode();
       user.verificationCode = verificationCode;
       user.verificationCodeExpires = new Date(Date.now() + 3600000);
       await user.save();
@@ -239,13 +251,7 @@ exports.login = async (req, res) => {
 
     res.json({
       token,
-      user: {
-        _id: user._id,
-        displayName: user.displayName,
-        email: user.email,
-        picture: user.picture,
-        isAdmin: user.isAdmin
-      }
+      user: publicUser(user)
     });
   } catch (error) {
     console.error('Login error:', error);
@@ -320,12 +326,7 @@ exports.verifyEmail = async (req, res) => {
 
     res.json({
       token,
-      user: {
-        _id: user._id,
-        displayName: user.displayName,
-        email: user.email,
-        isAdmin: user.isAdmin
-      }
+      user: publicUser(user)
     });
   } catch (error) {
     console.error('Verification error:', error);
@@ -353,7 +354,7 @@ exports.resendVerificationCode = async (req, res) => {
     }
 
     // Generate new code
-    const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const verificationCode = newVerificationCode();
     user.verificationCode = verificationCode;
     user.verificationCodeExpires = new Date(Date.now() + 3600000);
     await user.save();
@@ -452,7 +453,7 @@ exports.chatWithAssistant = async (req, res) => {
       return res.status(400).json({ message: 'Conversation history (messages) is required' });
     }
 
-    const lastUserMessage = messages[messages.length - 1].text;
+    const lastUserMessage = String(messages[messages.length - 1].text || '');
 
     // Fetch logged-in user's order details from MongoDB
     let ordersContext = "No orders found for this user.";

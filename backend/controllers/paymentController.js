@@ -4,16 +4,11 @@ const Stat = require('../models/Stat');
 const Order = require('../models/Order');
 
 const getRazorpayInstance = () => {
-  let keyId = process.env.RAZORPAY_KEY_ID ? process.env.RAZORPAY_KEY_ID.trim() : '';
-  let keySecret = process.env.RAZORPAY_KEY_SECRET ? process.env.RAZORPAY_KEY_SECRET.trim() : '';
-
-  if (!keyId || keyId.includes('TDnk2IxhFOao0q') || keyId.length < 10) {
-    keyId = 'rzp_test_TLfcrrpSYAfpKX';
+  const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
+  const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
+  if (!keyId || !keySecret) {
+    throw new Error('Payment gateway is not configured.');
   }
-  if (!keySecret || keySecret.includes('Gf7VRzJTMSau9SmaZNrVH67f') || keySecret.length < 10) {
-    keySecret = 'zeoILwMkvwo8wz8P7hSWQafo';
-  }
-
   return {
     instance: new Razorpay({ key_id: keyId, key_secret: keySecret }),
     keyId,
@@ -21,33 +16,70 @@ const getRazorpayInstance = () => {
   };
 };
 
+// Server-side price list: the browser never decides what a customer pays.
+const PRICE_LIST = {
+  raw: { '50g': 79, '100g': 139, '1kg': 899 },
+  salted: { '50g': 89, '100g': 159, '1kg': 999 },
+  flavoured: { '50g': 99, '100g': 179, '1kg': 1099 }
+};
+
+const categoryFor = (name = '') => {
+  const n = String(name).toLowerCase();
+  if (n.includes('salt')) return 'salted';
+  if (n.includes('raw') || n.includes('foxnut') || n.includes('plain')) return 'raw';
+  return 'flavoured';
+};
+
+// Returns { items, total } priced on the server, or null if the cart is invalid
+const priceCart = (cartItems) => {
+  if (!Array.isArray(cartItems) || cartItems.length === 0 || cartItems.length > 50) return null;
+  const items = [];
+  for (const item of cartItems) {
+    const name = typeof item?.name === 'string' ? item.name.replace(/<[^>]*>?/g, '').trim().slice(0, 100) : '';
+    const weight = typeof item?.weight === 'string' ? item.weight.trim() : '';
+    const quantity = Number(item?.quantity);
+    const price = PRICE_LIST[categoryFor(name)][weight];
+    if (!name || !price || !Number.isInteger(quantity) || quantity < 1 || quantity > 100) return null;
+    items.push({ name, weight, price, quantity });
+  }
+  const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  return { items, total };
+};
+
+const cleanShipping = (info = {}) => {
+  const clean = (v, max = 200) => (typeof v === 'string' ? v.replace(/<[^>]*>?/g, '').trim().slice(0, max) : '');
+  return {
+    email: clean(info.email, 254).toLowerCase(),
+    phone: clean(info.phone, 20),
+    addressLine1: clean(info.addressLine1),
+    addressLine2: clean(info.addressLine2),
+    city: clean(info.city, 80),
+    state: clean(info.state, 80),
+    pincode: clean(info.pincode, 6)
+  };
+};
+
+const shippingIsValid = (s) =>
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email) && s.phone.length >= 10 && s.addressLine1 &&
+  s.city && s.state && /^\d{6}$/.test(s.pincode);
+
 exports.createOrder = async (req, res) => {
   try {
-    const { amount, currency } = req.body;
-    
-    if (!amount || isNaN(amount) || amount <= 0) {
-      return res.status(400).json({ message: 'Invalid order amount specified.' });
+    const priced = priceCart(req.body.cartItems);
+    if (!priced) {
+      return res.status(400).json({ message: 'Your cart is invalid. Please refresh and try again.' });
     }
 
-    const options = {
-      amount: Math.round(parseFloat(amount) * 100), // convert INR to paise, integer
-      currency: currency || 'INR',
-      receipt: `receipt_${Date.now()}`
-    };
-
     const { instance, keyId } = getRazorpayInstance();
-    console.log('[createOrder] Using Razorpay keyId:', keyId);
-    const order = await instance.orders.create(options);
-    res.json({
-      ...order,
-      key: keyId
+    const order = await instance.orders.create({
+      amount: Math.round(priced.total * 100), // INR -> paise
+      currency: 'INR',
+      receipt: `receipt_${Date.now()}`
     });
+    res.json({ ...order, key: keyId });
   } catch (error) {
-    console.error('Error creating Razorpay order:', JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
-    res.status(500).json({ 
-      message: error?.error?.description || error?.message || 'Error creating razorpay order',
-      debug_key_used: (() => { try { return getRazorpayInstance().keyId; } catch(e) { return 'unknown'; } })()
-    });
+    console.error('Error creating Razorpay order:', error?.error?.description || error.message);
+    res.status(500).json({ message: 'Error creating payment order. Please try again.' });
   }
 };
 
@@ -61,10 +93,29 @@ exports.verifyPayment = async (req, res) => {
       .update(sign.toString())
       .digest('hex');
 
-    if (razorpay_signature === expectedSign) {
+    const sigOk = razorpay_signature.length === expectedSign.length &&
+      crypto.timingSafeEqual(Buffer.from(razorpay_signature), Buffer.from(expectedSign));
+
+    if (sigOk) {
+      // A payment can only create one order
+      const existing = await Order.findOne({ razorpayOrderId: razorpay_order_id });
+      if (existing) {
+        return res.json({ message: 'Payment verified successfully', orderId: existing._id });
+      }
+
+      const shipping = cleanShipping(shippingInfo);
+      const priced = priceCart(cartItems);
+      if (!priced || !shippingIsValid(shipping)) {
+        return res.status(400).json({ message: 'Order details are incomplete. Please contact support with your payment ID.' });
+      }
+
       // 1. Fetch order details to get transaction amount (converted to INR)
       const orderDetails = await instance.orders.fetch(razorpay_order_id);
       const amountInRupees = (orderDetails.amount || 0) / 100;
+      if (Math.round(priced.total * 100) !== orderDetails.amount) {
+        console.error('[verifyPayment] Cart does not match paid amount', razorpay_order_id);
+        return res.status(400).json({ message: 'Cart does not match the payment. Please contact support with your payment ID.' });
+      }
 
       // 2. Increment database daily stats revenue field
       const today = new Date().toISOString().split('T')[0];
@@ -77,19 +128,8 @@ exports.verifyPayment = async (req, res) => {
       // 3. Save verified Order record in database
       const newOrder = await Order.create({
         user: req.user ? req.user._id : null,
-        email: shippingInfo?.email || (req.user ? req.user.email : 'anonymous@freshfromfarms.shop'),
-        phone: shippingInfo?.phone || '9999999999',
-        addressLine1: shippingInfo?.addressLine1 || 'Default Address Line 1',
-        addressLine2: shippingInfo?.addressLine2 || '',
-        city: shippingInfo?.city || 'Default City',
-        state: shippingInfo?.state || 'Default State',
-        pincode: shippingInfo?.pincode || '000000',
-        items: (cartItems || []).map(item => ({
-          name: item.name,
-          weight: item.weight,
-          price: item.price,
-          quantity: item.quantity
-        })),
+        ...shipping,
+        items: priced.items,
         totalAmount: amountInRupees,
         razorpayOrderId: razorpay_order_id,
         razorpayPaymentId: razorpay_payment_id,
@@ -105,7 +145,7 @@ exports.verifyPayment = async (req, res) => {
         console.error('Error triggering order confirmation email notification:', err);
       }
 
-      return res.json({ message: 'Payment verified successfully' });
+      return res.json({ message: 'Payment verified successfully', orderId: newOrder._id });
     } else {
       return res.status(400).json({ message: 'Invalid signature sent!' });
     }
@@ -116,35 +156,29 @@ exports.verifyPayment = async (req, res) => {
 
 exports.createCodOrder = async (req, res) => {
   try {
-    const { cartItems, shippingInfo, totalAmount } = req.body;
-    
-    if (!cartItems || !Array.isArray(cartItems) || cartItems.length === 0) {
-      return res.status(400).json({ message: 'Cart items are required.' });
+    if (!req.user) {
+      return res.status(401).json({ message: 'Please login to continue' });
     }
 
-    // Save COD Order record in database
+    const priced = priceCart(req.body.cartItems);
+    const shipping = cleanShipping(req.body.shippingInfo);
+    if (!priced) {
+      return res.status(400).json({ message: 'Cart items are required.' });
+    }
+    if (!shippingIsValid(shipping)) {
+      return res.status(400).json({ message: 'Please fill in all delivery details.' });
+    }
+
     const newOrder = await Order.create({
-      user: req.user ? req.user._id : null,
-      email: shippingInfo?.email || (req.user ? req.user.email : 'anonymous@freshfromfarms.shop'),
-      phone: shippingInfo?.phone || '9999999999',
-      addressLine1: shippingInfo?.addressLine1 || 'Default Address Line 1',
-      addressLine2: shippingInfo?.addressLine2 || '',
-      city: shippingInfo?.city || 'Default City',
-      state: shippingInfo?.state || 'Default State',
-      pincode: shippingInfo?.pincode || '000000',
-      items: (cartItems || []).map(item => ({
-        name: item.name,
-        weight: item.weight,
-        price: item.price,
-        quantity: item.quantity
-      })),
-      totalAmount: totalAmount || 0,
+      user: req.user._id,
+      ...shipping,
+      items: priced.items,
+      totalAmount: priced.total,
       razorpayOrderId: `COD_${Date.now()}`,
       razorpayPaymentId: `COD_PAY_${Date.now()}`,
       status: 'Pending (COD)'
     });
 
-    // Send invoice confirmation email
     try {
       const emailService = require('../services/emailService');
       emailService.sendOrderConfirmationEmail(newOrder);

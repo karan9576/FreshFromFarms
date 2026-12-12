@@ -320,12 +320,12 @@ export default async function ProductDetailPage(props) {
 
             {/* Marketplace Buy Options */}
             <div className="pp-mkt">
-              <h4>Also available on fast delivery apps</h4>
+              <h4>Coming soon on fast delivery apps</h4>
               <div className="pp-mkt-grid">
-                <a href="#amazon" target="_blank" rel="noreferrer" style={{ background: '#232F3E', color: '#FF9900' }}><AmazonIcon /> Amazon</a>
-                <a href="#flipkart" target="_blank" rel="noreferrer" style={{ background: '#2874F0', color: '#FFE11B' }}><FlipkartIcon /> Flipkart</a>
-                <a href="#blinkit" target="_blank" rel="noreferrer" style={{ background: '#F7C600', color: '#111111' }}><BlinkitIcon /> Blinkit</a>
-                <a href="#flipkart-minutes" target="_blank" rel="noreferrer" style={{ background: '#4F1A87', color: '#FFE11B' }}><FlipkartMinutesIcon /> FK Minutes</a>
+                <span className="is-soon" aria-disabled="true" style={{ background: '#232F3E', color: '#FF9900' }}><AmazonIcon /> Amazon</span>
+                <span className="is-soon" aria-disabled="true" style={{ background: '#2874F0', color: '#FFE11B' }}><FlipkartIcon /> Flipkart</span>
+                <span className="is-soon" aria-disabled="true" style={{ background: '#F7C600', color: '#111111' }}><BlinkitIcon /> Blinkit</span>
+                <span className="is-soon" aria-disabled="true" style={{ background: '#4F1A87', color: '#FFE11B' }}><FlipkartMinutesIcon /> FK Minutes</span>
               </div>
             </div>
 

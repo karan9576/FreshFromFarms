@@ -38,8 +38,8 @@ export default function MyOrders() {
 
   const handleGuestSearch = async (e) => {
     e.preventDefault();
-    if (!searchEmail) {
-      setGuestError('Please enter your Email.');
+    if (!searchEmail || !searchOrderId.trim()) {
+      setGuestError('Please enter your Order ID and email.');
       return;
     }
 
@@ -47,7 +47,7 @@ export default function MyOrders() {
       setGuestSearchLoading(true);
       setGuestError('');
       const res = await axios.post(`${API_URL}/auth/track-guest-order`, {
-        orderId: searchOrderId.trim() || undefined,
+        orderId: searchOrderId.trim(),
         email: searchEmail.trim()
       });
       setGuestOrders(res.data);
@@ -186,19 +186,20 @@ export default function MyOrders() {
       <div className="dashboard-container" style={{ maxWidth: '850px', margin: '0 auto' }}>
         <h2 style={{ fontWeight: 800, marginBottom: '0.5rem', textAlign: 'center' }}>Track Your Order</h2>
         <p style={{ color: 'var(--text-muted)', textAlign: 'center', marginBottom: '2rem' }}>
-          Enter your email below to check fulfillment progress.
+          Enter your Order ID and email to check fulfillment progress.
         </p>
 
         <div className="glass-panel" style={{ padding: '2rem', maxWidth: '550px', margin: '0 auto' }}>
           <h3 style={{ marginBottom: '1.5rem', fontWeight: 800 }}>Search Guest Order</h3>
           <form onSubmit={handleGuestSearch} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div className="form-group" style={{ margin: 0 }}>
-              <label style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.4rem', display: 'block' }}>Order Reference ID (Optional)</label>
+              <label style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.4rem', display: 'block' }}>Order ID*</label>
               <input 
                 type="text" 
-                placeholder="Enter 24-character Order ID if known" 
+                placeholder="24-character Order ID from your confirmation email" 
                 value={searchOrderId} 
                 onChange={e => setSearchOrderId(e.target.value)}
+                required
                 style={{ padding: '0.75rem 1rem', fontSize: '0.9rem', background: '#fff', border: '1px solid var(--border-color)', borderRadius: '8px', width: '100%', outline: 'none' }} 
               />
             </div>

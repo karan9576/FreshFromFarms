@@ -11,9 +11,15 @@ export default function LoginSuccess({ setUser }) {
   const router = useRouter();
 
   useEffect(() => {
-    const token = searchParams.get('token');
+    // Token arrives in the URL fragment (never sent to servers); query kept for older backends
+    const hashToken = typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.hash.slice(1)).get('token')
+      : null;
+    const token = hashToken || searchParams.get('token');
     if (token) {
       localStorage.setItem('token', token);
+      // Remove the token from the address bar / history
+      window.history.replaceState(null, '', window.location.pathname);
       
       // Fetch user profile immediately using the token
       const fetchUser = async () => {

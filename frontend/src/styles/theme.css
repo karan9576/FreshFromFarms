@@ -745,6 +745,8 @@ body {
 .ff-mkt-chip.is-flipkart { background: #2874f0; color: #ffe11b; }
 .ff-mkt-chip.is-blinkit { background: #f7c600; color: #111; }
 .ff-mkt-chip.is-fkmin { background: #4f1a87; color: #ffe11b; }
+.ff-mkt-chip.is-soon, .pp-mkt-grid .is-soon { cursor: default; opacity: 0.85; }
+.ff-mkt-chip.is-soon:hover, .pp-mkt-grid .is-soon:hover { transform: none; filter: none; }
 
 /* ---------------------------------------------------------------------
    WHY — bento
@@ -1205,7 +1207,7 @@ body {
 .pp-actions .ff-btn { flex: 1; min-width: 200px; }
 .pp-mkt h4 { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ff-muted); margin-bottom: 0.75rem; }
 .pp-mkt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.5rem; }
-.pp-mkt-grid a { display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.8rem 1rem; border-radius: 14px; font-size: 0.88rem; font-weight: 700; text-decoration: none; transition: transform 0.2s var(--ff-ease), filter 0.2s; }
+.pp-mkt-grid a, .pp-mkt-grid span { display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.8rem 1rem; border-radius: 14px; font-size: 0.88rem; font-weight: 700; text-decoration: none; transition: transform 0.2s var(--ff-ease), filter 0.2s; }
 .pp-mkt-grid a:hover { transform: translateY(-2px); filter: brightness(1.08); }
 .pp-perks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-top: 1.8rem; }
 .pp-perk { padding: 1rem; border-radius: var(--ff-r-md); background: var(--ff-paper); font-size: 0.82rem; font-weight: 700; line-height: 1.4; }
@@ -1448,4 +1450,16 @@ body {
   .ff-wordmark { font-size: 11.4vw; }
   .pp { padding-top: 120px; }
   .pp-perks { grid-template-columns: 1fr; }
+}
+
+/* Chat assistant on small screens */
+@media (max-width: 640px) {
+  .ff-chatbot { bottom: 16px !important; right: 16px !important; }
+  .ff-chatbot-toggle { width: 52px !important; height: 52px !important; }
+  .ff-chatbot-panel {
+    position: fixed !important;
+    left: 12px !important; right: 12px !important; bottom: 80px !important;
+    width: auto !important; height: min(540px, calc(100dvh - 110px)) !important;
+  }
+  .login-container, .auth-container, .dashboard-container { padding-bottom: 88px; }
 }

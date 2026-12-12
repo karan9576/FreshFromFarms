@@ -7,20 +7,30 @@ const passport = require('passport');
 const connectDB = require('./config/db');
 const Stat = require('./models/Stat');
 
-// Ensure essential environment variables exist
-const JWT_SECRET = process.env.JWT_SECRET || 'freshfromfarms_jwt_secret_secure_key_2026';
-const SESSION_SECRET = process.env.SESSION_SECRET || 'freshfromfarms_session_secret_secure_key_2026';
+const { JWT_SECRET, SESSION_SECRET } = require('./config/secrets');
 
 // Connect to Database
 connectDB();
 
 const app = express();
+app.disable('x-powered-by');
+
+// Basic security headers
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (process.env.NODE_ENV === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
 
 // Passport config
 require('./config/passport')(passport);
 
 // Middleware
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '100kb' }));
 const allowedOrigins = [
   'https://freshfromfarms.shop',
   'https://www.freshfromfarms.shop',
@@ -31,10 +41,12 @@ const allowedOrigins = [
 
 app.use(cors({
   origin: function (origin, callback) {
-    if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.vercel.app') || origin.endsWith('freshfromfarms.shop')) {
+    // Only our own sites (and this project's Vercel previews) may make credentialed requests
+    const isProjectPreview = /^https:\/\/fresh-from-farms-[a-z0-9-]+-karanislive\.vercel\.app$/.test(origin || '');
+    if (!origin || allowedOrigins.includes(origin) || isProjectPreview) {
       callback(null, true);
     } else {
-      callback(null, true);
+      callback(null, false);
     }
   },
   credentials: true,
@@ -48,6 +60,8 @@ const sessionConfig = {
   resave: false,
   saveUninitialized: false,
   cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
     maxAge: 1000 * 60 * 60 * 24 // 1 day
   }
 };
@@ -128,33 +142,6 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/products', require('./routes/product'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/payment', require('./routes/payment'));
-
-app.get('/test-email', async (req, res, next) => {
-  try {
-    const emailService = require('./services/emailService');
-    await emailService.sendSignupEmail(
-      process.env.SMTP_USER || 'test@example.com',
-      'Test User'
-    );
-    res.send('Test email triggered! Check logs for results.');
-  } catch (err) {
-    console.error('Email test failure:', err);
-    res.status(500).json({ message: 'Email dispatch test failed.' });
-  }
-});
-
-app.get('/diag', (req, res) => {
-  const rawKey = process.env.RAZORPAY_KEY_ID || '(not set)';
-  res.json({
-    FRONTEND_URL: process.env.FRONTEND_URL,
-    NODE_ENV: process.env.NODE_ENV,
-    PORT: process.env.PORT,
-    JWT_SECRET_DEFINED: !!process.env.JWT_SECRET,
-    RAZORPAY_KEY_ID_RAW: rawKey,
-    RAZORPAY_KEY_ID_LENGTH: rawKey.length,
-    RAZORPAY_KEY_OVERRIDE_ACTIVE: rawKey.includes('TDnk2IxhFOao0q')
-  });
-});
 
 app.get('/', (req, res) => {
   res.send('FreshFromFarms API is running');

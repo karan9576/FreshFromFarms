@@ -53,7 +53,7 @@ export default function AppShell({ children }) {
   const [pincodeLoading, setPincodeLoading] = useState(false);
 
   const apiURL = getApiUrl();
-  const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_TLfcrrpSYAfpKX';
+  const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
 
   // Autofill email when user state changes
   useEffect(() => {
@@ -200,6 +200,7 @@ export default function AppShell({ children }) {
         `${apiURL}/payment/order`, 
         { 
           amount: cartTotal,
+          cartItems: cart.map(({ name, weight, quantity }) => ({ name, weight, quantity })),
           phone: phone ? phone.trim() : undefined,
           pincode: pincode ? pincode.trim() : undefined,
           address: addressLine1 ? addressLine1.trim() : undefined
@@ -211,7 +212,7 @@ export default function AppShell({ children }) {
       
       // Clean Razorpay options (order_id automatically provides amount & currency on Razorpay servers)
       const options = {
-        key: order.key || razorpayKey || 'rzp_test_TLfcrrpSYAfpKX',
+        key: order.key || razorpayKey,
         order_id: order.id,
         name: 'FreshFromFarms',
         description: 'Roasted Organic Makhana Superfood Order',
@@ -230,7 +231,7 @@ export default function AppShell({ children }) {
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
-                cartItems: cart,
+                cartItems: cart.map(({ name, weight, quantity }) => ({ name, weight, quantity })),
                 shippingInfo: {
                   email,
                   phone,
@@ -269,9 +270,9 @@ export default function AppShell({ children }) {
           }
         },
         prefill: {
-          name: user ? user.name : 'Healthy Snacker',
-          email: email || (user ? user.email : 'care@freshfromfarms.shop'),
-          contact: phone || '9999999999'
+          name: user ? (user.displayName || user.name) : '',
+          email: email || (user ? user.email : ''),
+          contact: phone || ''
         },
         theme: {
           color: '#0c3823'
