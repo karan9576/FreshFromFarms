@@ -777,3 +777,62 @@ exports.textToSpeech = async (req, res) => {
     clearTimeout(timer);
   }
 };
+
+// Speech-to-text for the voice call on phones whose browser speech recognition
+// is unreliable (iPhone Safari, Chrome on iPhone, Firefox). The browser records
+// one spoken turn as 16 kHz mono WAV and sends it here; Gemini (same key as the
+// chat) writes down the words. A 10 s turn is about 320 audio tokens.
+exports.speechToText = async (req, res) => {
+  try {
+    const audio = typeof req.body.audio === 'string' ? req.body.audio : '';
+    const lang = req.body.lang === 'en' ? 'en' : 'hi';
+    if (!audio || audio.length > 1400000 || !/^[A-Za-z0-9+/=]+$/.test(audio)) {
+      return res.status(400).json({ message: 'Invalid audio' });
+    }
+    const key = (process.env.GEMINI_API_KEY || '').trim().replace(/^['"]|['"]$/g, '');
+    if (!key) return res.status(503).json({ message: 'Speech service not configured' });
+
+    const instruction = 'Transcribe what the speaker says in this audio, word for word. '
+      + `The caller is a customer of an Indian makhana shop and most likely speaks ${lang === 'en' ? 'English (Indian accent), maybe mixed with Hindi' : 'Hindi, maybe mixed with English words'}. `
+      + 'Write Hindi words in Devanagari and English words in Latin letters. '
+      + 'Return only the spoken words, with no quotes, labels or notes. If there is no clear human speech, return exactly: <none>';
+
+    const models = ['gemini-2.0-flash', 'gemini-3-flash-preview', 'gemini-flash-latest'];
+    for (const model of models) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      const startedAt = Date.now();
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/wav', data: audio } }, { text: instruction }] }],
+            generationConfig: { temperature: 0, maxOutputTokens: 300 }
+          }),
+          signal: controller.signal
+        });
+        if (!r.ok) {
+          let errBody = '';
+          try { errBody = (await r.text()).slice(0, 300); } catch (_) { /* ignore */ }
+          console.error(`[STT] ${model} -> HTTP ${r.status}: ${errBody}`);
+          continue;
+        }
+        const data = await r.json();
+        let text = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join(' ').trim();
+        if (/^<none>$/i.test(text) || !text) text = '';
+        text = text.replace(/^["'“”]+|["'“”]+$/g, '').trim();
+        console.log(`[STT] ${model} ${lang} ${Math.round(audio.length * 0.75 / 32000 * 10) / 10}s audio -> ${text.length} chars in ${Date.now() - startedAt}ms`);
+        return res.json({ text });
+      } catch (e) {
+        console.error(`[STT] ${model} -> ${e.name === 'AbortError' ? 'timeout' : e.message}`);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    return res.status(502).json({ message: 'Speech service failed' });
+  } catch (err) {
+    console.error('[STT] error:', err.message);
+    return res.status(500).json({ message: 'Speech service failed' });
+  }
+};

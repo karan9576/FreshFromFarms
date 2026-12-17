@@ -110,10 +110,18 @@ export default function VoiceCall() {
   const lastActivityRef = useRef(0);
   const stillThereRef = useRef(false);
   const idleTimerRef = useRef(null);
+  // iPhone/iPad (every browser there is Safari underneath), or no speech recognition at all
+  const serverSttRef = useRef(false);
 
   useEffect(() => {
     const hasSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window;
-    setSupported(Boolean(getRecognitionClass()) && hasSpeech);
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const canRecord = typeof window !== 'undefined' && Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+      && Boolean(window.AudioContext || window.webkitAudioContext);
+    const forceServer = /[?&]voicestt=server/.test(window.location.search);
+    serverSttRef.current = canRecord && (isIOS || forceServer || !getRecognitionClass());
+    setSupported((Boolean(getRecognitionClass()) || serverSttRef.current) && hasSpeech);
     if (hasSpeech) {
       const load = () => { voicesRef.current = window.speechSynthesis.getVoices(); };
       load();
@@ -215,6 +223,7 @@ export default function VoiceCall() {
   const speak = useCallback(async (text) => {
     const token = ++speakTokenRef.current;
     speakingRef.current = true;
+    if (serverSttRef.current) closeMic();
     agentTextRef.current = toSpeech(text);
     setPhase('speaking');
     try {
@@ -225,6 +234,7 @@ export default function VoiceCall() {
         echoUntilRef.current = Date.now() + 1200; // the speaker's last words can still reach the mic
         lastActivityRef.current = Date.now();
         if (inCallRef.current) setPhase('listening');
+        if (serverSttRef.current) setTimeout(openMic, 250);
       }
     }
   }, [speakBrowser]);
@@ -328,7 +338,7 @@ export default function VoiceCall() {
 
   const startRecognition = () => {
     const Recognition = getRecognitionClass();
-    if (!Recognition || !wantListenRef.current || recActiveRef.current || micBlockedRef.current) return;
+    if (serverSttRef.current || !Recognition || !wantListenRef.current || recActiveRef.current || micBlockedRef.current) return;
     const rec = new Recognition();
     recognitionRef.current = rec;
     rec.lang = langRef.current === 'en' ? 'en-IN' : 'hi-IN';
@@ -404,6 +414,183 @@ export default function VoiceCall() {
     clearTimeout(pauseTimerRef.current);
     try { recognitionRef.current && recognitionRef.current.abort(); } catch (e) { /* ignore */ }
     recActiveRef.current = false;
+    closeMic();
+  };
+
+  // ---- Server speech-to-text (iPhone, and browsers without speech recognition) ----
+  // iPhone Safari's built-in recognition often hears the mic but returns no
+  // words, so there the call records each turn itself and the server writes it
+  // down. The mic is opened only while it is the caller's turn (the agent's
+  // voice plays loud and clear on iPhone only with the mic closed); tap to
+  // interrupt still works.
+  const audioCtxRef = useRef(null);
+  const micRef = useRef(null);          // { stream, source, proc, sink }
+  const sttBusyRef = useRef(false);
+
+  const closeMic = () => {
+    const m = micRef.current;
+    micRef.current = null;
+    if (!m) return;
+    try { m.proc.onaudioprocess = null; m.proc.disconnect(); m.source.disconnect(); m.sink.disconnect(); } catch (e) { /* ignore */ }
+    try { m.stream.getTracks().forEach(t => t.stop()); } catch (e) { /* ignore */ }
+  };
+
+  const encodeWav = (chunks, inRate) => {
+    const outRate = 16000;
+    const total = chunks.reduce((n, c) => n + c.length, 0);
+    const ratio = inRate / outRate;
+    const outLen = Math.floor(total / ratio);
+    const all = new Float32Array(total);
+    let off = 0;
+    chunks.forEach((c) => { all.set(c, off); off += c.length; });
+    const pcm = new Float32Array(outLen);
+    let peak = 0;
+    for (let i = 0; i < outLen; i += 1) {
+      const start = Math.floor(i * ratio);
+      const end = Math.min(total, Math.floor((i + 1) * ratio));
+      let sum = 0;
+      for (let j = start; j < end; j += 1) sum += all[j];
+      const v = end > start ? sum / (end - start) : 0;
+      if (Math.abs(v) > peak) peak = Math.abs(v);
+      pcm[i] = v;
+    }
+    // Normalise quiet phone recordings so the words are clear
+    const gain = peak > 0 ? Math.min(8, 0.9 / peak) : 1;
+    const buf = new ArrayBuffer(44 + outLen * 2);
+    const dv = new DataView(buf);
+    const str = (o, s) => { for (let i = 0; i < s.length; i += 1) dv.setUint8(o + i, s.charCodeAt(i)); };
+    str(0, 'RIFF'); dv.setUint32(4, 36 + outLen * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, outRate, true); dv.setUint32(28, outRate * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+    str(36, 'data'); dv.setUint32(40, outLen * 2, true);
+    for (let i = 0; i < outLen; i += 1) {
+      const v = Math.max(-1, Math.min(1, pcm[i] * gain));
+      dv.setInt16(44 + i * 2, Math.round(v * 0x7fff), true);
+    }
+    let bin = '';
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  };
+
+  const transcribeTurn = async (chunks, rate) => {
+    sttBusyRef.current = true;
+    setPhase('thinking');
+    setInterim(langRef.current === 'en' ? 'Understanding…' : 'समझ रही हूँ…');
+    let text = '';
+    try {
+      const res = await axios.post(`${getAuthUrl()}/stt`, { audio: encodeWav(chunks, rate), lang: langRef.current }, { timeout: 20000 });
+      text = (res.data && res.data.text) || '';
+    } catch (e) {
+      text = '';
+    }
+    sttBusyRef.current = false;
+    setInterim('');
+    if (!inCallRef.current || !wantListenRef.current) return;
+    if (text.trim()) {
+      setNotice('');
+      submitTurn(text);
+    } else {
+      setNotice(langRef.current === 'en' ? "Sorry, I didn't catch that. Please say it again." : 'माफ़ कीजिए, ठीक से सुनाई नहीं दिया। कृपया फिर से बोलिए।');
+      openMic();
+    }
+  };
+
+  // Finds one spoken turn in the audio: starts when the sound rises above the
+  // room's noise, ends after 1 s of quiet (or 15 s), then sends it to the server.
+  const makeTurnDetector = (rate) => {
+    const frameMs = (4096 / rate) * 1000;
+    let noise = 0.004;
+    let loudFrames = 0;
+    let quietMs = 0;
+    let voicedMs = 0;
+    let speaking = false;
+    let done = false;
+    let chunks = [];
+    const preRoll = [];
+    return (data) => {
+      if (done) return;
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 1) sum += data[i] * data[i];
+      const rms = Math.sqrt(sum / data.length);
+      const threshold = Math.max(0.012, noise * 3);
+      if (!speaking) {
+        preRoll.push(data);
+        if (preRoll.length > 4) preRoll.shift();
+        if (rms > threshold) loudFrames += 1; else { loudFrames = 0; noise = noise * 0.95 + rms * 0.05; }
+        if (loudFrames >= 2) {
+          speaking = true;
+          chunks = preRoll.slice();
+          voicedMs = loudFrames * frameMs;
+          quietMs = 0;
+          lastActivityRef.current = Date.now();
+          stillThereRef.current = false;
+          setInterim(langRef.current === 'en' ? 'Listening to you…' : 'सुन रही हूँ…');
+        }
+        return;
+      }
+      chunks.push(data);
+      if (rms > threshold * 0.6) { quietMs = 0; voicedMs += frameMs; lastActivityRef.current = Date.now(); } else quietMs += frameMs;
+      if (quietMs >= 1000 || chunks.length * frameMs >= 15000) {
+        done = true;
+        closeMic();
+        if (voicedMs < 350) { setInterim(''); openMic(); return; }
+        transcribeTurn(chunks, rate);
+      }
+    };
+  };
+
+  // Test only (?voicetest=1): play a spoken question made by the cloud voice
+  // through the same turn detector and server transcription as a real mic.
+  const audioSelfTest = async (question) => {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!audioCtxRef.current) audioCtxRef.current = new Ctx();
+    serverSttRef.current = true;
+    if (!inCallRef.current) { langRef.current = lang; inCallRef.current = true; wantListenRef.current = true; setInCall(true); }
+    const res = await axios.post(`${getAuthUrl()}/tts`, { text: question, lang: langRef.current }, { timeout: 20000 });
+    const bytes = Uint8Array.from(atob(res.data.audio), c => c.charCodeAt(0));
+    const ctx = audioCtxRef.current;
+    const decoded = await ctx.decodeAudioData(bytes.buffer);
+    const samples = decoded.getChannelData(0);
+    const rate = decoded.sampleRate;
+    const feed = makeTurnDetector(rate);
+    const t0 = performance.now();
+    const startedSpeaking = new Promise((r) => { window.__vtSpeak = r; });
+    const all = new Float32Array(Math.floor(rate * 0.6) + samples.length + Math.floor(rate * 1.6));
+    for (let i = 0; i < all.length; i += 1) all[i] = (Math.random() - 0.5) * 0.002; // quiet room noise
+    all.set(samples, Math.floor(rate * 0.6));
+    for (let i = 0; i + 4096 <= all.length; i += 4096) feed(all.slice(i, i + 4096));
+    await startedSpeaking;
+    setNotice(`Audio test: heard and answered, reply started after ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+  };
+
+  const openMic = async () => {
+    if (!serverSttRef.current || !inCallRef.current || !wantListenRef.current || micRef.current || speakingRef.current || sttBusyRef.current) return;
+    setPhase('listening');
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    } catch (e) {
+      setNotice(langRef.current === 'en'
+        ? 'Microphone access is blocked. Please allow the microphone for this site and try again.'
+        : 'माइक की अनुमति नहीं मिली। कृपया इस साइट के लिए माइक की अनुमति दें और फिर से कोशिश करें।');
+      if (!testMode) endCall(false);
+      return;
+    }
+    if (!inCallRef.current || !wantListenRef.current || micRef.current || speakingRef.current) { stream.getTracks().forEach(t => t.stop()); return; }
+    const ctx = audioCtxRef.current;
+    if (ctx.state === 'suspended') { try { await ctx.resume(); } catch (e) { /* ignore */ } }
+    const source = ctx.createMediaStreamSource(stream);
+    const proc = ctx.createScriptProcessor(4096, 1, 1);
+    const sink = ctx.createGain();
+    sink.gain.value = 0;
+    source.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
+    micRef.current = { stream, source, proc, sink };
+
+    micRef.current.feed = makeTurnDetector(ctx.sampleRate);
+    proc.onaudioprocess = (ev) => {
+      if (micRef.current && micRef.current.feed) micRef.current.feed(new Float32Array(ev.inputBuffer.getChannelData(0)));
+    };
   };
 
   const endCall = useCallback(async (sayGoodbye = true) => {
@@ -456,6 +643,12 @@ export default function VoiceCall() {
   const startCall = async () => {
     setNotice('');
     if (!supported) return;
+    // Made on the tap itself, because iPhone only allows audio started by a tap
+    if (serverSttRef.current && !audioCtxRef.current) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audioCtxRef.current = new Ctx();
+    }
+    if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') audioCtxRef.current.resume().catch(() => {});
     // Ask for the microphone up front so the browser prompt appears on the tap
     try {
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
@@ -494,6 +687,7 @@ export default function VoiceCall() {
   const interrupt = () => {
     stopSpeaking();
     if (inCallRef.current) setPhase('listening');
+    if (serverSttRef.current) setTimeout(openMic, 250);
   };
 
   useEffect(() => () => {
@@ -502,6 +696,7 @@ export default function VoiceCall() {
     clearInterval(idleTimerRef.current);
     clearTimeout(pauseTimerRef.current);
     try { recognitionRef.current && recognitionRef.current.abort(); } catch (e) { /* ignore */ }
+    closeMic();
     stopAudio();
     if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
   }, []);
@@ -529,8 +724,8 @@ export default function VoiceCall() {
   };
 
   const t = lang === 'en'
-    ? { title: 'Talk to us', sub: 'AI voice assistant · Hindi or English', start: 'Start call', end: 'End call', again: 'Call again', callback: 'Request a call back', name: 'Your name', phone: 'Phone number', send: 'Send request', unsupported: 'Voice calls work in Chrome, Edge or Safari. You can use the chat instead.', note: 'You are talking to an AI. Never share card, bank or OTP details on this call.', tapSkip: 'Talk or tap to interrupt' }
-    : { title: 'हमसे बात करें', sub: 'AI वॉइस सहायक · हिंदी या English', start: 'कॉल शुरू करें', end: 'कॉल खत्म करें', again: 'फिर से कॉल करें', callback: 'कॉल बैक मँगवाएँ', name: 'आपका नाम', phone: 'फ़ोन नंबर', send: 'भेजें', unsupported: 'वॉइस कॉल Chrome, Edge या Safari में चलती है। आप चैट का इस्तेमाल कर सकते हैं।', note: 'आप AI से बात कर रहे हैं। इस कॉल पर कार्ड, बैंक या OTP की जानकारी कभी न दें।', tapSkip: 'बोलकर या टैप करके रोकें' };
+    ? { title: 'Talk to us', sub: 'AI voice assistant · Hindi or English', start: 'Start call', end: 'End call', again: 'Call again', callback: 'Request a call back', name: 'Your name', phone: 'Phone number', send: 'Send request', unsupported: 'Voice calls work in Chrome, Edge or Safari. You can use the chat instead.', note: 'You are talking to an AI. Never share card, bank or OTP details on this call.', tapSkip: 'Talk or tap to interrupt', tapOnly: 'Tap to interrupt' }
+    : { title: 'हमसे बात करें', sub: 'AI वॉइस सहायक · हिंदी या English', start: 'कॉल शुरू करें', end: 'कॉल खत्म करें', again: 'फिर से कॉल करें', callback: 'कॉल बैक मँगवाएँ', name: 'आपका नाम', phone: 'फ़ोन नंबर', send: 'भेजें', unsupported: 'वॉइस कॉल Chrome, Edge या Safari में चलती है। आप चैट का इस्तेमाल कर सकते हैं।', note: 'आप AI से बात कर रहे हैं। इस कॉल पर कार्ड, बैंक या OTP की जानकारी कभी न दें।', tapSkip: 'बोलकर या टैप करके रोकें', tapOnly: 'रोकने के लिए टैप करें' };
 
   const green = 'var(--primary-color, #0c3823)';
 
@@ -607,6 +802,8 @@ export default function VoiceCall() {
               <input value={testText} onChange={e => setTestText(e.target.value)} placeholder="Test: type a question" aria-label="Test question"
                 style={{ flex: 1, padding: '0.45rem', border: '1px solid #ccc', borderRadius: 6, fontSize: '0.85rem' }} />
               <button type="submit" style={{ padding: '0.45rem 0.8rem', borderRadius: 6, border: 'none', background: '#0c3823', color: '#fff' }}>Ask</button>
+              <button type="button" onClick={() => { const q = testText.trim(); if (q) { setTestText(''); audioSelfTest(q).catch(err => setNotice(`Audio test failed: ${err.message}`)); } }}
+                style={{ padding: '0.45rem 0.8rem', borderRadius: 6, border: 'none', background: '#cf5c36', color: '#fff' }}>Speak</button>
             </form>
           )}
 
@@ -619,7 +816,7 @@ export default function VoiceCall() {
                   cursor: phase === 'speaking' ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem'
                 }}>
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: phase === 'listening' ? '#2ecc71' : (phase === 'thinking' ? '#f1c40f' : '#cf5c36'), display: 'inline-block' }} />
-                  {LABELS[langRef.current][phase] || ''}{phase === 'speaking' ? ` · ${t.tapSkip}` : ''}
+                  {LABELS[langRef.current][phase] || ''}{phase === 'speaking' ? ` · ${serverSttRef.current ? t.tapOnly : t.tapSkip}` : ''}
                 </button>
                 <button onClick={() => endCall(true)} style={{ width: '100%', padding: '0.7rem', borderRadius: '10px', border: 'none', background: '#c0392b', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>{t.end}</button>
               </>
