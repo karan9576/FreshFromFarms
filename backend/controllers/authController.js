@@ -423,6 +423,59 @@ exports.submitContactForm = async (req, res) => {
   }
 };
 
+// Rules added to the assistant's prompt when a customer talks to it on a voice call.
+// Prices come from the live catalogue so the call says what the shop page says.
+const buildVoiceRules = async (lang) => {
+  let catalogue = '';
+  try {
+    const Product = require('../models/Product');
+    const products = await Product.find({ visible: true }).sort({ sortOrder: 1 }).limit(20).lean();
+    if (products.length > 0) {
+      catalogue = products.map((p) => {
+        const packs = (p.variants && p.variants.length > 0)
+          ? p.variants.map(v => `${v.weight} = ${v.price} rupees`).join(', ')
+          : `${p.price} rupees`;
+        const state = p.status === 'available' ? 'in stock' : (p.status === 'out_of_stock' ? 'out of stock' : 'coming soon');
+        return `   - ${p.name} (${state}): ${packs}. ${p.description || ''}`;
+      }).join('\n');
+    }
+  } catch (err) {
+    console.warn('[Voice] Could not load live catalogue:', err.message);
+  }
+
+  const language = lang === 'en' ? 'English' : 'Hindi';
+  return `
+7. VOICE CALL MODE (this conversation is a spoken call through the "Call us" button on the website):
+${catalogue ? `   Live product catalogue from the website (use these prices; they override section 2):\n${catalogue}\n` : ''}   - The customer chose ${language}. Reply in the language the customer speaks; if unsure, use ${language}. Write Hindi in Devanagari script.
+   - Your reply will be read aloud. Use 1 to 3 short, natural sentences. No bullet points, no bold, no emojis, no links, no markdown.
+   - Say amounts as "179 rupees" (or "179 रुपये"), never with the ₹ sign.
+   - You are an AI assistant. If asked whether you are a human, say clearly that you are an AI assistant for FreshFromFarms.
+   - Never ask for, repeat or accept card numbers, CVV, UPI PIN, OTP, bank details or passwords. If the customer starts to share them, stop them politely and say payment is only done on the secure checkout page.
+   - You cannot place, change or cancel orders on a call. Guide the customer to the website for that.
+   - If the customer wants to talk to a person, wants a call back, or you cannot answer, offer a call back: ask them to tap "Request a call back" on the screen and type their name and phone number. Do not collect phone numbers by voice.
+   - Keep the strict grounding rule above. If you do not know, say so briefly and offer the call back.`;
+};
+
+exports.submitCallbackRequest = async (req, res) => {
+  try {
+    const { name, phone, lang, note } = req.body;
+    const message = [
+      'Call back requested from the website voice agent.',
+      `Preferred language: ${lang === 'en' ? 'English' : 'Hindi'}`,
+      note ? `Customer note: ${note}` : ''
+    ].filter(Boolean).join('\n');
+
+    await emailService.sendCallbackRequestEmail(name, phone, message);
+    res.json({ message: 'Thank you! Our team will call you back soon.' });
+  } catch (error) {
+    if (error instanceof emailService.EmailError) {
+      return res.status(503).json({ message: "Sorry, we couldn't save your request right now. Please WhatsApp us on +91 98704 15174." });
+    }
+    console.error('Callback request error:', error);
+    res.status(500).json({ message: 'Error saving your call back request. Please try again.' });
+  }
+};
+
 const SYSTEM_PROMPT = `
 You are the official AI Customer Support Assistant for "FreshFromFarms", a premium brand selling high-quality organic Makhana (Indian Foxnuts / Water Lily Seeds).
 Respond politely, concisely, and helpfully based on the following verified information about FreshFromFarms:
@@ -503,6 +556,13 @@ Instructions regarding User's Orders:
 - Strictly do NOT disclose orders belonging to other emails. Only disclose orders present in the 'User's Order History' block above, which matches their logged-in email.
 `;
 
+    // Voice calls ("Call us" button): short spoken replies built from the live catalogue
+    const isVoice = req.body.mode === 'voice';
+    let promptForModel = dynamicPrompt;
+    if (isVoice) {
+      promptForModel = `${dynamicPrompt}\n${await buildVoiceRules(req.body.lang)}`;
+    }
+
     // 1. Check if Gemini API key is configured
     if (process.env.GEMINI_API_KEY) {
       const apiKeyClean = process.env.GEMINI_API_KEY.trim().replace(/^['"]|['"]$/g, '');
@@ -523,7 +583,7 @@ Instructions regarding User's Orders:
           const contents = [
             {
               role: 'user',
-              parts: [{ text: dynamicPrompt }]
+              parts: [{ text: promptForModel }]
             },
             {
               role: 'model',
@@ -642,5 +702,53 @@ Instructions regarding User's Orders:
   } catch (error) {
     console.error('Chatbot handler error:', error);
     res.status(500).json({ message: 'Error processing chat assistant request' });
+  }
+};
+
+// Natural voice for the "Call us" voice agent: Google Cloud Text-to-Speech
+// (Chirp 3 HD). The key is read from GOOGLE_TTS_API_KEY on the server and is
+// never sent to the browser. With no key set, the browser's own voice is used.
+const TTS_VOICES = {
+  hi: process.env.GOOGLE_TTS_VOICE_HI || 'hi-IN-Chirp3-HD-Aoede',
+  en: process.env.GOOGLE_TTS_VOICE_EN || 'en-IN-Chirp3-HD-Aoede',
+};
+
+exports.textToSpeech = async (req, res) => {
+  const key = process.env.GOOGLE_TTS_API_KEY;
+  if (!key) return res.status(503).json({ fallback: true, message: 'Cloud voice not set up' });
+
+  const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+  if (!text || text.length > 1000) {
+    return res.status(400).json({ message: 'Text is required (up to 1000 characters).' });
+  }
+  const lang = req.body?.lang === 'hi' || /[\u0900-\u097F]/.test(text) ? 'hi' : 'en';
+  const voiceName = TTS_VOICES[lang];
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  const started = Date.now();
+  try {
+    const ttsRes = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(key)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        input: { text },
+        voice: { languageCode: voiceName.slice(0, 5), name: voiceName },
+        audioConfig: { audioEncoding: 'MP3' },
+      }),
+      signal: controller.signal,
+    });
+    const data = await ttsRes.json().catch(() => ({}));
+    if (!ttsRes.ok || !data.audioContent) {
+      console.error(`[TTS] Google error ${ttsRes.status}: ${data?.error?.message || 'no audio'}`);
+      return res.status(502).json({ fallback: true, message: 'Cloud voice failed' });
+    }
+    console.log(`[TTS] ${voiceName} ${text.length} chars in ${Date.now() - started}ms`);
+    res.json({ audio: data.audioContent, format: 'mp3' });
+  } catch (err) {
+    console.error(`[TTS] request failed: ${err.name === 'AbortError' ? 'timed out' : err.message}`);
+    res.status(502).json({ fallback: true, message: 'Cloud voice failed' });
+  } finally {
+    clearTimeout(timer);
   }
 };

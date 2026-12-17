@@ -10,7 +10,8 @@ const {
   validateNewsletter,
   validateContact,
   validateChat,
-  validateTrackGuestOrder
+  validateTrackGuestOrder,
+  validateCallbackRequest
 } = require('../middleware/inputValidator');
 
 const isAuthenticated = (req, res, next) => {
@@ -35,6 +36,8 @@ router.post('/resend-code', authRateLimiter, validateResendCode, authController.
 router.post('/newsletter', publicRateLimiter, validateNewsletter, authController.subscribeNewsletter);
 router.post('/contact', publicRateLimiter, validateContact, authController.submitContactForm);
 router.post('/chat', publicRateLimiter, validateChat, authController.chatWithAssistant);
+router.post('/callback-request', publicRateLimiter, validateCallbackRequest, authController.submitCallbackRequest);
+router.post('/tts', publicRateLimiter, authController.textToSpeech);
 router.post('/track-guest-order', publicRateLimiter, validateTrackGuestOrder, authController.trackGuestOrder);
 
 module.exports = router;

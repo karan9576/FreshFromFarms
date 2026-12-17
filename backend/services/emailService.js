@@ -397,3 +397,25 @@ exports.sendContactFormEmail = async (name, email, phone, message) => {
 
   return sendMailHelper(mailOptions);
 };
+
+// Call back request from the website's voice agent (no customer email, so no replyTo)
+exports.sendCallbackRequestEmail = async (name, phone, message) => {
+  const mailOptions = {
+    to: process.env.ADMIN_EMAIL ? process.env.ADMIN_EMAIL.split(',')[0].trim() : 'care@freshfromfarms.shop',
+    subject: `Call back request: ${String(name).slice(0, 80)}, ${String(phone).slice(0, 20)}`,
+    html: `
+      <div style="font-family: 'Segoe UI', Arial, sans-serif; background-color: #f7f9f7; padding: 30px; border-radius: 12px; max-width: 600px; margin: 0 auto; border: 1px solid #e0eae0;">
+        <h1 style="color: #0c3823; font-size: 24px; font-weight: 800; margin: 0 0 6px;">FreshFromFarms</h1>
+        <p style="color: #cf5c36; font-size: 13px; font-weight: 700; margin: 0 0 20px; text-transform: uppercase; letter-spacing: 1px;">Call back request</p>
+        <div style="background-color: #ffffff; padding: 24px; border-radius: 10px; border: 1px solid #edf2ed;">
+          <p style="margin: 0 0 8px; font-size: 15px;"><strong>Name:</strong> ${esc(name)}</p>
+          <p style="margin: 0 0 8px; font-size: 15px;"><strong>Phone:</strong> ${esc(phone)}</p>
+          <p style="margin: 0 0 8px; font-size: 13px; color: #7f8c8d;">Received: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>
+          <div style="background-color: #f9fbf9; padding: 14px; border-radius: 8px; border: 1px solid #edf2ed; color: #2c3e50; font-size: 14px; line-height: 1.6; white-space: pre-wrap;">${esc(message)}</div>
+        </div>
+      </div>
+    `
+  };
+
+  return sendMailHelper(mailOptions);
+};
