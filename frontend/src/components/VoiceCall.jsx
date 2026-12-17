@@ -86,9 +86,30 @@ export default function VoiceCall() {
   const historyRef = useRef([]);
   const inCallRef = useRef(false);
   const langRef = useRef('hi');
-  const silentTurnsRef = useRef(0);
-  const voicesRef = useRef([]);
+    const voicesRef = useRef([]);
   const scrollRef = useRef(null);
+
+  // How the call listens: one speech-recognition session runs for the whole
+  // call and restarts itself whenever the browser ends it (silence, network,
+  // time limit), so the mic never goes quiet. It keeps listening while the
+  // agent talks: if the caller starts speaking, the agent stops (barge-in).
+  // Words that match what the agent is saying are treated as the agent's own
+  // voice coming back through the speaker (echo) and ignored.
+  const wantListenRef = useRef(false);   // recognition should be running
+  const recActiveRef = useRef(false);
+  const restartFailsRef = useRef(0);
+  const micBlockedRef = useRef(false);
+  const turnFinalRef = useRef('');       // finished phrases of the caller's current turn
+  const turnInterimRef = useRef('');     // words still being recognised
+  const pauseTimerRef = useRef(null);
+  const speakingRef = useRef(false);
+  const speakTokenRef = useRef(0);       // bumps on every new speech or barge-in
+  const agentTextRef = useRef('');       // what the agent is saying now (for echo)
+  const echoUntilRef = useRef(0);
+  const turnIdRef = useRef(0);           // newest caller turn wins
+  const lastActivityRef = useRef(0);
+  const stillThereRef = useRef(false);
+  const idleTimerRef = useRef(null);
 
   useEffect(() => {
     const hasSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -141,20 +162,22 @@ export default function VoiceCall() {
   // browser's own voice otherwise, or if the cloud voice fails mid-call.
   const cloudVoiceRef = useRef(true);
   const audioRef = useRef(null);
-  const speakCloud = async (text) => {
+  const speakCloud = async (text, token) => {
     if (!cloudVoiceRef.current || typeof window === 'undefined') return false;
     const clean = toSpeech(text);
     if (!clean.trim()) return true;
     try {
       const res = await axios.post(`${getAuthUrl()}/tts`, { text: clean.slice(0, 1000), lang: langRef.current }, { timeout: 20000 });
       if (!res.data || !res.data.audio) return false;
-      if (!inCallRef.current) return true;
+      if (!inCallRef.current || token !== speakTokenRef.current) return true; // interrupted while loading
       const audio = audioRef.current || new Audio();
       audioRef.current = audio;
       audio.src = `data:audio/mp3;base64,${res.data.audio}`;
       await new Promise((done) => {
+        // pause counts as finished too, so an interruption never leaves the call stuck
         audio.onended = done;
         audio.onerror = done;
+        audio.onpause = done;
         audio.play().catch(done);
       });
       return true;
@@ -166,7 +189,7 @@ export default function VoiceCall() {
   };
   const stopAudio = () => { try { audioRef.current && audioRef.current.pause(); } catch (e) { /* ignore */ } };
 
-  const speakBrowser = useCallback((text) => new Promise((resolve) => {
+  const speakBrowser = useCallback((text, token) => new Promise((resolve) => {
     if (typeof window === 'undefined' || !window.speechSynthesis) return resolve();
     const synth = window.speechSynthesis;
     synth.cancel();
@@ -174,6 +197,7 @@ export default function VoiceCall() {
     if (parts.length === 0) return resolve();
     let i = 0;
     const next = () => {
+      if (token !== speakTokenRef.current) return resolve();
       if (!inCallRef.current && i > 0) return resolve();
       if (i >= parts.length) return resolve();
       const u = new SpeechSynthesisUtterance(parts[i]);
@@ -189,31 +213,57 @@ export default function VoiceCall() {
   }), []);
 
   const speak = useCallback(async (text) => {
-    if (await speakCloud(text)) return;
-    await speakBrowser(text);
+    const token = ++speakTokenRef.current;
+    speakingRef.current = true;
+    agentTextRef.current = toSpeech(text);
+    setPhase('speaking');
+    try {
+      if (!(await speakCloud(text, token)) && token === speakTokenRef.current) await speakBrowser(text, token);
+    } finally {
+      if (token === speakTokenRef.current) {
+        speakingRef.current = false;
+        echoUntilRef.current = Date.now() + 1200; // the speaker's last words can still reach the mic
+        lastActivityRef.current = Date.now();
+        if (inCallRef.current) setPhase('listening');
+      }
+    }
   }, [speakBrowser]);
+
+  // Caller started talking: stop the agent at once
+  const stopSpeaking = () => {
+    speakTokenRef.current += 1;
+    if (speakingRef.current) echoUntilRef.current = Date.now() + 800;
+    speakingRef.current = false;
+    stopAudio();
+    if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
+  };
 
   const addLine = (who, text) => setTranscript(prev => [...prev, { who, text }]);
 
-  const endCall = useCallback(async (sayGoodbye = true) => {
-    const wasInCall = inCallRef.current;
-    inCallRef.current = false;
-    setInCall(false);
+  // ---- Echo filter: is this text just the agent's own voice? ----
+  const normWords = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+  const echoActive = () => speakingRef.current || Date.now() < echoUntilRef.current;
+  const isEcho = (text) => {
+    const words = normWords(text);
+    if (words.length === 0) return true;
+    const agent = new Set(normWords(agentTextRef.current));
+    const hits = words.filter(w => agent.has(w)).length;
+    return hits / words.length >= 0.5;
+  };
+  const isRealSpeech = (text) => {
+    const words = normWords(text);
+    return words.length >= 2 || (words[0] || '').length >= 4;
+  };
+
+  const resetTurn = () => {
+    clearTimeout(pauseTimerRef.current);
+    turnFinalRef.current = '';
+    turnInterimRef.current = '';
     setInterim('');
-    try { recognitionRef.current && recognitionRef.current.abort(); } catch (e) { /* ignore */ }
-    stopAudio();
-    if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
-    if (wasInCall && sayGoodbye) {
-      addLine('agent', GOODBYE[langRef.current]);
-      setPhase('speaking');
-      inCallRef.current = true; // let the goodbye finish
-      await speak(GOODBYE[langRef.current]);
-      inCallRef.current = false;
-    }
-    setPhase('ended');
-  }, [speak]);
+  };
 
   const askAssistant = async (userText) => {
+    const id = ++turnIdRef.current;
     setPhase('thinking');
     historyRef.current = [...historyRef.current, { sender: 'user', text: userText }].slice(-10);
     let reply;
@@ -229,16 +279,167 @@ export default function VoiceCall() {
         lang: langRef.current
       }, { withCredentials: true, timeout: 45000 });
       reply = res.data && res.data.text ? res.data.text : ERROR_LINE[langRef.current];
-      historyRef.current = [...historyRef.current, { sender: 'assistant', text: reply }].slice(-10);
     } catch (err) {
       reply = ERROR_LINE[langRef.current];
     }
-    if (!inCallRef.current) return;
+    // The caller said something newer while we waited: answer that instead
+    if (!inCallRef.current || id !== turnIdRef.current) return;
+    historyRef.current = [...historyRef.current, { sender: 'assistant', text: reply }].slice(-10);
     addLine('agent', toSpeech(reply));
-    setPhase('speaking');
     if (typeof window !== 'undefined' && window.__vtSpeak) { window.__vtSpeak(); window.__vtSpeak = null; }
     await speak(reply);
-    if (inCallRef.current) listen();
+  };
+
+  // One finished thing the caller said
+  const submitTurn = (raw) => {
+    const said = redactNumbers(String(raw || '').replace(/\s+/g, ' ').trim());
+    resetTurn();
+    if (!said || !inCallRef.current) return;
+    if (speakingRef.current) stopSpeaking();
+    lastActivityRef.current = Date.now();
+    stillThereRef.current = false;
+    addLine('caller', said);
+    askAssistant(said);
+  };
+
+  // Caller is talking (not echo): note it, and cut the agent off if needed
+  const callerHeard = (text) => {
+    lastActivityRef.current = Date.now();
+    stillThereRef.current = false;
+    if (speakingRef.current && isRealSpeech(text)) {
+      stopSpeaking();
+      setPhase('listening');
+    }
+  };
+
+  // Wait for a short pause before treating the words as a finished question.
+  // A finished phrase from the browser needs less wait than words in progress.
+  const schedulePause = (ms) => {
+    clearTimeout(pauseTimerRef.current);
+    pauseTimerRef.current = setTimeout(() => {
+      const text = `${turnFinalRef.current} ${turnInterimRef.current}`.trim();
+      if (!text) return;
+      submitTurn(text);
+      // Drop the rest of this recognition session so the same words are not
+      // sent twice; it restarts straight away.
+      try { recognitionRef.current && recognitionRef.current.abort(); } catch (e) { /* ignore */ }
+    }, ms);
+  };
+
+  const startRecognition = () => {
+    const Recognition = getRecognitionClass();
+    if (!Recognition || !wantListenRef.current || recActiveRef.current || micBlockedRef.current) return;
+    const rec = new Recognition();
+    recognitionRef.current = rec;
+    rec.lang = langRef.current === 'en' ? 'en-IN' : 'hi-IN';
+    rec.interimResults = true;
+    // Android Chrome repeats words in continuous mode, so there each phrase is
+    // its own short session (restarted at once); elsewhere one long session.
+    rec.continuous = !(typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent));
+    rec.maxAlternatives = 1;
+    let finalsSeen = 0;
+
+    rec.onstart = () => { restartFailsRef.current = 0; };
+
+    rec.onresult = (event) => {
+      let live = '';
+      let gotFinal = false;
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const r = event.results[i];
+        const text = r[0] ? r[0].transcript : '';
+        if (r.isFinal) {
+          if (i < finalsSeen) continue;
+          finalsSeen = i + 1;
+          if (echoActive() && isEcho(text)) continue;
+          if (!text.trim()) continue;
+          turnFinalRef.current = `${turnFinalRef.current} ${text}`.trim();
+          gotFinal = true;
+          callerHeard(text);
+        } else {
+          live += text;
+        }
+      }
+      if (live.trim() && echoActive() && isEcho(live)) live = '';
+      turnInterimRef.current = live.trim();
+      if (live.trim()) callerHeard(live);
+      const shown = `${turnFinalRef.current} ${turnInterimRef.current}`.trim();
+      setInterim(shown);
+      if (shown) schedulePause(gotFinal && !live.trim() ? 700 : 1400);
+    };
+
+    rec.onerror = (event) => {
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        micBlockedRef.current = true;
+        setNotice(langRef.current === 'en'
+          ? 'Microphone access is blocked. Please allow the microphone for this site and try again.'
+          : 'माइक की अनुमति नहीं मिली। कृपया इस साइट के लिए माइक की अनुमति दें और फिर से कोशिश करें।');
+        if (!testMode) endCall(false);
+        return;
+      }
+      if (event.error !== 'no-speech' && event.error !== 'aborted') restartFailsRef.current += 1;
+    };
+
+    rec.onend = () => {
+      recActiveRef.current = false;
+      if (!wantListenRef.current || micBlockedRef.current) return;
+      // Words the browser had not finished yet still count
+      if (turnInterimRef.current) {
+        turnFinalRef.current = `${turnFinalRef.current} ${turnInterimRef.current}`.trim();
+        turnInterimRef.current = '';
+      }
+      const fails = restartFailsRef.current;
+      setTimeout(startRecognition, fails ? Math.min(500 * fails, 4000) : 50);
+    };
+
+    try {
+      recActiveRef.current = true;
+      rec.start();
+    } catch (e) {
+      recActiveRef.current = false;
+      restartFailsRef.current += 1;
+      setTimeout(startRecognition, 500);
+    }
+  };
+
+  const stopRecognition = () => {
+    wantListenRef.current = false;
+    clearTimeout(pauseTimerRef.current);
+    try { recognitionRef.current && recognitionRef.current.abort(); } catch (e) { /* ignore */ }
+    recActiveRef.current = false;
+  };
+
+  const endCall = useCallback(async (sayGoodbye = true) => {
+    const wasInCall = inCallRef.current;
+    stopRecognition();
+    clearInterval(idleTimerRef.current);
+    turnIdRef.current += 1; // ignore any answer still on its way
+    inCallRef.current = false;
+    setInCall(false);
+    resetTurn();
+    stopSpeaking();
+    if (wasInCall && sayGoodbye) {
+      addLine('agent', GOODBYE[langRef.current]);
+      inCallRef.current = true; // let the goodbye finish
+      await speak(GOODBYE[langRef.current]);
+      inCallRef.current = false;
+    }
+    setPhase('ended');
+  }, [speak]);
+
+  // Silence: ask once after 40 s, end the call after 2 minutes
+  const startIdleWatch = () => {
+    clearInterval(idleTimerRef.current);
+    idleTimerRef.current = setInterval(() => {
+      if (!inCallRef.current) return;
+      if (speakingRef.current || turnFinalRef.current || turnInterimRef.current) { lastActivityRef.current = Date.now(); return; }
+      const idle = Date.now() - lastActivityRef.current;
+      if (idle > 120000) { endCall(true); return; }
+      if (idle > 40000 && !stillThereRef.current) {
+        stillThereRef.current = true;
+        addLine('agent', STILL_THERE[langRef.current]);
+        speak(STILL_THERE[langRef.current]);
+      }
+    }, 5000);
   };
 
   const askTyped = async (e) => {
@@ -247,85 +448,11 @@ export default function VoiceCall() {
     if (!q) return;
     setTestText('');
     if (!inCallRef.current) { langRef.current = lang; inCallRef.current = true; setInCall(true); }
-    try { recognitionRef.current && recognitionRef.current.abort(); } catch (err) { /* ignore */ }
-    addLine('user', q);
     const t0 = performance.now();
-    setPhase('thinking');
     const startedSpeaking = new Promise((r) => { window.__vtSpeak = r; });
-    askAssistant(q);
+    submitTurn(q); // same path as speech, so it also interrupts the agent
     await startedSpeaking;
     setNotice(`Test: reply started after ${((performance.now() - t0) / 1000).toFixed(1)} s`);
-  };
-
-  const listen = () => {
-    const Recognition = getRecognitionClass();
-    if (!Recognition || !inCallRef.current) return;
-    const rec = new Recognition();
-    recognitionRef.current = rec;
-    rec.lang = langRef.current === 'en' ? 'en-IN' : 'hi-IN';
-    rec.interimResults = true;
-    rec.continuous = false;
-    rec.maxAlternatives = 1;
-    let finalText = '';
-    let lastLive = '';
-    let pauseTimer = null;
-
-    rec.onresult = (event) => {
-      let live = '';
-      for (let i = event.resultIndex; i < event.results.length; i += 1) {
-        const r = event.results[i];
-        if (r.isFinal) finalText += r[0].transcript;
-        else live += r[0].transcript;
-      }
-      lastLive = live;
-      setInterim(live);
-      // Treat 0.8 s of quiet after some words as the end of the question,
-      // rather than waiting for the browser's own (slower) end-of-speech.
-      clearTimeout(pauseTimer);
-      if ((finalText + live).trim()) {
-        pauseTimer = setTimeout(() => { try { rec.stop(); } catch (e) { /* ignore */ } }, 800);
-      }
-    };
-
-    rec.onerror = (event) => {
-      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-        setNotice(langRef.current === 'en'
-          ? 'Microphone access is blocked. Please allow the microphone for this site and try again.'
-          : 'माइक की अनुमति नहीं मिली। कृपया इस साइट के लिए माइक की अनुमति दें और फिर से कोशिश करें।');
-        endCall(false);
-      }
-    };
-
-    rec.onend = async () => {
-      clearTimeout(pauseTimer);
-      setInterim('');
-      if (!inCallRef.current) return;
-      const said = redactNumbers((finalText.trim() || lastLive.trim()));
-      if (said) {
-        silentTurnsRef.current = 0;
-        addLine('caller', said);
-        askAssistant(said);
-        return;
-      }
-      silentTurnsRef.current += 1;
-      if (silentTurnsRef.current === 3) {
-        addLine('agent', STILL_THERE[langRef.current]);
-        setPhase('speaking');
-        await speak(STILL_THERE[langRef.current]);
-      }
-      if (silentTurnsRef.current >= 6) {
-        endCall(true);
-        return;
-      }
-      if (inCallRef.current) listen();
-    };
-
-    try {
-      rec.start();
-      setPhase('listening');
-    } catch (e) {
-      setTimeout(() => inCallRef.current && listen(), 300);
-    }
   };
 
   const startCall = async () => {
@@ -334,7 +461,7 @@ export default function VoiceCall() {
     // Ask for the microphone up front so the browser prompt appears on the tap
     try {
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
         stream.getTracks().forEach(t => t.stop());
       }
     } catch (e) {
@@ -349,24 +476,33 @@ export default function VoiceCall() {
     }
     langRef.current = lang;
     historyRef.current = [];
-    silentTurnsRef.current = 0;
+    micBlockedRef.current = false;
+    restartFailsRef.current = 0;
+    stillThereRef.current = false;
+    lastActivityRef.current = Date.now();
     setTranscript([]);
+    resetTurn();
     inCallRef.current = true;
     setInCall(true);
     addLine('agent', GREETING[lang]);
-    setPhase('speaking');
+    // Listen from the first second, so the caller can talk over the greeting
+    wantListenRef.current = true;
+    startRecognition();
+    startIdleWatch();
     await speak(GREETING[lang]);
-    if (inCallRef.current) listen();
   };
 
-  // Tap while the agent talks: stop talking and listen
+  // Tap while the agent talks: stop talking (the mic is already on)
   const interrupt = () => {
-    stopAudio();
-    if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
+    stopSpeaking();
+    if (inCallRef.current) setPhase('listening');
   };
 
   useEffect(() => () => {
     inCallRef.current = false;
+    wantListenRef.current = false;
+    clearInterval(idleTimerRef.current);
+    clearTimeout(pauseTimerRef.current);
     try { recognitionRef.current && recognitionRef.current.abort(); } catch (e) { /* ignore */ }
     stopAudio();
     if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
@@ -395,8 +531,8 @@ export default function VoiceCall() {
   };
 
   const t = lang === 'en'
-    ? { title: 'Talk to us', sub: 'AI voice assistant · Hindi or English', start: 'Start call', end: 'End call', again: 'Call again', callback: 'Request a call back', name: 'Your name', phone: 'Phone number', send: 'Send request', unsupported: 'Voice calls work in Chrome, Edge or Safari. You can use the chat instead.', note: 'You are talking to an AI. Never share card, bank or OTP details on this call.', tapSkip: 'Tap to skip' }
-    : { title: 'हमसे बात करें', sub: 'AI वॉइस सहायक · हिंदी या English', start: 'कॉल शुरू करें', end: 'कॉल खत्म करें', again: 'फिर से कॉल करें', callback: 'कॉल बैक मँगवाएँ', name: 'आपका नाम', phone: 'फ़ोन नंबर', send: 'भेजें', unsupported: 'वॉइस कॉल Chrome, Edge या Safari में चलती है। आप चैट का इस्तेमाल कर सकते हैं।', note: 'आप AI से बात कर रहे हैं। इस कॉल पर कार्ड, बैंक या OTP की जानकारी कभी न दें।', tapSkip: 'छोड़ने के लिए टैप करें' };
+    ? { title: 'Talk to us', sub: 'AI voice assistant · Hindi or English', start: 'Start call', end: 'End call', again: 'Call again', callback: 'Request a call back', name: 'Your name', phone: 'Phone number', send: 'Send request', unsupported: 'Voice calls work in Chrome, Edge or Safari. You can use the chat instead.', note: 'You are talking to an AI. Never share card, bank or OTP details on this call.', tapSkip: 'Talk or tap to interrupt' }
+    : { title: 'हमसे बात करें', sub: 'AI वॉइस सहायक · हिंदी या English', start: 'कॉल शुरू करें', end: 'कॉल खत्म करें', again: 'फिर से कॉल करें', callback: 'कॉल बैक मँगवाएँ', name: 'आपका नाम', phone: 'फ़ोन नंबर', send: 'भेजें', unsupported: 'वॉइस कॉल Chrome, Edge या Safari में चलती है। आप चैट का इस्तेमाल कर सकते हैं।', note: 'आप AI से बात कर रहे हैं। इस कॉल पर कार्ड, बैंक या OTP की जानकारी कभी न दें।', tapSkip: 'बोलकर या टैप करके रोकें' };
 
   const green = 'var(--primary-color, #0c3823)';
 
