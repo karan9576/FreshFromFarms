@@ -77,6 +77,8 @@ export default function VoiceCall() {
   // flow can be checked without a microphone. Customers never see this.
   const [testText, setTestText] = useState('');
   const testMode = typeof window !== 'undefined' && /[?&]voicetest=1/.test(window.location.search);
+  const fakeEcho = testMode && /[?&]fakeecho=1/.test(window.location.search);
+  const echoTest = testMode && /[?&]echotest=1/.test(window.location.search);
   const [showCallback, setShowCallback] = useState(false);
   const [cbName, setCbName] = useState('');
   const [cbPhone, setCbPhone] = useState('');
@@ -106,6 +108,11 @@ export default function VoiceCall() {
   const speakTokenRef = useRef(0);       // bumps on every new speech or barge-in
   const agentTextRef = useRef('');       // what the agent is saying now (for echo)
   const echoUntilRef = useRef(0);
+  const lastAgentEndRef = useRef(0);     // when the agent last stopped talking
+  const bargedRef = useRef(false);       // caller cut in during this speech
+  const turnStartRef = useRef(0);        // when the caller's current turn was first heard
+  const echoDroppedRef = useRef(0);      // test counter: agent words ignored as echo
+  const fakeRecRef = useRef(null);       // test only: fake recognition that hears the speaker
   const turnIdRef = useRef(0);           // newest caller turn wins
   const lastActivityRef = useRef(0);
   const stillThereRef = useRef(false);
@@ -223,6 +230,7 @@ export default function VoiceCall() {
   const speak = useCallback(async (text) => {
     const token = ++speakTokenRef.current;
     speakingRef.current = true;
+    bargedRef.current = false;
     if (serverSttRef.current) closeMic();
     agentTextRef.current = toSpeech(text);
     setPhase('speaking');
@@ -231,10 +239,18 @@ export default function VoiceCall() {
     } finally {
       if (token === speakTokenRef.current) {
         speakingRef.current = false;
-        echoUntilRef.current = Date.now() + 1200; // the speaker's last words can still reach the mic
+        lastAgentEndRef.current = Date.now();
+        echoUntilRef.current = Date.now() + 2000; // the speaker's last words can still reach the mic
         lastActivityRef.current = Date.now();
         if (inCallRef.current) setPhase('listening');
-        if (serverSttRef.current) setTimeout(openMic, 250);
+        // Anything half-heard while the agent talked, with no cut-in, was the
+        // agent's own voice: throw it away and start a clean listening session.
+        if (!serverSttRef.current && !bargedRef.current) {
+          resetTurn();
+          try { recognitionRef.current && recognitionRef.current.abort(); } catch (e) { /* ignore */ }
+        }
+        // Open the iPhone mic only after the speaker has really gone quiet
+        if (serverSttRef.current) setTimeout(openMic, 700);
       }
     }
   }, [speakBrowser]);
@@ -242,7 +258,7 @@ export default function VoiceCall() {
   // Caller started talking: stop the agent at once
   const stopSpeaking = () => {
     speakTokenRef.current += 1;
-    if (speakingRef.current) echoUntilRef.current = Date.now() + 800;
+    if (speakingRef.current) { echoUntilRef.current = Date.now() + 800; lastAgentEndRef.current = Date.now(); bargedRef.current = true; }
     speakingRef.current = false;
     stopAudio();
     if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
@@ -252,13 +268,56 @@ export default function VoiceCall() {
 
   // ---- Echo filter: is this text just the agent's own voice? ----
   const normWords = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
-  const echoActive = () => speakingRef.current || Date.now() < echoUntilRef.current;
-  const isEcho = (text) => {
+  // Small words that every sentence shares; they say nothing about who spoke
+  const STOP = new Set('a an the is are was of to in on for and or it this that you your i we be at by with my me do does what how when where which can will kya hai hain ka ki ke ko se me mein main aap ap tum yeh ye wo woh aur ya bhi to na nahi haan ji hi par pe tak liye kar karo'.split(' '));
+  const contentWords = (s) => { const w = normWords(s); const c = w.filter(x => !STOP.has(x)); return c.length ? c : w; };
+  const isEcho = (text, share = 0.35) => {
+    const words = contentWords(text);
+    if (words.length === 0) return true;
+    const agent = new Set(contentWords(agentTextRef.current));
+    const hits = words.filter(w => agent.has(w)).length;
+    return hits / words.length >= share;
+  };
+  // Longest run of words, in order, that the text shares with what the agent said
+  const longestRun = (a, b) => {
+    let best = 0;
+    const prev = new Array(b.length + 1).fill(0);
+    for (let i = 1; i <= a.length; i += 1) {
+      let diag = 0;
+      for (let j = 1; j <= b.length; j += 1) {
+        const tmp = prev[j];
+        prev[j] = a[i - 1] === b[j - 1] ? diag + 1 : 0;
+        if (prev[j] > best) best = prev[j];
+        diag = tmp;
+      }
+    }
+    return best;
+  };
+  // A finished turn that is really the agent's own words coming back through
+  // the speaker: heard while it talked or just after, and repeating a stretch
+  // of its reply word for word.
+  const isAgentEcho = (text, heardAt) => {
+    const recent = speakingRef.current || (heardAt - lastAgentEndRef.current) < 4000;
+    if (!recent) return false;
+    const words = normWords(text);
+    const agentWords = normWords(agentTextRef.current);
+    if (words.length === 0 || agentWords.length === 0) return false;
+    const run = longestRun(words, agentWords);
+    return run >= 4 || (run >= 2 && run / words.length >= 0.75);
+  };
+  // Heard while the agent talks or just after: is it the agent's own voice?
+  // While it talks, most of the meaningful words match its reply. Just after,
+  // the leftover echo repeats a stretch of its last words in order.
+  const runEcho = (text) => {
     const words = normWords(text);
     if (words.length === 0) return true;
-    const agent = new Set(normWords(agentTextRef.current));
-    const hits = words.filter(w => agent.has(w)).length;
-    return hits / words.length >= 0.5;
+    const run = longestRun(words, normWords(agentTextRef.current));
+    return run >= 3 || (run >= 2 && run / words.length >= 0.75);
+  };
+  const heardAsEcho = (text) => {
+    if (speakingRef.current) return isEcho(text) || runEcho(text);
+    if (Date.now() < echoUntilRef.current) return runEcho(text);
+    return false;
   };
   const isRealSpeech = (text) => {
     const words = normWords(text);
@@ -269,6 +328,7 @@ export default function VoiceCall() {
     clearTimeout(pauseTimerRef.current);
     turnFinalRef.current = '';
     turnInterimRef.current = '';
+    turnStartRef.current = 0;
     setInterim('');
   };
 
@@ -301,10 +361,15 @@ export default function VoiceCall() {
   };
 
   // One finished thing the caller said
-  const submitTurn = (raw) => {
+  const submitTurn = (raw, heardAt = Date.now(), typed = false) => {
     const said = redactNumbers(String(raw || '').replace(/\s+/g, ' ').trim());
     resetTurn();
     if (!said || !inCallRef.current) return;
+    if (!typed && isAgentEcho(String(raw || ''), heardAt)) {
+      echoDroppedRef.current += 1;
+      if (serverSttRef.current && !speakingRef.current) openMic();
+      return;
+    }
     if (speakingRef.current) stopSpeaking();
     lastActivityRef.current = Date.now();
     stillThereRef.current = false;
@@ -316,8 +381,10 @@ export default function VoiceCall() {
   const callerHeard = (text) => {
     lastActivityRef.current = Date.now();
     stillThereRef.current = false;
-    if (speakingRef.current && isRealSpeech(text)) {
+    if (speakingRef.current && isRealSpeech(text) && normWords(text).length >= 3 && !heardAsEcho(text)) {
       stopSpeaking();
+      // Words kept from before the cut-in were the agent's voice, not the caller's
+      turnFinalRef.current = '';
       setPhase('listening');
     }
   };
@@ -329,15 +396,94 @@ export default function VoiceCall() {
     pauseTimerRef.current = setTimeout(() => {
       const text = `${turnFinalRef.current} ${turnInterimRef.current}`.trim();
       if (!text) return;
-      submitTurn(text);
+      submitTurn(text, turnStartRef.current || Date.now());
       // Drop the rest of this recognition session so the same words are not
       // sent twice; it restarts straight away.
       try { recognitionRef.current && recognitionRef.current.abort(); } catch (e) { /* ignore */ }
     }, ms);
   };
 
+  // Test only (?voicetest=1&fakeecho=1): a stand-in for the browser's speech
+  // recognition that hears the agent's own voice through the speaker, the way a
+  // phone on loudspeaker does: it picks up the agent's words while it talks
+  // (a few misheard) and the last few words just after it stops. say() is the
+  // caller speaking. If the agent ever answers its own words, the guard failed.
+  const fakeEchoRef = useRef({ text: '', pos: 0, held: [] });
+  const makeFakeRecognition = () => function FakeRecognition() {
+    const rec = this;
+    let running = false;
+    let timer = null;
+    const results = [];
+    const emit = (idx) => {
+      if (!running || !rec.onresult) return;
+      const list = results.map((r) => { const a = [{ transcript: r.text }]; a.isFinal = r.final; return a; });
+      rec.onresult({ resultIndex: idx, results: list });
+    };
+    const pushWords = (words, finalNow) => {
+      let last = results[results.length - 1];
+      if (!last || last.final || last.who !== 'agent') { last = { text: '', final: false, who: 'agent' }; results.push(last); }
+      last.text = `${last.text} ${words.join(' ')}`.trim();
+      if (finalNow || last.text.split(' ').length >= 8) last.final = true;
+      emit(results.indexOf(last));
+    };
+    const tick = () => {
+      const st = fakeEchoRef.current;
+      const agentText = agentTextRef.current;
+      if (st.text !== agentText) { st.text = agentText; st.pos = 0; st.held = []; }
+      const words = agentText.split(/\s+/).filter(Boolean);
+      if (speakingRef.current) {
+        // keep the last 6 words back: the recogniser hands them over late
+        const upto = Math.max(0, words.length - 6);
+        if (st.pos < upto) {
+          const take = words.slice(st.pos, Math.min(upto, st.pos + 3)).map((w, k) => ((st.pos + k) % 6 === 5 ? 'uh' : w));
+          st.pos += take.length;
+          pushWords(take, false);
+        }
+      } else if (Date.now() - lastAgentEndRef.current < 1500 && st.pos < words.length && !bargedRef.current) {
+        const take = words.slice(st.pos);
+        st.pos = words.length;
+        pushWords(take, true);
+      }
+    };
+    rec.say = (text) => {
+      const words = String(text).split(/\s+/).filter(Boolean);
+      const last = results[results.length - 1];
+      if (last && !last.final) last.final = true;
+      const mine = { text: '', final: false, who: 'caller' };
+      results.push(mine);
+      let i = 0;
+      const step = () => {
+        if (!running) {
+          const rest = words.slice(i).join(' ');
+          setTimeout(() => { const cur = fakeRecRef.current; if (cur && cur !== rec && rest) cur.say(rest); }, 150);
+          return;
+        }
+        mine.text = words.slice(0, i + 2).join(' ');
+        i += 2;
+        if (i >= words.length) mine.final = true;
+        emit(results.indexOf(mine));
+        if (!mine.final) setTimeout(step, 250);
+      };
+      step();
+    };
+    const end = () => {
+      if (!running) return;
+      running = false;
+      clearInterval(timer);
+      setTimeout(() => rec.onend && rec.onend(), 0);
+    };
+    rec.start = () => {
+      running = true;
+      fakeRecRef.current = rec;
+      setTimeout(() => rec.onstart && rec.onstart(), 0);
+      timer = setInterval(tick, 300);
+    };
+    rec.abort = end;
+    rec.stop = end;
+  };
+
   const startRecognition = () => {
-    const Recognition = getRecognitionClass();
+    const Recognition = (testMode && fakeEcho) ? makeFakeRecognition() : getRecognitionClass();
     if (serverSttRef.current || !Recognition || !wantListenRef.current || recActiveRef.current || micBlockedRef.current) return;
     const rec = new Recognition();
     recognitionRef.current = rec;
@@ -359,7 +505,7 @@ export default function VoiceCall() {
         if (r.isFinal) {
           if (i < finalsSeen) continue;
           finalsSeen = i + 1;
-          if (echoActive() && isEcho(text)) continue;
+          if (heardAsEcho(text)) continue;
           if (!text.trim()) continue;
           turnFinalRef.current = `${turnFinalRef.current} ${text}`.trim();
           callerHeard(text);
@@ -367,10 +513,14 @@ export default function VoiceCall() {
           live += text;
         }
       }
-      if (live.trim() && echoActive() && isEcho(live)) live = '';
+      if (live.trim() && heardAsEcho(live)) live = '';
       turnInterimRef.current = live.trim();
       if (live.trim()) callerHeard(live);
       const shown = `${turnFinalRef.current} ${turnInterimRef.current}`.trim();
+      if (shown && !turnStartRef.current) turnStartRef.current = Date.now();
+      // While the agent is still talking nothing heard is sent as a question;
+      // a real cut-in stops the agent first (callerHeard), then this goes on.
+      if (speakingRef.current) return;
       setInterim(shown);
       if (shown) schedulePause(turnInterimRef.current ? 1400 : 700);
     };
@@ -473,7 +623,7 @@ export default function VoiceCall() {
     return btoa(bin);
   };
 
-  const transcribeTurn = async (chunks, rate) => {
+  const transcribeTurn = async (chunks, rate, startedAt = Date.now()) => {
     sttBusyRef.current = true;
     setPhase('thinking');
     setInterim(langRef.current === 'en' ? 'Understanding…' : 'समझ रही हूँ…');
@@ -489,7 +639,7 @@ export default function VoiceCall() {
     if (!inCallRef.current || !wantListenRef.current) return;
     if (text.trim()) {
       setNotice('');
-      submitTurn(text);
+      submitTurn(text, startedAt);
     } else {
       setNotice(langRef.current === 'en' ? "Sorry, I didn't catch that. Please say it again." : 'माफ़ कीजिए, ठीक से सुनाई नहीं दिया। कृपया फिर से बोलिए।');
       openMic();
@@ -507,6 +657,8 @@ export default function VoiceCall() {
     let speaking = false;
     let done = false;
     let chunks = [];
+    let startedAt = 0;
+    let warmMs = 0;
     const preRoll = [];
     return (data) => {
       if (done) return;
@@ -514,12 +666,15 @@ export default function VoiceCall() {
       for (let i = 0; i < data.length; i += 1) sum += data[i] * data[i];
       const rms = Math.sqrt(sum / data.length);
       const threshold = Math.max(0.012, noise * 3);
+      // First moment after the mic opens: only learn the room's noise
+      if (warmMs < 300) { warmMs += frameMs; noise = noise * 0.7 + Math.min(rms, 0.02) * 0.3; return; }
       if (!speaking) {
         preRoll.push(data);
         if (preRoll.length > 4) preRoll.shift();
         if (rms > threshold) loudFrames += 1; else { loudFrames = 0; noise = noise * 0.95 + rms * 0.05; }
         if (loudFrames >= 2) {
           speaking = true;
+          startedAt = Date.now();
           chunks = preRoll.slice();
           voicedMs = loudFrames * frameMs;
           quietMs = 0;
@@ -535,7 +690,7 @@ export default function VoiceCall() {
         done = true;
         closeMic();
         if (voicedMs < 350) { setInterim(''); openMic(); return; }
-        transcribeTurn(chunks, rate);
+        transcribeTurn(chunks, rate, startedAt);
       }
     };
   };
@@ -561,7 +716,31 @@ export default function VoiceCall() {
     all.set(samples, Math.floor(rate * 0.6));
     for (let i = 0; i + 4096 <= all.length; i += 4096) feed(all.slice(i, i + 4096));
     await startedSpeaking;
-    setNotice(`Audio test: heard and answered, reply started after ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+    const took = ((performance.now() - t0) / 1000).toFixed(1);
+    setNotice(`Audio test: heard and answered, reply started after ${took} s`);
+    if (!echoTest) return;
+    // Echo test: once the reply has been spoken, play the reply itself into the
+    // mic, as if the speaker's sound came back in. It must be ignored.
+    while (speakingRef.current) await new Promise(r => setTimeout(r, 200));
+    const reply = agentTextRef.current;
+    const callersBefore = historyRef.current.filter(m => m.sender === 'user').length;
+    const droppedBefore = echoDroppedRef.current;
+    const er = await axios.post(`${getAuthUrl()}/tts`, { text: reply.slice(0, 1000), lang: langRef.current }, { timeout: 20000 });
+    const eb = Uint8Array.from(atob(er.data.audio), c => c.charCodeAt(0));
+    const ed = await ctx.decodeAudioData(eb.buffer);
+    const es = ed.getChannelData(0);
+    const er8 = ed.sampleRate;
+    const efeed = makeTurnDetector(er8);
+    const lead = Math.floor(er8 * 0.4);
+    const eall = new Float32Array(lead + Math.min(es.length, er8 * 12) + Math.floor(er8 * 1.6));
+    for (let i = 0; i < eall.length; i += 1) eall[i] = (Math.random() - 0.5) * 0.002;
+    eall.set(es.subarray(0, Math.min(es.length, er8 * 12)), lead);
+    for (let i = 0; i + 4096 <= eall.length; i += 4096) efeed(eall.slice(i, i + 4096));
+    const tEnd = Date.now() + 25000;
+    while (Date.now() < tEnd && echoDroppedRef.current === droppedBefore
+      && historyRef.current.filter(m => m.sender === 'user').length === callersBefore) await new Promise(r => setTimeout(r, 300));
+    const answeredItself = historyRef.current.filter(m => m.sender === 'user').length > callersBefore;
+    setNotice(`Audio test: reply after ${took} s. Echo test: ${answeredItself ? 'FAILED, it answered its own voice' : (echoDroppedRef.current > droppedBefore ? "agent's own voice ignored" : 'no echo turn heard')}`);
   };
 
   const openMic = async () => {
@@ -635,7 +814,11 @@ export default function VoiceCall() {
     if (!inCallRef.current) { langRef.current = lang; inCallRef.current = true; setInCall(true); }
     const t0 = performance.now();
     const startedSpeaking = new Promise((r) => { window.__vtSpeak = r; });
-    submitTurn(q); // same path as speech, so it also interrupts the agent
+    if (fakeEcho) {
+      if (!wantListenRef.current) { wantListenRef.current = true; startRecognition(); }
+      if (fakeRecRef.current) fakeRecRef.current.say(q); else submitTurn(q, Date.now(), true);
+    } // as if spoken
+    else submitTurn(q, Date.now(), true); // same path as speech, so it also interrupts the agent
     await startedSpeaking;
     setNotice(`Test: reply started after ${((performance.now() - t0) / 1000).toFixed(1)} s`);
   };
@@ -687,7 +870,7 @@ export default function VoiceCall() {
   const interrupt = () => {
     stopSpeaking();
     if (inCallRef.current) setPhase('listening');
-    if (serverSttRef.current) setTimeout(openMic, 250);
+    if (serverSttRef.current) setTimeout(openMic, 400);
   };
 
   useEffect(() => () => {

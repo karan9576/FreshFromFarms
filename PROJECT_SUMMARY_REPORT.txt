@@ -337,3 +337,4 @@ API ENDPOINTS & CONTROLLERS (`backend/routes/` & `backend/controllers/`):
 ================================================================================
                     REPORT END - FRESHFROMFARMS 2026
 ================================================================================
+- Voice call: the agent no longer hears and answers its own voice. Nothing heard while it talks is sent as a question, leftover echo just after it stops is dropped, barge-in needs real caller words, and the iPhone mic opens 0.7 s after the agent stops. Test hooks: ?voicetest=1&fakeecho=1 and &voicestt=server&echotest=1.
