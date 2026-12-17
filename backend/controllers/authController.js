@@ -797,8 +797,10 @@ exports.speechToText = async (req, res) => {
       + 'Write Hindi words in Devanagari and English words in Latin letters. '
       + 'Return only the spoken words, with no quotes, labels or notes. If there is no clear human speech, return exactly: <none>';
 
-    const models = ['gemini-2.0-flash', 'gemini-3-flash-preview', 'gemini-flash-latest'];
-    for (const model of models) {
+    // gemini-2.0-flash is retired (404). Busy models (503) get one quick retry.
+    const models = ['gemini-3-flash-preview', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-flash-lite-latest', 'gemini-3.5-flash'];
+    for (let i = 0; i < models.length; i += 1) {
+      const model = models[i];
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 12000);
       const startedAt = Date.now();
@@ -814,8 +816,11 @@ exports.speechToText = async (req, res) => {
         });
         if (!r.ok) {
           let errBody = '';
-          try { errBody = (await r.text()).slice(0, 300); } catch (_) { /* ignore */ }
-          console.error(`[STT] ${model} -> HTTP ${r.status}: ${errBody}`);
+          try { errBody = await r.text(); } catch (_) { /* ignore */ }
+          const quota = [...errBody.matchAll(/"(quotaId|quotaMetric|retryDelay)":\s*"([^"]+)"/g)].map(m => `${m[1]}=${m[2]}`).join(' ');
+          const msg = (errBody.match(/"message":\s*"([^"]{0,160})/) || [])[1] || '';
+          console.error(`[STT] ${model} -> HTTP ${r.status} ${quota || msg}`.replace(/key=[^&\s]+/g, 'key=***'));
+          if (r.status === 503) await new Promise(ok => setTimeout(ok, 600));
           continue;
         }
         const data = await r.json();
