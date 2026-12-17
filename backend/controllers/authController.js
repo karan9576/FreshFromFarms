@@ -5,6 +5,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const User = require('../models/User');
 const Order = require('../models/Order');
+const TtsUsage = require('../models/TtsUsage');
 const emailService = require('../services/emailService');
 const { resetAuthAttempt } = require('../middleware/rateLimiter');
 
@@ -709,6 +710,7 @@ Instructions regarding User's Orders:
 // Natural voice for the "Call us" voice agent: Google Cloud Text-to-Speech
 // (Chirp 3 HD). The key is read from GOOGLE_TTS_API_KEY on the server and is
 // never sent to the browser. With no key set, the browser's own voice is used.
+const TTS_MONTHLY_CHAR_LIMIT = 900000; // stays under Google's 1M free characters a month
 const TTS_VOICES = {
   hi: process.env.GOOGLE_TTS_VOICE_HI || 'hi-IN-Chirp3-HD-Aoede',
   en: process.env.GOOGLE_TTS_VOICE_EN || 'en-IN-Chirp3-HD-Aoede',
@@ -724,6 +726,21 @@ exports.textToSpeech = async (req, res) => {
   }
   const lang = req.body?.lang === 'hi' || /[\u0900-\u097F]/.test(text) ? 'hi' : 'en';
   const voiceName = TTS_VOICES[lang];
+
+  // Free-tier guard: Chirp 3 HD is free for the first 1M characters a month. Stop at 900k and use the browser voice.
+  const month = new Date().toISOString().slice(0, 7);
+  let usedSoFar = 0;
+  try {
+    const usage = await TtsUsage.findOne({ month }).lean();
+    usedSoFar = usage ? usage.chars : 0;
+  } catch (err) {
+    console.error(`[TTS] usage check failed, using browser voice: ${err.message}`);
+    return res.status(503).json({ fallback: true, message: 'Cloud voice paused' });
+  }
+  if (usedSoFar + text.length > TTS_MONTHLY_CHAR_LIMIT) {
+    console.warn(`[TTS] monthly cap reached (${usedSoFar}/${TTS_MONTHLY_CHAR_LIMIT} chars in ${month}); using browser voice`);
+    return res.status(503).json({ fallback: true, message: 'Monthly free voice limit reached' });
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
@@ -744,7 +761,14 @@ exports.textToSpeech = async (req, res) => {
       console.error(`[TTS] Google error ${ttsRes.status}: ${data?.error?.message || 'no audio'}`);
       return res.status(502).json({ fallback: true, message: 'Cloud voice failed' });
     }
-    console.log(`[TTS] ${voiceName} ${text.length} chars in ${Date.now() - started}ms`);
+    let total = usedSoFar + text.length;
+    try {
+      const updated = await TtsUsage.findOneAndUpdate({ month }, { $inc: { chars: text.length } }, { upsert: true, new: true }).lean();
+      total = updated.chars;
+    } catch (err) {
+      console.error(`[TTS] usage update failed: ${err.message}`);
+    }
+    console.log(`[TTS] ${voiceName} ${text.length} chars in ${Date.now() - started}ms; ${month} total ${total}/${TTS_MONTHLY_CHAR_LIMIT}`);
     res.json({ audio: data.audioContent, format: 'mp3' });
   } catch (err) {
     console.error(`[TTS] request failed: ${err.name === 'AbortError' ? 'timed out' : err.message}`);

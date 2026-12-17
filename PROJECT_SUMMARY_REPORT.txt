@@ -297,6 +297,7 @@ API ENDPOINTS & CONTROLLERS (`backend/routes/` & `backend/controllers/`):
 [x] Admin Analytics & Order Status Management Dashboard (`/admin`)
 [x] AI Customer Support Chatbot Widget ("Farmy")
 [x] Voice Agent Server Part (live; "Call us" button itself not yet on the site): voice-mode prompt with live catalogue and Hindi replies (`mode: 'voice'` on `/api/auth/chat`), call back requests (`POST /api/auth/callback-request`), natural voice (`POST /api/auth/tts`, Google Chirp 3 HD via GOOGLE_TTS_API_KEY)
+[x] Voice Agent Free-Tier Guard (Google Chirp 3 HD voice stops at 900,000 characters a month, counted in MongoDB `ttsusages`, then the browser voice is used until the next month)
 [x] Google Shopping Product Schema (JSON-LD)
 [x] Organization & Contact Schema (JSON-LD)
 [x] FAQ Page Schema (JSON-LD)
