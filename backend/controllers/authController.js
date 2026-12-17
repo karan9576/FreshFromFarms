@@ -539,8 +539,15 @@ Instructions regarding User's Orders:
             });
           });
 
-          // Try models sequentially if we get a 404
+          // Try each model in turn. Any error (404, 429, 5xx, timeout, empty
+          // reply) moves on to the next model, and Google's own error text is
+          // logged so the real cause shows in the Render logs.
+          const GEMINI_TIMEOUT_MS = 15000;
+          const failures = [];
           for (const model of models) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+            const startedAt = Date.now();
             try {
               const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKeyClean}`;
               const geminiRes = await fetch(geminiUrl, {
@@ -548,32 +555,38 @@ Instructions regarding User's Orders:
                 headers: {
                   'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ contents })
+                body: JSON.stringify({ contents }),
+                signal: controller.signal
               });
 
-              if (geminiRes.status === 404) {
-                console.warn(`Model ${model} returned 404. Trying next model...`);
-                continue;
-              }
-
               if (!geminiRes.ok) {
-                throw new Error(`Request failed with status code ${geminiRes.status}`);
+                let errBody = '';
+                try { errBody = (await geminiRes.text()).slice(0, 800); } catch (_) { /* ignore */ }
+                console.error(`[Gemini] ${model} -> HTTP ${geminiRes.status} after ${Date.now() - startedAt}ms: ${errBody}`);
+                failures.push(`${model}:${geminiRes.status}`);
+                continue;
               }
 
               const geminiData = await geminiRes.json();
               const replyText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
 
               if (replyText) {
+                console.log(`[Gemini] ${model} replied in ${Date.now() - startedAt}ms`);
                 return res.json({ text: replyText.trim() });
               }
+
+              const finishReason = geminiData?.candidates?.[0]?.finishReason || geminiData?.promptFeedback?.blockReason || 'no text';
+              console.error(`[Gemini] ${model} -> empty reply (${finishReason}) after ${Date.now() - startedAt}ms`);
+              failures.push(`${model}:empty`);
             } catch (modelErr) {
-              console.error(`Error with model ${model}:`, modelErr.message);
-              if (modelErr.message.includes('404')) {
-                continue;
-              }
-              throw modelErr;
+              const reason = modelErr.name === 'AbortError' ? `timed out after ${GEMINI_TIMEOUT_MS}ms` : modelErr.message;
+              console.error(`[Gemini] ${model} -> ${reason}`);
+              failures.push(`${model}:${modelErr.name === 'AbortError' ? 'timeout' : 'error'}`);
+            } finally {
+              clearTimeout(timer);
             }
           }
+          console.error(`[Gemini] all models failed (${failures.join(', ')}), using local fallback replies`);
         } catch (geminiErr) {
           console.error('Gemini API call failed, falling back to local search:', geminiErr.message);
         }
