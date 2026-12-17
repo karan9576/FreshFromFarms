@@ -358,6 +358,22 @@ export default function Home({ initialProducts }) {
 
   const filteredProducts = activeCategory === 'all' ? products : products.filter(p => p.category === activeCategory);
 
+  // The five pouches at the top. When the admin panel has only one product
+  // visible, all five show that product's pack, so the front matches the shop.
+  const onlyProduct = products.length === 1 && products[0].image ? products[0] : null;
+  const heroPacks = onlyProduct
+    ? ['p-mint', 'p-cheese', 'p-salted', 'p-peri', 'p-raw'].map((cls) => ({
+      cls, img: onlyProduct.image, alt: cls === 'p-raw' ? `FreshFromFarms ${onlyProduct.name} pack` : '',
+      label: `Shop ${onlyProduct.name}`, onClick: () => handlePouchClick('all'),
+    }))
+    : [
+      { cls: 'p-mint', img: '/packs/mint.webp', alt: '', label: 'Shop Mint & Lime', onClick: () => handlePouchClick('flavoured') },
+      { cls: 'p-cheese', img: '/packs/cheese.webp', alt: '', label: 'Shop Cheese & Herbs', onClick: () => handlePouchClick('flavoured') },
+      { cls: 'p-salted', img: '/packs/salted.webp', alt: '', label: 'Shop Salted Makhana', onClick: () => handlePouchClick('salted') },
+      { cls: 'p-peri', img: '/packs/periperi.webp', alt: '', label: 'Shop Peri Peri Makhana', onClick: () => handlePouchClick('flavoured') },
+      { cls: 'p-raw', img: '/packs/raw.webp', alt: 'FreshFromFarms Foxnuts Makhana 200g pack', label: 'See our Foxnuts Makhana', onClick: () => scrollTo('raw') },
+    ];
+
   const tabs = [['all', 'All'], ['raw', 'Raw'], ['salted', 'Salted'], ['flavoured', 'Flavoured']];
 
   return (
@@ -381,11 +397,9 @@ export default function Home({ initialProducts }) {
           </div>
 
           <div className="ff-hero-pouches" style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)` }}>
-            <button className="ff-pouch p-mint" onClick={() => handlePouchClick('flavoured')} aria-label="Shop Mint & Lime"><img src="/packs/mint.webp" alt="" /></button>
-            <button className="ff-pouch p-cheese" onClick={() => handlePouchClick('flavoured')} aria-label="Shop Cheese & Herbs"><img src="/packs/cheese.webp" alt="" /></button>
-            <button className="ff-pouch p-salted" onClick={() => handlePouchClick('salted')} aria-label="Shop Salted Makhana"><img src="/packs/salted.webp" alt="" /></button>
-            <button className="ff-pouch p-peri" onClick={() => handlePouchClick('flavoured')} aria-label="Shop Peri Peri Makhana"><img src="/packs/periperi.webp" alt="" /></button>
-            <button className="ff-pouch p-raw" onClick={() => scrollTo('raw')} aria-label="See our Foxnuts Makhana"><img src="/packs/raw.webp" alt="FreshFromFarms Foxnuts Makhana 200g pack" /></button>
+            {heroPacks.map(({ cls, img, alt, label, onClick }) => (
+              <button key={cls} className={`ff-pouch ${cls}`} onClick={onClick} aria-label={label}><img src={img} alt={alt} /></button>
+            ))}
           </div>
 
           <Leaf className="ff-leaf l1" />
