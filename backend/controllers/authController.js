@@ -704,3 +704,51 @@ Instructions regarding User's Orders:
     res.status(500).json({ message: 'Error processing chat assistant request' });
   }
 };
+
+// Natural voice for the "Call us" voice agent: Google Cloud Text-to-Speech
+// (Chirp 3 HD). The key is read from GOOGLE_TTS_API_KEY on the server and is
+// never sent to the browser. With no key set, the browser's own voice is used.
+const TTS_VOICES = {
+  hi: process.env.GOOGLE_TTS_VOICE_HI || 'hi-IN-Chirp3-HD-Aoede',
+  en: process.env.GOOGLE_TTS_VOICE_EN || 'en-IN-Chirp3-HD-Aoede',
+};
+
+exports.textToSpeech = async (req, res) => {
+  const key = process.env.GOOGLE_TTS_API_KEY;
+  if (!key) return res.status(503).json({ fallback: true, message: 'Cloud voice not set up' });
+
+  const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+  if (!text || text.length > 1000) {
+    return res.status(400).json({ message: 'Text is required (up to 1000 characters).' });
+  }
+  const lang = req.body?.lang === 'hi' || /[\u0900-\u097F]/.test(text) ? 'hi' : 'en';
+  const voiceName = TTS_VOICES[lang];
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  const started = Date.now();
+  try {
+    const ttsRes = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(key)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        input: { text },
+        voice: { languageCode: voiceName.slice(0, 5), name: voiceName },
+        audioConfig: { audioEncoding: 'MP3' },
+      }),
+      signal: controller.signal,
+    });
+    const data = await ttsRes.json().catch(() => ({}));
+    if (!ttsRes.ok || !data.audioContent) {
+      console.error(`[TTS] Google error ${ttsRes.status}: ${data?.error?.message || 'no audio'}`);
+      return res.status(502).json({ fallback: true, message: 'Cloud voice failed' });
+    }
+    console.log(`[TTS] ${voiceName} ${text.length} chars in ${Date.now() - started}ms`);
+    res.json({ audio: data.audioContent, format: 'mp3' });
+  } catch (err) {
+    console.error(`[TTS] request failed: ${err.name === 'AbortError' ? 'timed out' : err.message}`);
+    res.status(502).json({ fallback: true, message: 'Cloud voice failed' });
+  } finally {
+    clearTimeout(timer);
+  }
+};

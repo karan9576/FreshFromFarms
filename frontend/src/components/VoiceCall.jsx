@@ -133,7 +133,36 @@ export default function VoiceCall() {
     return { lang: 'en-IN', voice };
   };
 
-  const speak = useCallback((text) => new Promise((resolve) => {
+  // Natural cloud voice (Google Chirp 3 HD) when the server has a key; the
+  // browser's own voice otherwise, or if the cloud voice fails mid-call.
+  const cloudVoiceRef = useRef(true);
+  const audioRef = useRef(null);
+  const speakCloud = async (text) => {
+    if (!cloudVoiceRef.current || typeof window === 'undefined') return false;
+    const clean = toSpeech(text);
+    if (!clean.trim()) return true;
+    try {
+      const res = await axios.post(`${getAuthUrl()}/tts`, { text: clean.slice(0, 1000), lang: langRef.current }, { timeout: 20000 });
+      if (!res.data || !res.data.audio) return false;
+      if (!inCallRef.current) return true;
+      const audio = audioRef.current || new Audio();
+      audioRef.current = audio;
+      audio.src = `data:audio/mp3;base64,${res.data.audio}`;
+      await new Promise((done) => {
+        audio.onended = done;
+        audio.onerror = done;
+        audio.play().catch(done);
+      });
+      return true;
+    } catch (e) {
+      // 503 means no key on the server: stop asking for the rest of the visit.
+      if (e.response && e.response.status === 503) cloudVoiceRef.current = false;
+      return false;
+    }
+  };
+  const stopAudio = () => { try { audioRef.current && audioRef.current.pause(); } catch (e) { /* ignore */ } };
+
+  const speakBrowser = useCallback((text) => new Promise((resolve) => {
     if (typeof window === 'undefined' || !window.speechSynthesis) return resolve();
     const synth = window.speechSynthesis;
     synth.cancel();
@@ -155,6 +184,11 @@ export default function VoiceCall() {
     next();
   }), []);
 
+  const speak = useCallback(async (text) => {
+    if (await speakCloud(text)) return;
+    await speakBrowser(text);
+  }, [speakBrowser]);
+
   const addLine = (who, text) => setTranscript(prev => [...prev, { who, text }]);
 
   const endCall = useCallback(async (sayGoodbye = true) => {
@@ -163,6 +197,7 @@ export default function VoiceCall() {
     setInCall(false);
     setInterim('');
     try { recognitionRef.current && recognitionRef.current.abort(); } catch (e) { /* ignore */ }
+    stopAudio();
     if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
     if (wasInCall && sayGoodbye) {
       addLine('agent', GOODBYE[langRef.current]);
@@ -287,6 +322,10 @@ export default function VoiceCall() {
         : 'माइक की अनुमति नहीं मिली। कृपया इस साइट के लिए माइक की अनुमति दें और फिर से कोशिश करें।');
       return;
     }
+    if (!audioRef.current && typeof Audio !== 'undefined') {
+      audioRef.current = new Audio();
+      audioRef.current.play().catch(() => {});
+    }
     langRef.current = lang;
     historyRef.current = [];
     silentTurnsRef.current = 0;
@@ -301,12 +340,14 @@ export default function VoiceCall() {
 
   // Tap while the agent talks: stop talking and listen
   const interrupt = () => {
+    stopAudio();
     if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
   };
 
   useEffect(() => () => {
     inCallRef.current = false;
     try { recognitionRef.current && recognitionRef.current.abort(); } catch (e) { /* ignore */ }
+    stopAudio();
     if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
   }, []);
 

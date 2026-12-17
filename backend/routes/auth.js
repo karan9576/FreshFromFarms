@@ -37,6 +37,7 @@ router.post('/newsletter', publicRateLimiter, validateNewsletter, authController
 router.post('/contact', publicRateLimiter, validateContact, authController.submitContactForm);
 router.post('/chat', publicRateLimiter, validateChat, authController.chatWithAssistant);
 router.post('/callback-request', publicRateLimiter, validateCallbackRequest, authController.submitCallbackRequest);
+router.post('/tts', publicRateLimiter, authController.textToSpeech);
 router.post('/track-guest-order', publicRateLimiter, validateTrackGuestOrder, authController.trackGuestOrder);
 
 module.exports = router;
