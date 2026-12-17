@@ -798,11 +798,12 @@ exports.speechToText = async (req, res) => {
       + 'Return only the spoken words, with no quotes, labels or notes. If there is no clear human speech, return exactly: <none>';
 
     // gemini-2.0-flash is retired (404). Busy models (503) get one quick retry.
-    const models = ['gemini-3-flash-preview', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-flash-lite-latest', 'gemini-3.5-flash'];
+    // gemini-3-flash-preview's free daily request cap is shared with the chat, so it goes last.
+    const models = ['gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-3-flash-preview'];
     for (let i = 0; i < models.length; i += 1) {
       const model = models[i];
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 12000);
+      const timer = setTimeout(() => controller.abort(), 7000);
       const startedAt = Date.now();
       try {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
@@ -820,7 +821,7 @@ exports.speechToText = async (req, res) => {
           const quota = [...errBody.matchAll(/"(quotaId|quotaMetric|retryDelay)":\s*"([^"]+)"/g)].map(m => `${m[1]}=${m[2]}`).join(' ');
           const msg = (errBody.match(/"message":\s*"([^"]{0,160})/) || [])[1] || '';
           console.error(`[STT] ${model} -> HTTP ${r.status} ${quota || msg}`.replace(/key=[^&\s]+/g, 'key=***'));
-          if (r.status === 503) await new Promise(ok => setTimeout(ok, 600));
+          if (r.status === 503) await new Promise(ok => setTimeout(ok, 300));
           continue;
         }
         const data = await r.json();
