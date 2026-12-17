@@ -343,7 +343,6 @@ export default function VoiceCall() {
 
     rec.onresult = (event) => {
       let live = '';
-      let gotFinal = false;
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
         const r = event.results[i];
         const text = r[0] ? r[0].transcript : '';
@@ -353,7 +352,6 @@ export default function VoiceCall() {
           if (echoActive() && isEcho(text)) continue;
           if (!text.trim()) continue;
           turnFinalRef.current = `${turnFinalRef.current} ${text}`.trim();
-          gotFinal = true;
           callerHeard(text);
         } else {
           live += text;
@@ -364,7 +362,7 @@ export default function VoiceCall() {
       if (live.trim()) callerHeard(live);
       const shown = `${turnFinalRef.current} ${turnInterimRef.current}`.trim();
       setInterim(shown);
-      if (shown) schedulePause(gotFinal && !live.trim() ? 700 : 1400);
+      if (shown) schedulePause(turnInterimRef.current ? 1400 : 700);
     };
 
     rec.onerror = (event) => {
