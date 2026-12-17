@@ -31,6 +31,13 @@ const ERROR_LINE = {
   en: "Sorry, I couldn't get an answer just now. Please say that again."
 };
 
+// Added to the caller's latest words so the reply is short enough to say
+// quickly, even before the server's own voice rules are live.
+const VOICE_HINT = {
+  hi: '(यह फ़ोन कॉल है: 1-2 छोटे वाक्यों में, बोलचाल की हिंदी में जवाब दें, कोई सूची या चिह्न नहीं।)',
+  en: '(This is a phone call: answer in 1-2 short spoken sentences, no lists or symbols.)'
+};
+
 const LABELS = {
   hi: { listening: 'सुन रही हूँ…', thinking: 'सोच रही हूँ…', speaking: 'बोल रही हूँ…' },
   en: { listening: 'Listening…', thinking: 'Thinking…', speaking: 'Speaking…' }
@@ -90,17 +97,39 @@ export default function VoiceCall() {
     }
   }, []);
 
+  // The server sleeps when idle (free plan) and takes a while to wake, so
+  // wake it as soon as the caller opens the panel, before they speak.
+  useEffect(() => {
+    if (!isOpen) return;
+    axios.get(`${getAuthUrl()}/current_user`, { withCredentials: true, timeout: 60000 }).catch(() => {});
+  }, [isOpen]);
+
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [transcript, interim, phase]);
 
+  // Pick the most natural voice the device has. Neural "Natural"/"Online"
+  // voices (Edge, Windows 11) and Google's voices (Chrome, Android) sound far
+  // less robotic than the old system voices, so they are ranked first.
+  const rankVoice = (v) => {
+    const name = `${v.name || ''} ${v.voiceURI || ''}`.toLowerCase();
+    let score = 0;
+    if (/natural|neural|online|wavenet|premium|enhanced/.test(name)) score += 4;
+    if (/google/.test(name)) score += 2;
+    if (v.localService === false) score += 1;
+    if (/female|swara|neerja|kalpana|heera|veena/.test(name)) score += 0.5;
+    return score;
+  };
+  const bestVoice = (voices, test) => voices.filter(test).sort((a, b) => rankVoice(b) - rankVoice(a))[0];
+
   const pickVoice = (text) => {
     const isHindi = /[\u0900-\u097F]/.test(text);
     const voices = voicesRef.current || [];
+    const code = (v) => (v.lang || '').toLowerCase().replace('_', '-');
     if (isHindi) {
-      return { lang: 'hi-IN', voice: voices.find(v => v.lang && v.lang.toLowerCase().startsWith('hi')) };
+      return { lang: 'hi-IN', voice: bestVoice(voices, v => code(v).startsWith('hi')) };
     }
-    const voice = voices.find(v => v.lang === 'en-IN') || voices.find(v => v.lang && v.lang.startsWith('en'));
+    const voice = bestVoice(voices, v => code(v) === 'en-in') || bestVoice(voices, v => code(v).startsWith('en'));
     return { lang: 'en-IN', voice };
   };
 
@@ -118,7 +147,7 @@ export default function VoiceCall() {
       const { lang: l, voice } = pickVoice(parts[i]);
       u.lang = l;
       if (voice) u.voice = voice;
-      u.rate = 1;
+      u.rate = 1.08;
       u.onend = () => { i += 1; next(); };
       u.onerror = () => { i += 1; next(); };
       synth.speak(u);
@@ -150,8 +179,13 @@ export default function VoiceCall() {
     historyRef.current = [...historyRef.current, { sender: 'user', text: userText }].slice(-10);
     let reply;
     try {
+      const sent = historyRef.current.map((m, idx) => (
+        idx === historyRef.current.length - 1 && m.sender === 'user'
+          ? { ...m, text: `${m.text}\n\n${VOICE_HINT[langRef.current]}` }
+          : m
+      ));
       const res = await axios.post(`${getAuthUrl()}/chat`, {
-        messages: historyRef.current,
+        messages: sent,
         mode: 'voice',
         lang: langRef.current
       }, { withCredentials: true, timeout: 45000 });
@@ -177,6 +211,8 @@ export default function VoiceCall() {
     rec.continuous = false;
     rec.maxAlternatives = 1;
     let finalText = '';
+    let lastLive = '';
+    let pauseTimer = null;
 
     rec.onresult = (event) => {
       let live = '';
@@ -185,7 +221,14 @@ export default function VoiceCall() {
         if (r.isFinal) finalText += r[0].transcript;
         else live += r[0].transcript;
       }
+      lastLive = live;
       setInterim(live);
+      // Treat 0.8 s of quiet after some words as the end of the question,
+      // rather than waiting for the browser's own (slower) end-of-speech.
+      clearTimeout(pauseTimer);
+      if ((finalText + live).trim()) {
+        pauseTimer = setTimeout(() => { try { rec.stop(); } catch (e) { /* ignore */ } }, 800);
+      }
     };
 
     rec.onerror = (event) => {
@@ -198,9 +241,10 @@ export default function VoiceCall() {
     };
 
     rec.onend = async () => {
+      clearTimeout(pauseTimer);
       setInterim('');
       if (!inCallRef.current) return;
-      const said = redactNumbers(finalText.trim());
+      const said = redactNumbers((finalText.trim() || lastLive.trim()));
       if (said) {
         silentTurnsRef.current = 0;
         addLine('caller', said);

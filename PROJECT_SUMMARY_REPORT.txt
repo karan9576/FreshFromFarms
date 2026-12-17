@@ -297,6 +297,7 @@ API ENDPOINTS & CONTROLLERS (`backend/routes/` & `backend/controllers/`):
 [x] Admin Analytics & Order Status Management Dashboard (`/admin`)
 [x] AI Customer Support Chatbot Widget ("Farmy")
 [x] "Call us" AI Voice Agent (Hindi/English, browser Web Speech API, `components/VoiceCall.jsx`)
+    - Faster and more natural: picks the most natural voice the device has (neural/Google voices first), speaks slightly faster, stops listening after 0.8 s of quiet, asks for 1-2 sentence spoken answers, and wakes the sleeping server when the call panel opens.
 [x] Voice Agent Call Back Requests (`POST /api/auth/callback-request`, emailed to admin)
 [x] Google Shopping Product Schema (JSON-LD)
 [x] Organization & Contact Schema (JSON-LD)
