@@ -610,6 +610,28 @@ Instructions regarding User's Orders:
           // Try each model in turn. Any error (404, 429, 5xx, timeout, empty
           // reply) moves on to the next model, and Google's own error text is
           // logged so the real cause shows in the Render logs.
+          if (isVoice) {
+            // Voice calls can't wait. Google's free models sometimes stall or return
+            // "high demand", so a second call starts alongside the first if it is slow,
+            // and the first answer wins.
+            const voiceReply = await hedgedGemini({
+              key: apiKeyClean,
+              body: { contents },
+              tag: '[Gemini voice]',
+              plan: [
+                { model: 'gemini-flash-lite-latest', at: 0 },
+                { model: 'gemini-flash-lite-latest', at: 3000 },
+                { model: 'gemini-flash-latest', at: 5000 },
+                { model: 'gemini-3.8-flash', at: 7000 },
+                { model: 'gemini-flash-lite-latest', at: 9000 },
+                { model: 'gemini-3-flash-preview', at: 11000 }
+              ],
+              capMs: 16000
+            });
+            if (voiceReply) return res.json({ text: voiceReply.trim() });
+            models.splice(0, models.length);
+          }
+
           const GEMINI_TIMEOUT_MS = isVoice ? 8000 : 15000;
           const failures = [];
           for (const model of models) {
@@ -654,7 +676,7 @@ Instructions regarding User's Orders:
               clearTimeout(timer);
             }
           }
-          console.error(`[Gemini] all models failed (${failures.join(', ')}), using local fallback replies`);
+          if (!isVoice) console.error(`[Gemini] all models failed (${failures.join(', ')}), using local fallback replies`);
         } catch (geminiErr) {
           console.error('Gemini API call failed, falling back to local search:', geminiErr.message);
         }
@@ -787,6 +809,63 @@ exports.textToSpeech = async (req, res) => {
 // is unreliable (iPhone Safari, Chrome on iPhone, Firefox). The browser records
 // one spoken turn as 16 kHz mono WAV and sends it here; Gemini (same key as the
 // chat) writes down the words. A 10 s turn is about 320 audio tokens.
+// Races Gemini calls: each plan entry starts at its "at" time (or at once if an
+// earlier call fails fast), and the first non-empty answer wins. Returns null if
+// all fail or capMs passes. Errors are logged with any key masked.
+function hedgedGemini({ key, body, plan, tag, capMs }) {
+  const steps = plan.map(p => ({ ...p }));
+  const controllers = [];
+  return new Promise((resolve) => {
+    let done = false;
+    let failed = 0;
+    const timers = [];
+    const finish = (value) => {
+      if (done) return;
+      done = true;
+      timers.forEach(clearTimeout);
+      controllers.forEach(c => { try { c.abort(); } catch (_) { /* ignore */ } });
+      resolve(value);
+    };
+    const launch = (i) => {
+      if (done) return;
+      const { model } = steps[i];
+      const controller = new AbortController();
+      controllers.push(controller);
+      const startedAt = Date.now();
+      fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller.signal
+      }).then(async (r) => {
+        if (!r.ok) {
+          let errBody = '';
+          try { errBody = await r.text(); } catch (_) { /* ignore */ }
+          const quota = [...errBody.matchAll(/"(quotaId|retryDelay)":\s*"([^"]+)"/g)].map(m => `${m[1]}=${m[2]}`).join(' ');
+          const msg = (errBody.match(/"message":\s*"([^"]{0,120})/) || [])[1] || '';
+          throw new Error(`HTTP ${r.status} ${quota || msg}`.replace(/key=[^&\s]+/g, 'key=***'));
+        }
+        const data = await r.json();
+        const text = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+        if (!text) throw new Error('empty reply');
+        console.log(`${tag} ${model} #${i + 1} replied in ${Date.now() - startedAt}ms`);
+        finish(text);
+      }).catch((e) => {
+        if (done) return;
+        console.error(`${tag} ${model} #${i + 1} -> ${e.name === 'AbortError' ? 'aborted' : e.message}`);
+        failed += 1;
+        const next = steps.findIndex((p, j) => j > i && !p.started);
+        if (next !== -1) { steps[next].started = true; launch(next); }
+        if (failed >= steps.length) finish(null);
+      });
+    };
+    steps.forEach((p, i) => {
+      timers.push(setTimeout(() => { if (!p.started) { p.started = true; launch(i); } }, p.at));
+    });
+    timers.push(setTimeout(() => { if (!done) { console.error(`${tag} gave up after ${capMs}ms`); finish(null); } }, capMs));
+  });
+}
+
 exports.speechToText = async (req, res) => {
   try {
     const audio = typeof req.body.audio === 'string' ? req.body.audio : '';
