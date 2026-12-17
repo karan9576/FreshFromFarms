@@ -73,6 +73,10 @@ export default function VoiceCall() {
   const [interim, setInterim] = useState('');
   const [supported, setSupported] = useState(true);
   const [notice, setNotice] = useState('');
+  // Test-only typed questions (open the site with ?voicetest=1), so the voice
+  // flow can be checked without a microphone. Customers never see this.
+  const [testText, setTestText] = useState('');
+  const testMode = typeof window !== 'undefined' && /[?&]voicetest=1/.test(window.location.search);
   const [showCallback, setShowCallback] = useState(false);
   const [cbName, setCbName] = useState('');
   const [cbPhone, setCbPhone] = useState('');
@@ -232,8 +236,25 @@ export default function VoiceCall() {
     if (!inCallRef.current) return;
     addLine('agent', toSpeech(reply));
     setPhase('speaking');
+    if (typeof window !== 'undefined' && window.__vtSpeak) { window.__vtSpeak(); window.__vtSpeak = null; }
     await speak(reply);
     if (inCallRef.current) listen();
+  };
+
+  const askTyped = async (e) => {
+    e.preventDefault();
+    const q = testText.trim();
+    if (!q) return;
+    setTestText('');
+    if (!inCallRef.current) { langRef.current = lang; inCallRef.current = true; setInCall(true); }
+    try { recognitionRef.current && recognitionRef.current.abort(); } catch (err) { /* ignore */ }
+    addLine('user', q);
+    const t0 = performance.now();
+    setPhase('thinking');
+    const startedSpeaking = new Promise((r) => { window.__vtSpeak = r; });
+    askAssistant(q);
+    await startedSpeaking;
+    setNotice(`Test: reply started after ${((performance.now() - t0) / 1000).toFixed(1)} s`);
   };
 
   const listen = () => {
@@ -447,6 +468,13 @@ export default function VoiceCall() {
           </div>
 
           {notice && <div style={{ padding: '0.5rem 1.2rem', fontSize: '0.78rem', color: '#a8361a', background: '#fdf1ec' }}>{notice}</div>}
+          {testMode && (
+            <form onSubmit={askTyped} style={{ display: 'flex', gap: '0.4rem', padding: '0.5rem 1.2rem' }}>
+              <input value={testText} onChange={e => setTestText(e.target.value)} placeholder="Test: type a question" aria-label="Test question"
+                style={{ flex: 1, padding: '0.45rem', border: '1px solid #ccc', borderRadius: 6, fontSize: '0.85rem' }} />
+              <button type="submit" style={{ padding: '0.45rem 0.8rem', borderRadius: 6, border: 'none', background: '#0c3823', color: '#fff' }}>Ask</button>
+            </form>
+          )}
 
           <div style={{ padding: '0.8rem 1.2rem', borderTop: '1px solid rgba(12,56,35,0.06)' }}>
             {inCall ? (
