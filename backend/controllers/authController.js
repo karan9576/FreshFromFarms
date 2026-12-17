@@ -802,45 +802,77 @@ exports.speechToText = async (req, res) => {
       + 'Write Hindi words in Devanagari and English words in Latin letters. '
       + 'Return only the spoken words, with no quotes, labels or notes. If there is no clear human speech, return exactly: <none>';
 
-    // gemini-2.0-flash is retired (404). Busy models (503) get one quick retry.
-    // gemini-3-flash-preview's free daily request cap is shared with the chat, so it goes last.
-    const models = ['gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-3-flash-preview'];
-    for (let i = 0; i < models.length; i += 1) {
-      const model = models[i];
+    // A single Gemini call sometimes hangs for many seconds, so calls are "hedged":
+    // if no answer comes within a few seconds, a second call starts alongside the
+    // first, and whichever answers first wins. gemini-2.0-flash is retired (404);
+    // gemini-3-flash-preview's free daily cap is shared with the chat, so it goes last.
+    const plan = [
+      { model: 'gemini-flash-lite-latest', at: 0 },
+      { model: 'gemini-flash-lite-latest', at: 2500 },
+      { model: 'gemini-flash-latest', at: 5000 },
+      { model: 'gemini-3.8-flash', at: 7500 },
+      { model: 'gemini-3-flash-preview', at: 10000 }
+    ];
+    const audioSecs = Math.round(audio.length * 0.75 / 32000 * 10) / 10;
+    const controllers = [];
+    const callModel = async (model, attempt) => {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 7000);
+      controllers.push(controller);
       const startedAt = Date.now();
-      try {
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/wav', data: audio } }, { text: instruction }] }],
-            generationConfig: { temperature: 0, maxOutputTokens: 300 }
-          }),
-          signal: controller.signal
-        });
-        if (!r.ok) {
-          let errBody = '';
-          try { errBody = await r.text(); } catch (_) { /* ignore */ }
-          const quota = [...errBody.matchAll(/"(quotaId|quotaMetric|retryDelay)":\s*"([^"]+)"/g)].map(m => `${m[1]}=${m[2]}`).join(' ');
-          const msg = (errBody.match(/"message":\s*"([^"]{0,160})/) || [])[1] || '';
-          console.error(`[STT] ${model} -> HTTP ${r.status} ${quota || msg}`.replace(/key=[^&\s]+/g, 'key=***'));
-          if (r.status === 503) await new Promise(ok => setTimeout(ok, 300));
-          continue;
-        }
-        const data = await r.json();
-        let text = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join(' ').trim();
-        if (/^<none>$/i.test(text) || !text) text = '';
-        text = text.replace(/^["'“”]+|["'“”]+$/g, '').trim();
-        console.log(`[STT] ${model} ${lang} ${Math.round(audio.length * 0.75 / 32000 * 10) / 10}s audio -> ${text.length} chars in ${Date.now() - startedAt}ms`);
-        return res.json({ text });
-      } catch (e) {
-        console.error(`[STT] ${model} -> ${e.name === 'AbortError' ? 'timeout' : e.message}`);
-      } finally {
-        clearTimeout(timer);
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/wav', data: audio } }, { text: instruction }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 300 }
+        }),
+        signal: controller.signal
+      });
+      if (!r.ok) {
+        let errBody = '';
+        try { errBody = await r.text(); } catch (_) { /* ignore */ }
+        const quota = [...errBody.matchAll(/"(quotaId|quotaMetric|retryDelay)":\s*"([^"]+)"/g)].map(m => `${m[1]}=${m[2]}`).join(' ');
+        const msg = (errBody.match(/"message":\s*"([^"]{0,160})/) || [])[1] || '';
+        throw new Error(`HTTP ${r.status} ${quota || msg}`.replace(/key=[^&\s]+/g, 'key=***'));
       }
-    }
+      const data = await r.json();
+      let text = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join(' ').trim();
+      if (/^<none>$/i.test(text) || !text) text = '';
+      text = text.replace(/^["'“”]+|["'“”]+$/g, '').trim();
+      console.log(`[STT] ${model} #${attempt} ${lang} ${audioSecs}s audio -> ${text.length} chars in ${Date.now() - startedAt}ms`);
+      return text;
+    };
+
+    const text = await new Promise((resolve) => {
+      let done = false;
+      let failed = 0;
+      const timers = [];
+      const finish = (value) => {
+        if (done) return;
+        done = true;
+        timers.forEach(clearTimeout);
+        controllers.forEach(c => { try { c.abort(); } catch (_) { /* ignore */ } });
+        resolve(value);
+      };
+      const launch = (i) => {
+        if (done) return;
+        const { model } = plan[i];
+        callModel(model, i + 1).then(finish).catch((e) => {
+          if (done) return;
+          console.error(`[STT] ${model} #${i + 1} -> ${e.name === 'AbortError' ? 'aborted' : e.message}`);
+          failed += 1;
+          // A fast failure starts the next call at once rather than waiting its turn.
+          const next = plan.findIndex((p, j) => j > i && !p.started);
+          if (next !== -1) { plan[next].started = true; launch(next); }
+          if (failed >= plan.length) finish(null);
+        });
+      };
+      plan.forEach((p, i) => {
+        timers.push(setTimeout(() => { if (!p.started) { p.started = true; launch(i); } }, p.at));
+      });
+      timers.push(setTimeout(() => { if (!done) { console.error('[STT] gave up after 14s'); finish(null); } }, 14000));
+    });
+    if (text !== null) return res.json({ text });
     return res.status(502).json({ message: 'Speech service failed' });
   } catch (err) {
     console.error('[STT] error:', err.message);
