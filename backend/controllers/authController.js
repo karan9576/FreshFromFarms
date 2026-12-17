@@ -423,6 +423,59 @@ exports.submitContactForm = async (req, res) => {
   }
 };
 
+// Rules added to the assistant's prompt when a customer talks to it on a voice call.
+// Prices come from the live catalogue so the call says what the shop page says.
+const buildVoiceRules = async (lang) => {
+  let catalogue = '';
+  try {
+    const Product = require('../models/Product');
+    const products = await Product.find({ visible: true }).sort({ sortOrder: 1 }).limit(20).lean();
+    if (products.length > 0) {
+      catalogue = products.map((p) => {
+        const packs = (p.variants && p.variants.length > 0)
+          ? p.variants.map(v => `${v.weight} = ${v.price} rupees`).join(', ')
+          : `${p.price} rupees`;
+        const state = p.status === 'available' ? 'in stock' : (p.status === 'out_of_stock' ? 'out of stock' : 'coming soon');
+        return `   - ${p.name} (${state}): ${packs}. ${p.description || ''}`;
+      }).join('\n');
+    }
+  } catch (err) {
+    console.warn('[Voice] Could not load live catalogue:', err.message);
+  }
+
+  const language = lang === 'en' ? 'English' : 'Hindi';
+  return `
+7. VOICE CALL MODE (this conversation is a spoken call through the "Call us" button on the website):
+${catalogue ? `   Live product catalogue from the website (use these prices; they override section 2):\n${catalogue}\n` : ''}   - The customer chose ${language}. Reply in the language the customer speaks; if unsure, use ${language}. Write Hindi in Devanagari script.
+   - Your reply will be read aloud. Use 1 to 3 short, natural sentences. No bullet points, no bold, no emojis, no links, no markdown.
+   - Say amounts as "179 rupees" (or "179 रुपये"), never with the ₹ sign.
+   - You are an AI assistant. If asked whether you are a human, say clearly that you are an AI assistant for FreshFromFarms.
+   - Never ask for, repeat or accept card numbers, CVV, UPI PIN, OTP, bank details or passwords. If the customer starts to share them, stop them politely and say payment is only done on the secure checkout page.
+   - You cannot place, change or cancel orders on a call. Guide the customer to the website for that.
+   - If the customer wants to talk to a person, wants a call back, or you cannot answer, offer a call back: ask them to tap "Request a call back" on the screen and type their name and phone number. Do not collect phone numbers by voice.
+   - Keep the strict grounding rule above. If you do not know, say so briefly and offer the call back.`;
+};
+
+exports.submitCallbackRequest = async (req, res) => {
+  try {
+    const { name, phone, lang, note } = req.body;
+    const message = [
+      'Call back requested from the website voice agent.',
+      `Preferred language: ${lang === 'en' ? 'English' : 'Hindi'}`,
+      note ? `Customer note: ${note}` : ''
+    ].filter(Boolean).join('\n');
+
+    await emailService.sendCallbackRequestEmail(name, phone, message);
+    res.json({ message: 'Thank you! Our team will call you back soon.' });
+  } catch (error) {
+    if (error instanceof emailService.EmailError) {
+      return res.status(503).json({ message: "Sorry, we couldn't save your request right now. Please WhatsApp us on +91 98704 15174." });
+    }
+    console.error('Callback request error:', error);
+    res.status(500).json({ message: 'Error saving your call back request. Please try again.' });
+  }
+};
+
 const SYSTEM_PROMPT = `
 You are the official AI Customer Support Assistant for "FreshFromFarms", a premium brand selling high-quality organic Makhana (Indian Foxnuts / Water Lily Seeds).
 Respond politely, concisely, and helpfully based on the following verified information about FreshFromFarms:
@@ -503,6 +556,13 @@ Instructions regarding User's Orders:
 - Strictly do NOT disclose orders belonging to other emails. Only disclose orders present in the 'User's Order History' block above, which matches their logged-in email.
 `;
 
+    // Voice calls ("Call us" button): short spoken replies built from the live catalogue
+    const isVoice = req.body.mode === 'voice';
+    let promptForModel = dynamicPrompt;
+    if (isVoice) {
+      promptForModel = `${dynamicPrompt}\n${await buildVoiceRules(req.body.lang)}`;
+    }
+
     // 1. Check if Gemini API key is configured
     if (process.env.GEMINI_API_KEY) {
       const apiKeyClean = process.env.GEMINI_API_KEY.trim().replace(/^['"]|['"]$/g, '');
@@ -522,7 +582,7 @@ Instructions regarding User's Orders:
           const contents = [
             {
               role: 'user',
-              parts: [{ text: dynamicPrompt }]
+              parts: [{ text: promptForModel }]
             },
             {
               role: 'model',

@@ -294,6 +294,8 @@ API ENDPOINTS & CONTROLLERS (`backend/routes/` & `backend/controllers/`):
 [x] Customer Order Tracking Dashboard (`/my-orders`)
 [x] Admin Analytics & Order Status Management Dashboard (`/admin`)
 [x] AI Customer Support Chatbot Widget ("Farmy")
+[x] "Call us" AI Voice Agent (Hindi/English, browser Web Speech API, `components/VoiceCall.jsx`)
+[x] Voice Agent Call Back Requests (`POST /api/auth/callback-request`, emailed to admin)
 [x] Google Shopping Product Schema (JSON-LD)
 [x] Organization & Contact Schema (JSON-LD)
 [x] FAQ Page Schema (JSON-LD)
@@ -307,6 +309,23 @@ API ENDPOINTS & CONTROLLERS (`backend/routes/` & `backend/controllers/`):
 [x] Global Error Masking
 [x] Dual-Branch Git Workflow (`dev` & `main`)
 [x] 24/7 UptimeRobot Keep-Alive Service
+
+================================================================================
+9. "CALL US" AI VOICE AGENT
+================================================================================
+- Frontend: `frontend/src/components/VoiceCall.jsx`, rendered in `AppShell.jsx`
+  above the chat button. Customers pick Hindi or English and talk in the
+  browser; no phone number. Speech-to-text and text-to-speech use the
+  browser's Web Speech API (Chrome, Edge, Safari; not Firefox), so it adds no
+  service cost.
+- Answers come from `POST /api/auth/chat` with `mode: "voice"` and
+  `lang: "hi" | "en"`. Voice mode adds spoken-reply rules and the live product
+  catalogue (visible products, prices, stock status) to the Gemini prompt.
+- The agent says it is an AI at the start, never takes card, bank or OTP
+  details, and long digit runs are removed in the browser before sending.
+- "Request a call back" form posts name + phone to
+  `POST /api/auth/callback-request`, which emails ADMIN_EMAIL.
+- `next.config.js` Permissions-Policy allows `microphone=(self)`.
 
 ================================================================================
                     REPORT END - FRESHFROMFARMS 2026

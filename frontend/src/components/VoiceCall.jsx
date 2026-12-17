@@ -1,0 +1,418 @@
+'use client';
+
+// "Call us" voice agent. Customers talk to the FreshFromFarms AI assistant in
+// Hindi or English right in the browser (no phone number). Speech-to-text and
+// text-to-speech use the browser's own Web Speech API, so there is no extra
+// service to pay for; answers come from the same assistant as the text chat
+// (/api/auth/chat with mode "voice").
+
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import axios from 'axios';
+
+import { getAuthUrl } from '../utils/api';
+
+const GREETING = {
+  hi: 'नमस्ते! मैं फ्रेश फ्रॉम फार्म्स की AI सहायक हूँ, कोई इंसान नहीं। आप मखाना, दाम, ऑर्डर या डिलीवरी के बारे में पूछ सकते हैं। बोलिए, मैं सुन रही हूँ।',
+  en: "Hello! I'm the FreshFromFarms AI assistant, not a person. You can ask me about our makhana, prices, orders or delivery. Go ahead, I'm listening."
+};
+
+const GOODBYE = {
+  hi: 'धन्यवाद! फ्रेश फ्रॉम फार्म्स से बात करने के लिए शुक्रिया।',
+  en: 'Thank you for calling FreshFromFarms. Goodbye!'
+};
+
+const STILL_THERE = {
+  hi: 'क्या आप अभी भी वहाँ हैं? कुछ पूछना हो तो बोलिए।',
+  en: 'Are you still there? Ask me anything when you are ready.'
+};
+
+const ERROR_LINE = {
+  hi: 'माफ़ कीजिए, अभी जवाब नहीं मिल पाया। कृपया दोबारा बोलिए।',
+  en: "Sorry, I couldn't get an answer just now. Please say that again."
+};
+
+const LABELS = {
+  hi: { listening: 'सुन रही हूँ…', thinking: 'सोच रही हूँ…', speaking: 'बोल रही हूँ…' },
+  en: { listening: 'Listening…', thinking: 'Thinking…', speaking: 'Speaking…' }
+};
+
+// Long digit runs (card, bank or Aadhaar numbers) never leave the browser
+const redactNumbers = (text) =>
+  String(text || '').replace(/(?:\d[\s-]?){12,}/g, '[number removed]');
+
+// Replies are read aloud, so drop markdown and say rupees instead of ₹
+const toSpeech = (text) =>
+  String(text || '')
+    .replace(/\*\*|__|\*|`|#+\s/g, '')
+    .replace(/^[\s•-]+/gm, '')
+    .replace(/₹\s?(\d[\d,]*)/g, '$1 rupees')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const splitSentences = (text) =>
+  (text.match(/[^.!?।]+[.!?।]*/g) || [text]).map(s => s.trim()).filter(Boolean);
+
+const getRecognitionClass = () => {
+  if (typeof window === 'undefined') return null;
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+};
+
+export default function VoiceCall() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [lang, setLang] = useState('hi');
+  const [phase, setPhase] = useState('idle'); // idle | speaking | listening | thinking | ended
+  const [inCall, setInCall] = useState(false);
+  const [transcript, setTranscript] = useState([]);
+  const [interim, setInterim] = useState('');
+  const [supported, setSupported] = useState(true);
+  const [notice, setNotice] = useState('');
+  const [showCallback, setShowCallback] = useState(false);
+  const [cbName, setCbName] = useState('');
+  const [cbPhone, setCbPhone] = useState('');
+  const [cbState, setCbState] = useState({ status: 'idle', text: '' });
+
+  const recognitionRef = useRef(null);
+  const historyRef = useRef([]);
+  const inCallRef = useRef(false);
+  const langRef = useRef('hi');
+  const silentTurnsRef = useRef(0);
+  const voicesRef = useRef([]);
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    const hasSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window;
+    setSupported(Boolean(getRecognitionClass()) && hasSpeech);
+    if (hasSpeech) {
+      const load = () => { voicesRef.current = window.speechSynthesis.getVoices(); };
+      load();
+      window.speechSynthesis.addEventListener?.('voiceschanged', load);
+      return () => window.speechSynthesis.removeEventListener?.('voiceschanged', load);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [transcript, interim, phase]);
+
+  const pickVoice = (text) => {
+    const isHindi = /[\u0900-\u097F]/.test(text);
+    const voices = voicesRef.current || [];
+    if (isHindi) {
+      return { lang: 'hi-IN', voice: voices.find(v => v.lang && v.lang.toLowerCase().startsWith('hi')) };
+    }
+    const voice = voices.find(v => v.lang === 'en-IN') || voices.find(v => v.lang && v.lang.startsWith('en'));
+    return { lang: 'en-IN', voice };
+  };
+
+  const speak = useCallback((text) => new Promise((resolve) => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return resolve();
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const parts = splitSentences(toSpeech(text));
+    if (parts.length === 0) return resolve();
+    let i = 0;
+    const next = () => {
+      if (!inCallRef.current && i > 0) return resolve();
+      if (i >= parts.length) return resolve();
+      const u = new SpeechSynthesisUtterance(parts[i]);
+      const { lang: l, voice } = pickVoice(parts[i]);
+      u.lang = l;
+      if (voice) u.voice = voice;
+      u.rate = 1;
+      u.onend = () => { i += 1; next(); };
+      u.onerror = () => { i += 1; next(); };
+      synth.speak(u);
+    };
+    next();
+  }), []);
+
+  const addLine = (who, text) => setTranscript(prev => [...prev, { who, text }]);
+
+  const endCall = useCallback(async (sayGoodbye = true) => {
+    const wasInCall = inCallRef.current;
+    inCallRef.current = false;
+    setInCall(false);
+    setInterim('');
+    try { recognitionRef.current && recognitionRef.current.abort(); } catch (e) { /* ignore */ }
+    if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
+    if (wasInCall && sayGoodbye) {
+      addLine('agent', GOODBYE[langRef.current]);
+      setPhase('speaking');
+      inCallRef.current = true; // let the goodbye finish
+      await speak(GOODBYE[langRef.current]);
+      inCallRef.current = false;
+    }
+    setPhase('ended');
+  }, [speak]);
+
+  const askAssistant = async (userText) => {
+    setPhase('thinking');
+    historyRef.current = [...historyRef.current, { sender: 'user', text: userText }].slice(-10);
+    let reply;
+    try {
+      const res = await axios.post(`${getAuthUrl()}/chat`, {
+        messages: historyRef.current,
+        mode: 'voice',
+        lang: langRef.current
+      }, { withCredentials: true, timeout: 45000 });
+      reply = res.data && res.data.text ? res.data.text : ERROR_LINE[langRef.current];
+      historyRef.current = [...historyRef.current, { sender: 'assistant', text: reply }].slice(-10);
+    } catch (err) {
+      reply = ERROR_LINE[langRef.current];
+    }
+    if (!inCallRef.current) return;
+    addLine('agent', toSpeech(reply));
+    setPhase('speaking');
+    await speak(reply);
+    if (inCallRef.current) listen();
+  };
+
+  const listen = () => {
+    const Recognition = getRecognitionClass();
+    if (!Recognition || !inCallRef.current) return;
+    const rec = new Recognition();
+    recognitionRef.current = rec;
+    rec.lang = langRef.current === 'en' ? 'en-IN' : 'hi-IN';
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    let finalText = '';
+
+    rec.onresult = (event) => {
+      let live = '';
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const r = event.results[i];
+        if (r.isFinal) finalText += r[0].transcript;
+        else live += r[0].transcript;
+      }
+      setInterim(live);
+    };
+
+    rec.onerror = (event) => {
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        setNotice(langRef.current === 'en'
+          ? 'Microphone access is blocked. Please allow the microphone for this site and try again.'
+          : 'माइक की अनुमति नहीं मिली। कृपया इस साइट के लिए माइक की अनुमति दें और फिर से कोशिश करें।');
+        endCall(false);
+      }
+    };
+
+    rec.onend = async () => {
+      setInterim('');
+      if (!inCallRef.current) return;
+      const said = redactNumbers(finalText.trim());
+      if (said) {
+        silentTurnsRef.current = 0;
+        addLine('caller', said);
+        askAssistant(said);
+        return;
+      }
+      silentTurnsRef.current += 1;
+      if (silentTurnsRef.current === 3) {
+        addLine('agent', STILL_THERE[langRef.current]);
+        setPhase('speaking');
+        await speak(STILL_THERE[langRef.current]);
+      }
+      if (silentTurnsRef.current >= 6) {
+        endCall(true);
+        return;
+      }
+      if (inCallRef.current) listen();
+    };
+
+    try {
+      rec.start();
+      setPhase('listening');
+    } catch (e) {
+      setTimeout(() => inCallRef.current && listen(), 300);
+    }
+  };
+
+  const startCall = async () => {
+    setNotice('');
+    if (!supported) return;
+    // Ask for the microphone up front so the browser prompt appears on the tap
+    try {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach(t => t.stop());
+      }
+    } catch (e) {
+      setNotice(lang === 'en'
+        ? 'Microphone access is blocked. Please allow the microphone for this site and try again.'
+        : 'माइक की अनुमति नहीं मिली। कृपया इस साइट के लिए माइक की अनुमति दें और फिर से कोशिश करें।');
+      return;
+    }
+    langRef.current = lang;
+    historyRef.current = [];
+    silentTurnsRef.current = 0;
+    setTranscript([]);
+    inCallRef.current = true;
+    setInCall(true);
+    addLine('agent', GREETING[lang]);
+    setPhase('speaking');
+    await speak(GREETING[lang]);
+    if (inCallRef.current) listen();
+  };
+
+  // Tap while the agent talks: stop talking and listen
+  const interrupt = () => {
+    if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
+  };
+
+  useEffect(() => () => {
+    inCallRef.current = false;
+    try { recognitionRef.current && recognitionRef.current.abort(); } catch (e) { /* ignore */ }
+    if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
+  }, []);
+
+  const closePanel = () => {
+    if (inCallRef.current) endCall(false);
+    setIsOpen(false);
+  };
+
+  const submitCallback = async (e) => {
+    e.preventDefault();
+    setCbState({ status: 'sending', text: '' });
+    try {
+      const res = await axios.post(`${getAuthUrl()}/callback-request`, {
+        name: cbName.trim(),
+        phone: cbPhone.trim(),
+        lang,
+        note: transcript.filter(l => l.who === 'caller').map(l => l.text).slice(-3).join(' | ').slice(0, 480)
+      }, { withCredentials: true, timeout: 45000 });
+      setCbState({ status: 'done', text: (res.data && res.data.message) || 'Thank you! Our team will call you back soon.' });
+    } catch (err) {
+      const msg = err.response && err.response.data && err.response.data.message;
+      setCbState({ status: 'error', text: msg || 'Could not send your request. Please WhatsApp us on +91 98704 15174.' });
+    }
+  };
+
+  const t = lang === 'en'
+    ? { title: 'Talk to us', sub: 'AI voice assistant · Hindi or English', start: 'Start call', end: 'End call', again: 'Call again', callback: 'Request a call back', name: 'Your name', phone: 'Phone number', send: 'Send request', unsupported: 'Voice calls work in Chrome, Edge or Safari. You can use the chat instead.', note: 'You are talking to an AI. Never share card, bank or OTP details on this call.', tapSkip: 'Tap to skip' }
+    : { title: 'हमसे बात करें', sub: 'AI वॉइस सहायक · हिंदी या English', start: 'कॉल शुरू करें', end: 'कॉल खत्म करें', again: 'फिर से कॉल करें', callback: 'कॉल बैक मँगवाएँ', name: 'आपका नाम', phone: 'फ़ोन नंबर', send: 'भेजें', unsupported: 'वॉइस कॉल Chrome, Edge या Safari में चलती है। आप चैट का इस्तेमाल कर सकते हैं।', note: 'आप AI से बात कर रहे हैं। इस कॉल पर कार्ड, बैंक या OTP की जानकारी कभी न दें।', tapSkip: 'छोड़ने के लिए टैप करें' };
+
+  const green = 'var(--primary-color, #0c3823)';
+
+  return (
+    <div className="ff-voice" style={{ position: 'fixed', bottom: '102px', right: '30px', zIndex: 8999, fontFamily: "'Inter', -apple-system, sans-serif" }}>
+      {!isOpen && (
+        <button
+          className="ff-voice-toggle"
+          aria-label="Call us: talk to our AI voice assistant"
+          onClick={() => setIsOpen(true)}
+          style={{
+            display: 'flex', alignItems: 'center', gap: '0.5rem',
+            padding: '0.7rem 1.1rem', borderRadius: '999px', border: 'none',
+            background: '#cf5c36', color: '#fff', fontWeight: 700, fontSize: '0.9rem',
+            boxShadow: '0 8px 24px rgba(207, 92, 54, 0.3)', cursor: 'pointer'
+          }}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
+          </svg>
+          Call us
+        </button>
+      )}
+
+      {isOpen && (
+        <div className="ff-voice-panel" role="dialog" aria-label="Voice call with FreshFromFarms AI assistant" style={{
+          position: 'absolute', bottom: 0, right: 0, width: '340px', maxHeight: '520px',
+          background: '#fff', borderRadius: '16px', overflow: 'hidden',
+          boxShadow: '0 16px 40px rgba(12, 56, 35, 0.18)', border: '1px solid rgba(12, 56, 35, 0.08)',
+          display: 'flex', flexDirection: 'column'
+        }}>
+          <div style={{ background: green, color: '#fff', padding: '1rem 1.2rem', display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>{t.title}</div>
+              <div style={{ fontSize: '0.75rem', opacity: 0.85, marginTop: '0.15rem' }}>{t.sub}</div>
+            </div>
+            <button onClick={closePanel} aria-label="Close" style={{ background: 'none', border: 'none', color: '#fff', fontSize: '1.3rem', cursor: 'pointer', lineHeight: 1 }}>×</button>
+          </div>
+
+          {!inCall && (
+            <div role="radiogroup" aria-label="Language" style={{ display: 'flex', gap: '0.5rem', padding: '0.8rem 1.2rem 0' }}>
+              {[['hi', 'हिंदी'], ['en', 'English']].map(([code, label]) => (
+                <button key={code} role="radio" aria-checked={lang === code} onClick={() => setLang(code)} style={{
+                  flex: 1, padding: '0.5rem', borderRadius: '8px', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem',
+                  border: `1.5px solid ${lang === code ? '#0c3823' : 'rgba(12,56,35,0.15)'}`,
+                  background: lang === code ? 'rgba(12,56,35,0.07)' : '#fff', color: '#0c3823'
+                }}>{label}</button>
+              ))}
+            </div>
+          )}
+
+          <div ref={scrollRef} style={{ flex: 1, overflowY: 'auto', padding: '0.8rem 1.2rem', minHeight: '120px', background: '#fafbfa', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            {transcript.length === 0 && (
+              <p style={{ margin: 0, fontSize: '0.82rem', color: '#5a7065', lineHeight: 1.5 }}>
+                {supported ? t.note : t.unsupported}
+              </p>
+            )}
+            {transcript.map((line, i) => (
+              <div key={i} style={{
+                alignSelf: line.who === 'caller' ? 'flex-end' : 'flex-start', maxWidth: '88%',
+                padding: '0.55rem 0.8rem', borderRadius: '10px', fontSize: '0.82rem', lineHeight: 1.45,
+                background: line.who === 'caller' ? green : '#fff', color: line.who === 'caller' ? '#fff' : '#243a2e',
+                border: line.who === 'caller' ? 'none' : '1px solid rgba(12,56,35,0.08)'
+              }}>{line.text}</div>
+            ))}
+            {interim && (
+              <div style={{ alignSelf: 'flex-end', maxWidth: '88%', padding: '0.55rem 0.8rem', borderRadius: '10px', fontSize: '0.82rem', background: 'rgba(12,56,35,0.08)', color: '#243a2e', fontStyle: 'italic' }}>{interim}</div>
+            )}
+          </div>
+
+          {notice && <div style={{ padding: '0.5rem 1.2rem', fontSize: '0.78rem', color: '#a8361a', background: '#fdf1ec' }}>{notice}</div>}
+
+          <div style={{ padding: '0.8rem 1.2rem', borderTop: '1px solid rgba(12,56,35,0.06)' }}>
+            {inCall ? (
+              <>
+                <button onClick={phase === 'speaking' ? interrupt : undefined} aria-live="polite" style={{
+                  width: '100%', marginBottom: '0.6rem', padding: '0.55rem', borderRadius: '8px',
+                  border: '1px dashed rgba(12,56,35,0.25)', background: '#fff', color: '#0c3823', fontSize: '0.82rem',
+                  cursor: phase === 'speaking' ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem'
+                }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: phase === 'listening' ? '#2ecc71' : (phase === 'thinking' ? '#f1c40f' : '#cf5c36'), display: 'inline-block' }} />
+                  {LABELS[langRef.current][phase] || ''}{phase === 'speaking' ? ` · ${t.tapSkip}` : ''}
+                </button>
+                <button onClick={() => endCall(true)} style={{ width: '100%', padding: '0.7rem', borderRadius: '10px', border: 'none', background: '#c0392b', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>{t.end}</button>
+              </>
+            ) : (
+              <button onClick={startCall} disabled={!supported} style={{
+                width: '100%', padding: '0.7rem', borderRadius: '10px', border: 'none', fontWeight: 700,
+                background: supported ? green : '#b8c4bd', color: '#fff', cursor: supported ? 'pointer' : 'not-allowed'
+              }}>{phase === 'ended' ? t.again : t.start}</button>
+            )}
+
+            {!showCallback && (
+              <button onClick={() => setShowCallback(true)} style={{ width: '100%', marginTop: '0.5rem', padding: '0.5rem', border: 'none', background: 'none', color: '#cf5c36', fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer', textDecoration: 'underline' }}>{t.callback}</button>
+            )}
+
+            {showCallback && (
+              cbState.status === 'done' ? (
+                <p style={{ margin: '0.6rem 0 0', fontSize: '0.82rem', color: '#0c3823' }}>{cbState.text}</p>
+              ) : (
+                <form onSubmit={submitCallback} style={{ marginTop: '0.6rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  <input required minLength={2} maxLength={100} value={cbName} onChange={e => setCbName(e.target.value)} placeholder={t.name} aria-label={t.name} autoComplete="name"
+                    style={{ padding: '0.55rem 0.7rem', borderRadius: '8px', border: '1px solid rgba(12,56,35,0.2)', fontSize: '0.85rem' }} />
+                  <input required type="tel" inputMode="tel" maxLength={20} value={cbPhone} onChange={e => setCbPhone(e.target.value)} placeholder={t.phone} aria-label={t.phone} autoComplete="tel"
+                    style={{ padding: '0.55rem 0.7rem', borderRadius: '8px', border: '1px solid rgba(12,56,35,0.2)', fontSize: '0.85rem' }} />
+                  <button type="submit" disabled={cbState.status === 'sending'} style={{ padding: '0.6rem', borderRadius: '8px', border: 'none', background: '#cf5c36', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
+                    {cbState.status === 'sending' ? '…' : t.send}
+                  </button>
+                  {cbState.status === 'error' && <span style={{ fontSize: '0.78rem', color: '#a8361a' }}>{cbState.text}</span>}
+                </form>
+              )
+            )}
+          </div>
+        </div>
+      )}
+
+      <style>{`
+        @media (max-width: 480px) {
+          .ff-voice { right: 16px !important; bottom: 92px !important; }
+          .ff-voice-panel { width: calc(100vw - 32px) !important; max-height: 70vh !important; }
+        }
+      `}</style>
+    </div>
+  );
+}

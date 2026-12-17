@@ -4,6 +4,7 @@ import React, { useState, useEffect, createContext, useContext } from 'react';
 import Navbar from './Navbar';
 import AnnouncementBar from './AnnouncementBar';
 import Chatbot from './Chatbot';
+import VoiceCall from './VoiceCall';
 import { X, Plus, Minus, ShoppingBag } from 'lucide-react';
 import axios from 'axios';
 import { usePathname } from 'next/navigation';
@@ -449,6 +450,7 @@ export default function AppShell({ children }) {
         zIndex: 998
       }}></div>}
 
+      <VoiceCall />
       <Chatbot />
     </AppContext.Provider>
   );
