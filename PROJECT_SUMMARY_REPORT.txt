@@ -93,6 +93,7 @@ INFRASTRUCTURE & DEPLOYMENT:
    - Real-time chat bubbles with timestamping and automated responses.
    - Isolated z-index layering (`z-index: 9000`) preventing UI overlap with cart drawers.
    - Backend (/api/auth/chat): each Gemini model gets 15 seconds; any error (quota, server error, timeout, empty reply) moves on to the next model, and Google's error text is logged with a [Gemini] prefix in the Render logs before the local fallback replies are used.
+   - Model order starts with gemini-3-flash-preview (replies in about 2 seconds); gemini-3.5-flash hangs, so it is tried last.
 
 5. Slide-Out Cart Drawer (`components/AppShell.jsx`):
    - Drawer slide-out animation triggered from navbar cart button.

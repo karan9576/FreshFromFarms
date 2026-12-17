@@ -509,13 +509,14 @@ Instructions regarding User's Orders:
       if (apiKeyClean && apiKeyClean !== 'undefined' && apiKeyClean !== 'null') {
         try {
           const models = [
-            'gemini-3.5-flash',
+            // Fastest working model first; gemini-3.5-flash hangs, so it is tried last.
             'gemini-3-flash-preview',
             'gemini-2.0-flash',
             'gemini-flash-latest',
             'gemini-1.5-flash',
             'gemini-1.5-flash-latest',
-            'gemini-1.5-pro'
+            'gemini-1.5-pro',
+            'gemini-3.5-flash'
           ];
           
           // Map messages format: user -> user, assistant -> model
