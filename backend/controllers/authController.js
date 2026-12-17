@@ -580,6 +580,11 @@ Instructions regarding User's Orders:
             'gemini-1.5-pro',
             'gemini-3.5-flash'
           ];
+          if (isVoice) {
+            // Voice calls: gemini-3-flash-preview allows only 20 free requests a day
+            // (shared with the text chat), so calls use the free flash-lite model first.
+            models.splice(0, models.length, 'gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-flash-lite-latest');
+          }
           
           // Map messages format: user -> user, assistant -> model
           const contents = [
@@ -605,7 +610,7 @@ Instructions regarding User's Orders:
           // Try each model in turn. Any error (404, 429, 5xx, timeout, empty
           // reply) moves on to the next model, and Google's own error text is
           // logged so the real cause shows in the Render logs.
-          const GEMINI_TIMEOUT_MS = 15000;
+          const GEMINI_TIMEOUT_MS = isVoice ? 8000 : 15000;
           const failures = [];
           for (const model of models) {
             const controller = new AbortController();
