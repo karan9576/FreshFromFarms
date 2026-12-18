@@ -358,14 +358,35 @@ export default function Home({ initialProducts }) {
 
   const filteredProducts = activeCategory === 'all' ? products : products.filter(p => p.category === activeCategory);
 
-  // The five pouches at the top. When the admin panel has only one product
-  // visible, all five show that product's pack, so the front matches the shop.
-  const onlyProduct = products.length === 1 && products[0].image ? products[0] : null;
-  const heroPacks = onlyProduct
-    ? ['p-mint', 'p-cheese', 'p-salted', 'p-peri', 'p-raw'].map((cls) => ({
-      cls, img: onlyProduct.image, alt: cls === 'p-raw' ? `FreshFromFarms ${onlyProduct.name} pack` : '',
-      label: `Shop ${onlyProduct.name}`, onClick: () => handlePouchClick('all'),
-    }))
+  // The five pouches at the top show only the products visible in the admin
+  // panel, spread evenly so both sides mirror each other. Left to right the
+  // slots are cheese, salted, raw (centre), peri, mint. 1 flavour: all five
+  // the same. 2: A B A B A. 3: C B A B C. Raw makhana sits in the centre when
+  // it is visible.
+  const visiblePacks = products.filter((p) => p && p.image);
+  const isRawPack = (p) => /raw|foxnut/i.test(`${p.name || ''} ${p.category || ''}`);
+  const orderedPacks = [...visiblePacks.filter(isRawPack), ...visiblePacks.filter((p) => !isRawPack(p))];
+  const packFor = (slot) => {
+    const n = orderedPacks.length;
+    // slot: 0 centre, 1 inner pair, 2 outer pair, 3/4 the right side when 4+ flavours
+    if (n === 1) return orderedPacks[0];
+    if (n === 2) return orderedPacks[slot === 1 ? 1 : 0];
+    if (n === 3) return orderedPacks[slot === 3 ? 1 : slot === 4 ? 2 : slot];
+    if (n === 4) return orderedPacks[[0, 1, 3, 2, 3][slot]];
+    return orderedPacks[slot];
+  };
+  // [class, slot]: left side uses slots 1/2, right side mirrors them (3/4 only differ with 4+ flavours)
+  const slots = [['p-cheese', 2], ['p-salted', 1], ['p-raw', 0], ['p-peri', 3], ['p-mint', 4]];
+  const slotKey = (slot) => (orderedPacks.length >= 4 ? slot : slot === 3 ? 1 : slot === 4 ? 2 : slot);
+  const heroPacks = orderedPacks.length
+    ? slots.map(([cls, slot]) => {
+      const p = packFor(slotKey(slot));
+      return {
+        cls, img: p.image, alt: cls === 'p-raw' ? `FreshFromFarms ${p.name} pack` : '',
+        label: `Shop ${p.name}`,
+        onClick: () => handlePouchClick(orderedPacks.length === 1 ? 'all' : (p.category || 'all')),
+      };
+    })
     : [
       { cls: 'p-mint', img: '/packs/mint.webp', alt: '', label: 'Shop Mint & Lime', onClick: () => handlePouchClick('flavoured') },
       { cls: 'p-cheese', img: '/packs/cheese.webp', alt: '', label: 'Shop Cheese & Herbs', onClick: () => handlePouchClick('flavoured') },
