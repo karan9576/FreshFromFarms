@@ -836,6 +836,7 @@ body {
 .ff-farm-head p { color: rgba(251, 248, 241, 0.7); line-height: 1.75; font-size: 1.05rem; max-width: 560px; margin: 0 auto; }
 
 .ff-farm-media { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: clamp(1rem, 2vw, 1.6rem); align-items: stretch; }
+.ff-farm-media.is-photos-only { grid-template-columns: minmax(0, 1fr); max-width: 900px; margin: 0 auto; }
 
 .ff-slides {
   position: relative;

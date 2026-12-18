@@ -586,12 +586,11 @@ export default function Home({ initialProducts }) {
           <div className="ff-farm-head">
             <span className="ff-eyebrow">Raw from the farm</span>
             <h2 className="ff-h2 is-light">This is where your makhana <em>comes from.</em></h2>
-            <p>No studio, no filters. Real photos and video from the drying yards and roasting sheds of our farm partners in Bhagalpur, Bihar.</p>
+            <p>No studio, no filters. Real photos from the drying yards and roasting sheds of our farm partners in Bhagalpur, Bihar.</p>
           </div>
 
-          <div className="ff-farm-media">
+          <div className="ff-farm-media is-photos-only">
             <FarmSlideshow slides={farmSlides} />
-            <FarmVideo />
           </div>
 
           <div className="ff-making">
