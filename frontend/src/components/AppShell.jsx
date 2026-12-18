@@ -419,7 +419,6 @@ export default function AppShell({ children }) {
           <div className="ffc-foot">
             <div className="ffc-sum">
               <div><span>Subtotal</span><span>₹{cartTotal}</span></div>
-              <div><span>Delivery</span><span className="ffc-free">Free</span></div>
               <div className="ffc-total"><span>Total</span><span>₹{cartTotal}</span></div>
             </div>
             <button
