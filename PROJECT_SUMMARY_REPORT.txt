@@ -340,3 +340,4 @@ API ENDPOINTS & CONTROLLERS (`backend/routes/` & `backend/controllers/`):
 - Voice call: the agent no longer hears and answers its own voice. Nothing heard while it talks is sent as a question, leftover echo just after it stops is dropped, barge-in needs real caller words, and the iPhone mic opens 0.7 s after the agent stops. Test hooks: ?voicetest=1&fakeecho=1 and &voicestt=server&echotest=1.
 - 2026-12-17: Home hero: when only one product is visible in admin, all 5 hero pouches show that product's pack image (frontend/src/views/Home.jsx).
 - 2026-12-18: Home hero pouches now use only the products visible in admin, spread evenly and mirrored (1: all same, 2: A B A B A, 3: C B A B C), raw makhana in the centre.
+- 2026-12-18: Popping video zoomed to the hands and mallet (new cropped file popping-hands.mp4), so no legs or feet on the makhana show at any point.
