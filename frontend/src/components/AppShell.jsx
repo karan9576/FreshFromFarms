@@ -5,7 +5,7 @@ import Navbar from './Navbar';
 import AnnouncementBar from './AnnouncementBar';
 import Chatbot from './Chatbot';
 import VoiceCall from './VoiceCall';
-import { X, Plus, Minus, ShoppingBag } from 'lucide-react';
+import { X, Plus, Minus, ShoppingBag, Trash2, Truck, Lock, ShieldCheck } from 'lucide-react';
 import axios from 'axios';
 import { usePathname } from 'next/navigation';
 
@@ -316,87 +316,124 @@ export default function AppShell({ children }) {
       {children}
 
       {/* Slide-out Cart Drawer */}
-      <div className={`cart-drawer ${isCartOpen ? 'open' : ''}`}>
-        <div className="cart-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-            <ShoppingBag size={22} style={{ color: 'var(--primary-color)' }} />
-            <h3>Your Cart ({cartCount})</h3>
+      <aside className={`cart-drawer ffc ${isCartOpen ? 'open' : ''}`} aria-label="Your cart" aria-hidden={!isCartOpen}>
+        <div className="ffc-head">
+          <div className="ffc-head-title">
+            <span className="ffc-head-icon"><ShoppingBag size={18} /></span>
+            <div>
+              <h3>Your cart</h3>
+              <p>{cartCount} {cartCount === 1 ? 'item' : 'items'}</p>
+            </div>
           </div>
-          <button className="close-cart-btn" onClick={() => setIsCartOpen(false)}>
-            <X size={24} />
+          <button className="ffc-close" onClick={() => setIsCartOpen(false)} aria-label="Close cart">
+            <X size={20} />
           </button>
         </div>
 
-        <div className="cart-items">
+        <div className="ffc-body">
           {cart.length === 0 ? (
-            <div className="empty-cart-msg">
-              <p>Your cart is empty</p>
-              <button className="btn-primary" style={{ marginTop: '1rem' }} onClick={() => setIsCartOpen(false)}>Shop Now</button>
+            <div className="ffc-empty">
+              <span className="ffc-empty-icon"><ShoppingBag size={30} /></span>
+              <h4>Your cart is empty</h4>
+              <p>Farm-fresh makhana is just a tap away.</p>
+              <button className="ffc-cta" onClick={() => setIsCartOpen(false)}>Shop makhana</button>
             </div>
           ) : (
-            cart.map(item => (
-              <div key={`${item.id}-${item.weight}`} className="cart-item">
-                <div className="cart-item-details">
-                  <h4>{item.name}</h4>
-                  <span className="cart-item-weight">{item.weight}</span>
-                  <span className="cart-item-price">₹{item.price} each</span>
+            <>
+              <ul className="ffc-items">
+                {cart.map(item => (
+                  <li key={`${item.id}-${item.weight}`} className="ffc-item">
+                    <div className="ffc-thumb">
+                      <img src={item.image || '/makhana.png'} alt="" loading="lazy" />
+                    </div>
+                    <div className="ffc-info">
+                      <div className="ffc-info-top">
+                        <h4>{item.name}</h4>
+                        <button className="ffc-remove" onClick={() => removeFromCart(item.id, item.weight)} aria-label={`Remove ${item.name} ${item.weight}`}>
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                      <div className="ffc-meta">
+                        <span className="ffc-chip">{item.weight}</span>
+                        <span className="ffc-each">₹{item.price} each</span>
+                      </div>
+                      <div className="ffc-info-bottom">
+                        <div className="ffc-stepper">
+                          <button onClick={() => updateQuantity(item.id, item.weight, -1)} aria-label="Decrease quantity"><Minus size={14} /></button>
+                          <span>{item.quantity}</span>
+                          <button onClick={() => updateQuantity(item.id, item.weight, 1)} aria-label="Increase quantity"><Plus size={14} /></button>
+                        </div>
+                        <strong className="ffc-line">₹{item.price * item.quantity}</strong>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+
+              <section className="ffc-form">
+                <h4><Truck size={16} /> Delivery details</h4>
+                <label className="ffc-field">
+                  <span>Email *</span>
+                  <input type="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" />
+                </label>
+                <label className="ffc-field">
+                  <span>Mobile phone *</span>
+                  <input type="tel" placeholder="10-digit mobile number" value={phone} onChange={e => setPhone(e.target.value)} autoComplete="tel" />
+                </label>
+                <label className="ffc-field">
+                  <span>House / Flat / Building / Street *</span>
+                  <input type="text" placeholder="Flat 12, Green Residency, MG Road" value={addressLine1} onChange={e => setAddressLine1(e.target.value)} autoComplete="address-line1" />
+                </label>
+                <label className="ffc-field">
+                  <span>Landmark / Sector (optional)</span>
+                  <input type="text" placeholder="Near City Mall" value={addressLine2} onChange={e => setAddressLine2(e.target.value)} autoComplete="address-line2" />
+                </label>
+                <div className="ffc-row">
+                  <label className="ffc-field">
+                    <span>PIN code *{pincodeLoading && <em> Detecting...</em>}</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="6 digits"
+                      value={pincode}
+                      maxLength={6}
+                      onChange={e => setPincode(e.target.value.replace(/\D/g, ''))}
+                      autoComplete="postal-code"
+                    />
+                  </label>
+                  <label className="ffc-field">
+                    <span>City *</span>
+                    <input type="text" value={city} onChange={e => setCity(e.target.value)} autoComplete="address-level2" />
+                  </label>
                 </div>
-                <div className="cart-item-actions">
-                  <div className="quantity-controls">
-                    <button onClick={() => updateQuantity(item.id, item.weight, -1)}><Minus size={14} /></button>
-                    <span>{item.quantity}</span>
-                    <button onClick={() => updateQuantity(item.id, item.weight, 1)}><Plus size={14} /></button>
-                  </div>
-                  <button className="remove-item-btn" onClick={() => removeFromCart(item.id, item.weight)}>Remove</button>
-                </div>
-              </div>
-            ))
+                <label className="ffc-field">
+                  <span>State *</span>
+                  <input type="text" value={stateVal} onChange={e => setStateVal(e.target.value)} autoComplete="address-level1" />
+                </label>
+              </section>
+            </>
           )}
         </div>
 
         {cart.length > 0 && (
-          <div className="cart-footer">
-            <div className="shipping-form" style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginBottom: '1rem' }}>
-              <h4 style={{ margin: '0 0 0.2rem 0', color: 'var(--primary-color)', fontSize: '0.9rem' }}>Delivery Information</h4>
-              <input type="email" placeholder="Email Address *" value={email} onChange={e => setEmail(e.target.value)} style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid #ccc', fontSize: '0.85rem' }} />
-              <input type="tel" placeholder="Mobile Phone *" value={phone} onChange={e => setPhone(e.target.value)} style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid #ccc', fontSize: '0.85rem' }} />
-              <input type="text" placeholder="House / Flat / Building / Street *" value={addressLine1} onChange={e => setAddressLine1(e.target.value)} style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid #ccc', fontSize: '0.85rem' }} />
-              <input type="text" placeholder="Landmark / Sector (Optional)" value={addressLine2} onChange={e => setAddressLine2(e.target.value)} style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid #ccc', fontSize: '0.85rem' }} />
-              
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <input 
-                  type="text" 
-                  placeholder="PIN Code *" 
-                  value={pincode} 
-                  maxLength={6} 
-                  onChange={e => setPincode(e.target.value.replace(/\D/g, ''))} 
-                  style={{ flex: '1', padding: '0.5rem', borderRadius: '4px', border: '1px solid #ccc', fontSize: '0.85rem' }} 
-                />
-                {pincodeLoading && <span style={{ fontSize: '0.75rem', color: '#666', alignSelf: 'center' }}>Detecting...</span>}
-              </div>
-
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <input type="text" placeholder="City *" value={city} onChange={e => setCity(e.target.value)} style={{ flex: '1', padding: '0.5rem', borderRadius: '4px', border: '1px solid #ccc', fontSize: '0.85rem' }} />
-                <input type="text" placeholder="State *" value={stateVal} onChange={e => setStateVal(e.target.value)} style={{ flex: '1', padding: '0.5rem', borderRadius: '4px', border: '1px solid #ccc', fontSize: '0.85rem' }} />
-              </div>
+          <div className="ffc-foot">
+            <div className="ffc-sum">
+              <div><span>Subtotal</span><span>₹{cartTotal}</span></div>
+              <div><span>Delivery</span><span className="ffc-free">Free</span></div>
+              <div className="ffc-total"><span>Total</span><span>₹{cartTotal}</span></div>
             </div>
-
-            <div className="cart-total-row">
-              <span>Total Amount:</span>
-              <span className="cart-total-price">₹{cartTotal}</span>
-            </div>
-            
-            <button 
-              className="btn-primary checkout-btn" 
-              onClick={handleCheckout} 
+            <button
+              className="ffc-checkout"
+              onClick={handleCheckout}
               disabled={checkoutStep === 'processing'}
-              style={{ width: '100%' }}
             >
+              <Lock size={16} />
               {checkoutStep === 'processing' ? 'Processing...' : 'Proceed to Checkout'}
             </button>
+            <p className="ffc-secure"><ShieldCheck size={14} /> Secure payment by Razorpay</p>
           </div>
         )}
-      </div>
+      </aside>
       
       {/* Checkout Processing / Success Overlay Modal */}
       {checkoutStep !== 'idle' && (
@@ -440,15 +477,7 @@ export default function AppShell({ children }) {
       )}
 
       {/* Overlay background for open cart */}
-      {isCartOpen && <div className="cart-backdrop" onClick={() => setIsCartOpen(false)} style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        width: '100vw',
-        height: '100vh',
-        background: 'rgba(0,0,0,0.4)',
-        zIndex: 998
-      }}></div>}
+      {isCartOpen && <div className="cart-backdrop ffc-backdrop" onClick={() => setIsCartOpen(false)}></div>}
 
       <VoiceCall />
       <Chatbot />

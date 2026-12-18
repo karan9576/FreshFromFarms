@@ -342,3 +342,4 @@ API ENDPOINTS & CONTROLLERS (`backend/routes/` & `backend/controllers/`):
 - 2026-12-18: Home hero pouches now use only the products visible in admin, spread evenly and mirrored (1: all same, 2: A B A B A, 3: C B A B C), raw makhana in the centre.
 - 2026-12-18: Popping video zoomed to the hands and mallet (new cropped file popping-hands.mp4), so no legs or feet on the makhana show at any point.
 - 2026-12-18: Popping video removed from the home page (Karan's call); farm photo slideshow now sits alone, centred, max 900px. FarmVideo component and video files kept in the repo, unused.
+- 2026-12-18: Cart drawer redesigned (AppShell.jsx + theme.css ffc-* styles): pouch thumbnails, quantity stepper, line totals, labelled delivery form, summary and secure checkout button. Cart, pricing and Razorpay logic unchanged.
