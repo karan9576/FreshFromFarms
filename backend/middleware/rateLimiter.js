@@ -46,7 +46,7 @@ setInterval(() => {
   for (const [key, entry] of authedStore.entries()) {
     if (now - entry.startTime > config.authedWindowMs) authedStore.delete(key);
   }
-}, 15 * 60 * 1000);
+}, 15 * 60 * 1000).unref();
 
 /**
  * 1. Authentication Rate Limiter with Per-IP + Per-Account tracking & Exponential Backoff

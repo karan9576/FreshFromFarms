@@ -5,6 +5,9 @@ const crypto = require('crypto');
 const getSecret = (name) => {
   const value = (process.env[name] || '').trim();
   if (value) return value;
+  // On Vercel many instances run at once, so a per-process secret would log users out
+  // between requests. Fail loudly instead so the missing setting is noticed at once.
+  if (process.env.VERCEL) throw new Error(`${name} must be set in the Vercel project's environment variables.`);
   console.warn(`[Security] ${name} is not set. Using a random per-process secret; set it in the environment.`);
   return crypto.randomBytes(48).toString('hex');
 };

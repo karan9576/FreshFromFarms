@@ -39,8 +39,12 @@ const sendMailHelper = async (mailOptions) => {
 };
 
 // For emails that must not block the request (order receipts, welcome mail): log failures only.
+// Send without making the customer wait. On Vercel, waitUntil keeps the
+// function alive until the email has gone out after the response is sent.
+const { waitUntil } = require('@vercel/functions');
 exports.sendInBackground = (promise, label) => {
-  Promise.resolve(promise).catch((err) => console.error(`[Email] ${label} failed:`, err.message));
+  const task = Promise.resolve(promise).catch((err) => console.error(`[Email] ${label} failed:`, err.message));
+  try { waitUntil(task); } catch { /* not on Vercel: the promise still runs */ }
 };
 exports.EmailError = EmailError;
 

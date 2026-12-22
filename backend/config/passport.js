@@ -39,12 +39,8 @@ module.exports = function (passport) {
             user = await User.create(newUser);
 
             // Send welcome email notification
-            try {
-              const emailService = require('../services/emailService');
-              emailService.sendSignupEmail(user.email, user.displayName);
-            } catch (err) {
-              console.error('Error triggering signup email notification:', err);
-            }
+            const emailService = require('../services/emailService');
+            emailService.sendInBackground(emailService.sendSignupEmail(user.email, user.displayName), 'Welcome email');
             
             // Track signup
             const today = new Date().toISOString().split('T')[0];

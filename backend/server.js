@@ -9,8 +9,8 @@ const Stat = require('./models/Stat');
 
 const { JWT_SECRET, SESSION_SECRET } = require('./config/secrets');
 
-// Connect to Database
-connectDB().then(() => require('./data/ensureCatalog')());
+// Connect to Database (requests also wait for it, see ensureDB below)
+connectDB().then((ok) => ok && require('./data/ensureCatalog')());
 
 const app = express();
 app.disable('x-powered-by');
@@ -56,6 +56,10 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
+// Every API request waits for the database connection before any step that reads it
+// (login session, JWT user lookup, visit stats, routes) - matters right after a cold start.
+app.use('/api', connectDB.ensureDB);
+
 // Express session
 const sessionConfig = {
   secret: SESSION_SECRET,
@@ -69,7 +73,7 @@ const sessionConfig = {
 };
 
 if (process.env.NODE_ENV === 'production') {
-  app.set('trust proxy', 1); // Trust first proxy (Render)
+  app.set('trust proxy', 1); // Trust first proxy (Render / Vercel)
   sessionConfig.cookie.secure = true;
   sessionConfig.cookie.sameSite = 'none';
 }
@@ -113,7 +117,8 @@ setInterval(() => {
       recentVisitors.delete(ip);
     }
   }
-}, 1000 * 60 * 15);
+}, 1000 * 60 * 15).unref();
+
 
 // Stat tracking middleware (Visits)
 app.use(async (req, res, next) => {
@@ -160,5 +165,10 @@ app.use((err, req, res, next) => {
   });
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+// On Vercel the platform serves the exported app; elsewhere (Render, local) we listen.
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+}
+
+module.exports = app;
