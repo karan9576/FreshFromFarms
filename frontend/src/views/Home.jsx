@@ -444,7 +444,7 @@ export default function Home({ initialProducts }) {
               <li><span><LeafIcon size={18} /></span>Plant protein</li>
               <li><span><HeartPulse size={18} /></span>Guilt-free snack</li>
               <li><span><DropletOff size={18} /></span>Cholesterol free</li>
-              <li><span><FlaskConicalOff size={18} /></span>Charcoal free</li>
+              <li><span><FlaskConicalOff size={18} /></span>Chemical free</li>
             </ul>
 
             <div className="ff-stats">
