@@ -137,6 +137,31 @@ exports.validateChat = (req, res, next) => {
   }
 
   req.body.messages = cleaned;
+  // Optional voice-call mode from the "Call us" button
+  req.body.mode = req.body.mode === 'voice' ? 'voice' : 'text';
+  req.body.lang = req.body.lang === 'en' ? 'en' : 'hi';
+  next();
+};
+
+exports.validateCallbackRequest = (req, res, next) => {
+  const { name, phone, note } = req.body || {};
+
+  if (!name || typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 100) {
+    return sendValidationError(res, 'Name is required (2 to 100 characters).');
+  }
+
+  if (!phone || typeof phone !== 'string' || !PHONE_REGEX.test(phone.trim())) {
+    return sendValidationError(res, 'Please enter a valid phone number.');
+  }
+
+  if (note && (typeof note !== 'string' || note.trim().length > 500)) {
+    return sendValidationError(res, 'Note can be up to 500 characters.');
+  }
+
+  req.body.name = sanitizeString(name);
+  req.body.phone = sanitizeString(phone);
+  req.body.note = note ? sanitizeString(note) : '';
+  req.body.lang = req.body.lang === 'en' ? 'en' : 'hi';
   next();
 };
 

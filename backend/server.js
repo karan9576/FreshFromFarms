@@ -32,6 +32,8 @@ require('./config/passport')(passport);
 // Middleware
 // Image uploads from the admin panel carry a resized image, so they get a larger limit.
 app.use('/api/admin/media', express.json({ limit: '2mb' }));
+// Voice call speech turns (WAV audio, up to about 20 s) need a larger limit.
+app.use('/api/auth/stt', express.json({ limit: '1500kb' }));
 app.use(express.json({ limit: '100kb' }));
 const allowedOrigins = [
   'https://freshfromfarms.shop',

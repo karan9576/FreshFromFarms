@@ -266,7 +266,7 @@ function FarmVideo() {
 
   return (
     <figure className="ff-video">
-      <video ref={ref} width="720" height="1280" src="/farm/popping.mp4" poster="/farm/popping-poster.webp" muted autoPlay loop playsInline preload="metadata" onClick={toggle} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} aria-label="Makhana being popped by hand with a wooden mallet" />
+      <video ref={ref} width="576" height="1024" src="/farm/popping-hands.mp4" poster="/farm/popping-hands-poster.webp" style={{ objectPosition: "center bottom" }} muted autoPlay loop playsInline preload="metadata" onClick={toggle} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} aria-label="Makhana being popped by hand with a wooden mallet" />
       {!playing && (
         <button type="button" className="ff-video-play" onClick={toggle} aria-label="Play video">
           <Play size={28} />
@@ -358,6 +358,43 @@ export default function Home({ initialProducts }) {
 
   const filteredProducts = activeCategory === 'all' ? products : products.filter(p => p.category === activeCategory);
 
+  // The five pouches at the top show only the products visible in the admin
+  // panel, spread evenly so both sides mirror each other. Left to right the
+  // slots are cheese, salted, raw (centre), peri, mint. 1 flavour: all five
+  // the same. 2: A B A B A. 3: C B A B C. Raw makhana sits in the centre when
+  // it is visible.
+  const visiblePacks = products.filter((p) => p && p.image);
+  const isRawPack = (p) => /raw|foxnut/i.test(`${p.name || ''} ${p.category || ''}`);
+  const orderedPacks = [...visiblePacks.filter(isRawPack), ...visiblePacks.filter((p) => !isRawPack(p))];
+  const packFor = (slot) => {
+    const n = orderedPacks.length;
+    // slot: 0 centre, 1 inner pair, 2 outer pair, 3/4 the right side when 4+ flavours
+    if (n === 1) return orderedPacks[0];
+    if (n === 2) return orderedPacks[slot === 1 ? 1 : 0];
+    if (n === 3) return orderedPacks[slot === 3 ? 1 : slot === 4 ? 2 : slot];
+    if (n === 4) return orderedPacks[[0, 1, 3, 2, 3][slot]];
+    return orderedPacks[slot];
+  };
+  // [class, slot]: left side uses slots 1/2, right side mirrors them (3/4 only differ with 4+ flavours)
+  const slots = [['p-cheese', 2], ['p-salted', 1], ['p-raw', 0], ['p-peri', 3], ['p-mint', 4]];
+  const slotKey = (slot) => (orderedPacks.length >= 4 ? slot : slot === 3 ? 1 : slot === 4 ? 2 : slot);
+  const heroPacks = orderedPacks.length
+    ? slots.map(([cls, slot]) => {
+      const p = packFor(slotKey(slot));
+      return {
+        cls, img: p.image, alt: cls === 'p-raw' ? `FreshFromFarms ${p.name} pack` : '',
+        label: `Shop ${p.name}`,
+        onClick: () => handlePouchClick(orderedPacks.length === 1 ? 'all' : (p.category || 'all')),
+      };
+    })
+    : [
+      { cls: 'p-mint', img: '/packs/mint.webp', alt: '', label: 'Shop Mint & Lime', onClick: () => handlePouchClick('flavoured') },
+      { cls: 'p-cheese', img: '/packs/cheese.webp', alt: '', label: 'Shop Cheese & Herbs', onClick: () => handlePouchClick('flavoured') },
+      { cls: 'p-salted', img: '/packs/salted.webp', alt: '', label: 'Shop Salted Makhana', onClick: () => handlePouchClick('salted') },
+      { cls: 'p-peri', img: '/packs/periperi.webp', alt: '', label: 'Shop Peri Peri Makhana', onClick: () => handlePouchClick('flavoured') },
+      { cls: 'p-raw', img: '/packs/raw.webp', alt: 'FreshFromFarms Foxnuts Makhana 200g pack', label: 'See our Foxnuts Makhana', onClick: () => scrollTo('raw') },
+    ];
+
   const tabs = [['all', 'All'], ['raw', 'Raw'], ['salted', 'Salted'], ['flavoured', 'Flavoured']];
 
   return (
@@ -381,11 +418,9 @@ export default function Home({ initialProducts }) {
           </div>
 
           <div className="ff-hero-pouches" style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)` }}>
-            <button className="ff-pouch p-mint" onClick={() => handlePouchClick('flavoured')} aria-label="Shop Mint & Lime"><img src="/packs/mint.webp" alt="" /></button>
-            <button className="ff-pouch p-cheese" onClick={() => handlePouchClick('flavoured')} aria-label="Shop Cheese & Herbs"><img src="/packs/cheese.webp" alt="" /></button>
-            <button className="ff-pouch p-salted" onClick={() => handlePouchClick('salted')} aria-label="Shop Salted Makhana"><img src="/packs/salted.webp" alt="" /></button>
-            <button className="ff-pouch p-peri" onClick={() => handlePouchClick('flavoured')} aria-label="Shop Peri Peri Makhana"><img src="/packs/periperi.webp" alt="" /></button>
-            <button className="ff-pouch p-raw" onClick={() => scrollTo('raw')} aria-label="See our Foxnuts Makhana"><img src="/packs/raw.webp" alt="FreshFromFarms Foxnuts Makhana 200g pack" /></button>
+            {heroPacks.map(({ cls, img, alt, label, onClick }) => (
+              <button key={cls} className={`ff-pouch ${cls}`} onClick={onClick} aria-label={label}><img src={img} alt={alt} /></button>
+            ))}
           </div>
 
           <Leaf className="ff-leaf l1" />
@@ -551,12 +586,11 @@ export default function Home({ initialProducts }) {
           <div className="ff-farm-head">
             <span className="ff-eyebrow">Raw from the farm</span>
             <h2 className="ff-h2 is-light">This is where your makhana <em>comes from.</em></h2>
-            <p>No studio, no filters. Real photos and video from the drying yards and roasting sheds of our farm partners in Bhagalpur, Bihar.</p>
+            <p>No studio, no filters. Real photos from the drying yards and roasting sheds of our farm partners in Bhagalpur, Bihar.</p>
           </div>
 
-          <div className="ff-farm-media">
+          <div className="ff-farm-media is-photos-only">
             <FarmSlideshow slides={farmSlides} />
-            <FarmVideo />
           </div>
 
           <div className="ff-making">

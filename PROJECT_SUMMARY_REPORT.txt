@@ -92,6 +92,8 @@ INFRASTRUCTURE & DEPLOYMENT:
    - Quick-select prompt chips (Shipping, Nutritional Benefits, Bulk Orders, Order Tracking).
    - Real-time chat bubbles with timestamping and automated responses.
    - Isolated z-index layering (`z-index: 9000`) preventing UI overlap with cart drawers.
+   - Backend (/api/auth/chat): each Gemini model gets 15 seconds; any error (quota, server error, timeout, empty reply) moves on to the next model, and Google's error text is logged with a [Gemini] prefix in the Render logs before the local fallback replies are used.
+   - Model order starts with gemini-3-flash-preview (replies in about 2 seconds); gemini-3.5-flash hangs, so it is tried last.
 
 5. Slide-Out Cart Drawer (`components/AppShell.jsx`):
    - Drawer slide-out animation triggered from navbar cart button.
@@ -294,6 +296,13 @@ API ENDPOINTS & CONTROLLERS (`backend/routes/` & `backend/controllers/`):
 [x] Customer Order Tracking Dashboard (`/my-orders`)
 [x] Admin Analytics & Order Status Management Dashboard (`/admin`)
 [x] AI Customer Support Chatbot Widget ("Farmy")
+[x] "Call us" AI Voice Agent (Hindi/English, browser Web Speech API, `components/VoiceCall.jsx`)
+    - Faster and more natural: picks the most natural voice the device has (neural/Google voices first), speaks slightly faster, sends a question after a short pause (0.7 s after a finished phrase, 1.4 s otherwise), asks for 1-2 sentence spoken answers, and wakes the sleeping server when the call panel opens.
+    - Always listening: one speech-recognition session runs for the whole call and restarts itself when the browser ends it (Android uses short back-to-back sessions). The caller can talk over the agent (barge-in): the agent's audio stops at once. Words that match what the agent is saying are ignored as speaker echo. The newest question wins. Silence: "still there?" after 40 s, the call ends after 2 minutes.
+    - iPhone (and browsers without speech recognition): the call records each spoken turn itself (16 kHz WAV, turn ends after 1 s of quiet) and `POST /api/auth/stt` has Gemini (same GEMINI_API_KEY as the chat) write down the words, because iPhone Safari's built-in recognition often hears the mic but returns no words. The mic is closed while the agent speaks (tap to interrupt). Test: `?voicetest=1` shows a Speak button that plays a cloud-voice question through this same path; `&voicestt=server` forces it on any browser.
+    - Voice speech-to-text and voice replies use hedged Gemini calls (hedgedGemini in authController.js): free gemini-flash-lite-latest starts first, and if it stalls or Google says it is busy, backup calls start a few seconds apart and the first answer wins (cap 14 s for speech-to-text, 16 s for replies). The text chat is unchanged.
+[x] Voice Agent Call Back Requests (`POST /api/auth/callback-request`, emailed to admin)
+[x] Natural Cloud Voice for the Voice Agent (`POST /api/auth/tts`, Google Cloud Text-to-Speech Chirp 3 HD, hi-IN/en-IN; key in GOOGLE_TTS_API_KEY on Render; falls back to the browser voice when unset; monthly cap of 900,000 characters kept in MongoDB `ttsusages` to stay in the free tier)
 [x] Google Shopping Product Schema (JSON-LD)
 [x] Organization & Contact Schema (JSON-LD)
 [x] FAQ Page Schema (JSON-LD)
@@ -309,5 +318,28 @@ API ENDPOINTS & CONTROLLERS (`backend/routes/` & `backend/controllers/`):
 [x] 24/7 UptimeRobot Keep-Alive Service
 
 ================================================================================
+9. "CALL US" AI VOICE AGENT
+================================================================================
+- Frontend: `frontend/src/components/VoiceCall.jsx`, rendered in `AppShell.jsx`
+  above the chat button. Customers pick Hindi or English and talk in the
+  browser; no phone number. Speech-to-text and text-to-speech use the
+  browser's Web Speech API (Chrome, Edge, Safari; not Firefox), so it adds no
+  service cost.
+- Answers come from `POST /api/auth/chat` with `mode: "voice"` and
+  `lang: "hi" | "en"`. Voice mode adds spoken-reply rules and the live product
+  catalogue (visible products, prices, stock status) to the Gemini prompt.
+- The agent says it is an AI at the start, never takes card, bank or OTP
+  details, and long digit runs are removed in the browser before sending.
+- "Request a call back" form posts name + phone to
+  `POST /api/auth/callback-request`, which emails ADMIN_EMAIL.
+- `next.config.js` Permissions-Policy allows `microphone=(self)`.
+
+================================================================================
                     REPORT END - FRESHFROMFARMS 2026
 ================================================================================
+- Voice call: the agent no longer hears and answers its own voice. Nothing heard while it talks is sent as a question, leftover echo just after it stops is dropped, barge-in needs real caller words, and the iPhone mic opens 0.7 s after the agent stops. Test hooks: ?voicetest=1&fakeecho=1 and &voicestt=server&echotest=1.
+- 2026-12-17: Home hero: when only one product is visible in admin, all 5 hero pouches show that product's pack image (frontend/src/views/Home.jsx).
+- 2026-12-18: Home hero pouches now use only the products visible in admin, spread evenly and mirrored (1: all same, 2: A B A B A, 3: C B A B C), raw makhana in the centre.
+- 2026-12-18: Popping video zoomed to the hands and mallet (new cropped file popping-hands.mp4), so no legs or feet on the makhana show at any point.
+- 2026-12-18: Popping video removed from the home page (Karan's call); farm photo slideshow now sits alone, centred, max 900px. FarmVideo component and video files kept in the repo, unused.
+- 2026-12-18: Cart drawer redesigned (AppShell.jsx + theme.css ffc-* styles): pouch thumbnails, quantity stepper, line totals, labelled delivery form, summary and secure checkout button. Cart, pricing and Razorpay logic unchanged.

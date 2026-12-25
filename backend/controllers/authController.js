@@ -5,6 +5,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const User = require('../models/User');
 const Order = require('../models/Order');
+const TtsUsage = require('../models/TtsUsage');
 const emailService = require('../services/emailService');
 const { resetAuthAttempt } = require('../middleware/rateLimiter');
 
@@ -423,6 +424,60 @@ exports.submitContactForm = async (req, res) => {
   }
 };
 
+// Rules added to the assistant's prompt when a customer talks to it on a voice call.
+// Prices come from the live catalogue so the call says what the shop page says.
+const buildVoiceRules = async (lang) => {
+  let catalogue = '';
+  try {
+    const Product = require('../models/Product');
+    const products = await Product.find({ visible: true }).sort({ sortOrder: 1 }).limit(20).lean();
+    if (products.length > 0) {
+      catalogue = products.map((p) => {
+        const packs = (p.variants && p.variants.length > 0)
+          ? p.variants.map(v => `${v.weight} = ${v.price} rupees`).join(', ')
+          : `${p.price} rupees`;
+        const state = p.status === 'available' ? 'in stock' : (p.status === 'out_of_stock' ? 'out of stock' : 'coming soon');
+        return `   - ${p.name} (${state}): ${packs}. ${p.description || ''}`;
+      }).join('\n');
+    }
+  } catch (err) {
+    console.warn('[Voice] Could not load live catalogue:', err.message);
+  }
+
+  const language = lang === 'en' ? 'English' : 'Hindi';
+  return `
+7. VOICE CALL MODE (this conversation is a spoken call through the "Call us" button on the website):
+${catalogue ? `   Live product catalogue from the website (use these prices; they override section 2):\n${catalogue}\n` : ''}   - The customer chose ${language}. Reply in the language the customer speaks; if unsure, use ${language}. Write Hindi in Devanagari script.
+   - Your reply will be read aloud. Use 1 to 3 short, natural sentences. No bullet points, no bold, no emojis, no links, no markdown.
+   - Say amounts as "179 rupees" (or "179 रुपये"), never with the ₹ sign.
+   - You are an AI assistant. If asked whether you are a human, say clearly that you are an AI assistant for FreshFromFarms.
+   - Never ask for, repeat or accept card numbers, CVV, UPI PIN, OTP, bank details or passwords. If the customer starts to share them, stop them politely and say payment is only done on the secure checkout page.
+   - Delivery (from the website FAQ): standard delivery takes 2 to 5 business days depending on location. Shipping is free across India on orders above 499 rupees.
+   - You cannot place, change or cancel orders on a call. Guide the customer to the website for that.
+   - If the customer wants to talk to a person, wants a call back, or you cannot answer, offer a call back: ask them to tap the call back button on the screen ("Request a call back" in English, "कॉल बैक मँगवाएँ" in Hindi) and type their name and phone number. Do not collect phone numbers by voice.
+   - Keep the strict grounding rule above. If you do not know, say so briefly and offer the call back.`;
+};
+
+exports.submitCallbackRequest = async (req, res) => {
+  try {
+    const { name, phone, lang, note } = req.body;
+    const message = [
+      'Call back requested from the website voice agent.',
+      `Preferred language: ${lang === 'en' ? 'English' : 'Hindi'}`,
+      note ? `Customer note: ${note}` : ''
+    ].filter(Boolean).join('\n');
+
+    await emailService.sendCallbackRequestEmail(name, phone, message);
+    res.json({ message: 'Thank you! Our team will call you back soon.' });
+  } catch (error) {
+    if (error instanceof emailService.EmailError) {
+      return res.status(503).json({ message: "Sorry, we couldn't save your request right now. Please WhatsApp us on +91 98704 15174." });
+    }
+    console.error('Callback request error:', error);
+    res.status(500).json({ message: 'Error saving your call back request. Please try again.' });
+  }
+};
+
 const SYSTEM_PROMPT = `
 You are the official AI Customer Support Assistant for "FreshFromFarms", a premium brand selling high-quality organic Makhana (Indian Foxnuts / Water Lily Seeds).
 Respond politely, concisely, and helpfully based on the following verified information about FreshFromFarms:
@@ -503,26 +558,39 @@ Instructions regarding User's Orders:
 - Strictly do NOT disclose orders belonging to other emails. Only disclose orders present in the 'User's Order History' block above, which matches their logged-in email.
 `;
 
+    // Voice calls ("Call us" button): short spoken replies built from the live catalogue
+    const isVoice = req.body.mode === 'voice';
+    let promptForModel = dynamicPrompt;
+    if (isVoice) {
+      promptForModel = `${dynamicPrompt}\n${await buildVoiceRules(req.body.lang)}`;
+    }
+
     // 1. Check if Gemini API key is configured
     if (process.env.GEMINI_API_KEY) {
       const apiKeyClean = process.env.GEMINI_API_KEY.trim().replace(/^['"]|['"]$/g, '');
       if (apiKeyClean && apiKeyClean !== 'undefined' && apiKeyClean !== 'null') {
         try {
           const models = [
-            'gemini-3.5-flash',
+            // Fastest working model first; gemini-3.5-flash hangs, so it is tried last.
             'gemini-3-flash-preview',
             'gemini-2.0-flash',
             'gemini-flash-latest',
             'gemini-1.5-flash',
             'gemini-1.5-flash-latest',
-            'gemini-1.5-pro'
+            'gemini-1.5-pro',
+            'gemini-3.5-flash'
           ];
+          if (isVoice) {
+            // Voice calls: gemini-3-flash-preview allows only 20 free requests a day
+            // (shared with the text chat), so calls use the free flash-lite model first.
+            models.splice(0, models.length, 'gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-flash-lite-latest');
+          }
           
           // Map messages format: user -> user, assistant -> model
           const contents = [
             {
               role: 'user',
-              parts: [{ text: dynamicPrompt }]
+              parts: [{ text: promptForModel }]
             },
             {
               role: 'model',
@@ -539,8 +607,37 @@ Instructions regarding User's Orders:
             });
           });
 
-          // Try models sequentially if we get a 404
+          // Try each model in turn. Any error (404, 429, 5xx, timeout, empty
+          // reply) moves on to the next model, and Google's own error text is
+          // logged so the real cause shows in the Render logs.
+          if (isVoice) {
+            // Voice calls can't wait. Google's free models sometimes stall or return
+            // "high demand", so a second call starts alongside the first if it is slow,
+            // and the first answer wins.
+            const voiceReply = await hedgedGemini({
+              key: apiKeyClean,
+              body: { contents },
+              tag: '[Gemini voice]',
+              plan: [
+                { model: 'gemini-flash-lite-latest', at: 0 },
+                { model: 'gemini-flash-lite-latest', at: 3000 },
+                { model: 'gemini-flash-latest', at: 5000 },
+                { model: 'gemini-3.8-flash', at: 7000 },
+                { model: 'gemini-flash-lite-latest', at: 9000 },
+                { model: 'gemini-3-flash-preview', at: 11000 }
+              ],
+              capMs: 16000
+            });
+            if (voiceReply) return res.json({ text: voiceReply.trim() });
+            models.splice(0, models.length);
+          }
+
+          const GEMINI_TIMEOUT_MS = isVoice ? 8000 : 15000;
+          const failures = [];
           for (const model of models) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+            const startedAt = Date.now();
             try {
               const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKeyClean}`;
               const geminiRes = await fetch(geminiUrl, {
@@ -548,32 +645,38 @@ Instructions regarding User's Orders:
                 headers: {
                   'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ contents })
+                body: JSON.stringify({ contents }),
+                signal: controller.signal
               });
 
-              if (geminiRes.status === 404) {
-                console.warn(`Model ${model} returned 404. Trying next model...`);
-                continue;
-              }
-
               if (!geminiRes.ok) {
-                throw new Error(`Request failed with status code ${geminiRes.status}`);
+                let errBody = '';
+                try { errBody = (await geminiRes.text()).slice(0, 800); } catch (_) { /* ignore */ }
+                console.error(`[Gemini] ${model} -> HTTP ${geminiRes.status} after ${Date.now() - startedAt}ms: ${errBody}`);
+                failures.push(`${model}:${geminiRes.status}`);
+                continue;
               }
 
               const geminiData = await geminiRes.json();
               const replyText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
 
               if (replyText) {
+                console.log(`[Gemini] ${model} replied in ${Date.now() - startedAt}ms`);
                 return res.json({ text: replyText.trim() });
               }
+
+              const finishReason = geminiData?.candidates?.[0]?.finishReason || geminiData?.promptFeedback?.blockReason || 'no text';
+              console.error(`[Gemini] ${model} -> empty reply (${finishReason}) after ${Date.now() - startedAt}ms`);
+              failures.push(`${model}:empty`);
             } catch (modelErr) {
-              console.error(`Error with model ${model}:`, modelErr.message);
-              if (modelErr.message.includes('404')) {
-                continue;
-              }
-              throw modelErr;
+              const reason = modelErr.name === 'AbortError' ? `timed out after ${GEMINI_TIMEOUT_MS}ms` : modelErr.message;
+              console.error(`[Gemini] ${model} -> ${reason}`);
+              failures.push(`${model}:${modelErr.name === 'AbortError' ? 'timeout' : 'error'}`);
+            } finally {
+              clearTimeout(timer);
             }
           }
+          if (!isVoice) console.error(`[Gemini] all models failed (${failures.join(', ')}), using local fallback replies`);
         } catch (geminiErr) {
           console.error('Gemini API call failed, falling back to local search:', geminiErr.message);
         }
@@ -628,5 +731,230 @@ Instructions regarding User's Orders:
   } catch (error) {
     console.error('Chatbot handler error:', error);
     res.status(500).json({ message: 'Error processing chat assistant request' });
+  }
+};
+
+// Natural voice for the "Call us" voice agent: Google Cloud Text-to-Speech
+// (Chirp 3 HD). The key is read from GOOGLE_TTS_API_KEY on the server and is
+// never sent to the browser. With no key set, the browser's own voice is used.
+const TTS_MONTHLY_CHAR_LIMIT = 900000; // stays under Google's 1M free characters a month
+const TTS_VOICES = {
+  hi: process.env.GOOGLE_TTS_VOICE_HI || 'hi-IN-Chirp3-HD-Aoede',
+  en: process.env.GOOGLE_TTS_VOICE_EN || 'en-IN-Chirp3-HD-Aoede',
+};
+
+exports.textToSpeech = async (req, res) => {
+  const key = process.env.GOOGLE_TTS_API_KEY;
+  if (!key) return res.status(503).json({ fallback: true, message: 'Cloud voice not set up' });
+
+  const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+  if (!text || text.length > 1000) {
+    return res.status(400).json({ message: 'Text is required (up to 1000 characters).' });
+  }
+  const lang = req.body?.lang === 'hi' || /[\u0900-\u097F]/.test(text) ? 'hi' : 'en';
+  const voiceName = TTS_VOICES[lang];
+
+  // Free-tier guard: Chirp 3 HD is free for the first 1M characters a month. Stop at 900k and use the browser voice.
+  const month = new Date().toISOString().slice(0, 7);
+  let usedSoFar = 0;
+  try {
+    const usage = await TtsUsage.findOne({ month }).lean();
+    usedSoFar = usage ? usage.chars : 0;
+  } catch (err) {
+    console.error(`[TTS] usage check failed, using browser voice: ${err.message}`);
+    return res.status(503).json({ fallback: true, message: 'Cloud voice paused' });
+  }
+  if (usedSoFar + text.length > TTS_MONTHLY_CHAR_LIMIT) {
+    console.warn(`[TTS] monthly cap reached (${usedSoFar}/${TTS_MONTHLY_CHAR_LIMIT} chars in ${month}); using browser voice`);
+    return res.status(503).json({ fallback: true, message: 'Monthly free voice limit reached' });
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  const started = Date.now();
+  try {
+    const ttsRes = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(key)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        input: { text },
+        voice: { languageCode: voiceName.slice(0, 5), name: voiceName },
+        audioConfig: { audioEncoding: 'MP3' },
+      }),
+      signal: controller.signal,
+    });
+    const data = await ttsRes.json().catch(() => ({}));
+    if (!ttsRes.ok || !data.audioContent) {
+      console.error(`[TTS] Google error ${ttsRes.status}: ${data?.error?.message || 'no audio'}`);
+      return res.status(502).json({ fallback: true, message: 'Cloud voice failed' });
+    }
+    let total = usedSoFar + text.length;
+    try {
+      const updated = await TtsUsage.findOneAndUpdate({ month }, { $inc: { chars: text.length } }, { upsert: true, new: true }).lean();
+      total = updated.chars;
+    } catch (err) {
+      console.error(`[TTS] usage update failed: ${err.message}`);
+    }
+    console.log(`[TTS] ${voiceName} ${text.length} chars in ${Date.now() - started}ms; ${month} total ${total}/${TTS_MONTHLY_CHAR_LIMIT}`);
+    res.json({ audio: data.audioContent, format: 'mp3' });
+  } catch (err) {
+    console.error(`[TTS] request failed: ${err.name === 'AbortError' ? 'timed out' : err.message}`);
+    res.status(502).json({ fallback: true, message: 'Cloud voice failed' });
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+// Speech-to-text for the voice call on phones whose browser speech recognition
+// is unreliable (iPhone Safari, Chrome on iPhone, Firefox). The browser records
+// one spoken turn as 16 kHz mono WAV and sends it here; Gemini (same key as the
+// chat) writes down the words. A 10 s turn is about 320 audio tokens.
+// Races Gemini calls: each plan entry starts at its "at" time (or at once if an
+// earlier call fails fast), and the first non-empty answer wins. Returns null if
+// all fail or capMs passes. Errors are logged with any key masked.
+function hedgedGemini({ key, body, plan, tag, capMs }) {
+  const steps = plan.map(p => ({ ...p }));
+  const controllers = [];
+  return new Promise((resolve) => {
+    let done = false;
+    let failed = 0;
+    const timers = [];
+    const finish = (value) => {
+      if (done) return;
+      done = true;
+      timers.forEach(clearTimeout);
+      controllers.forEach(c => { try { c.abort(); } catch (_) { /* ignore */ } });
+      resolve(value);
+    };
+    const launch = (i) => {
+      if (done) return;
+      const { model } = steps[i];
+      const controller = new AbortController();
+      controllers.push(controller);
+      const startedAt = Date.now();
+      fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller.signal
+      }).then(async (r) => {
+        if (!r.ok) {
+          let errBody = '';
+          try { errBody = await r.text(); } catch (_) { /* ignore */ }
+          const quota = [...errBody.matchAll(/"(quotaId|retryDelay)":\s*"([^"]+)"/g)].map(m => `${m[1]}=${m[2]}`).join(' ');
+          const msg = (errBody.match(/"message":\s*"([^"]{0,120})/) || [])[1] || '';
+          throw new Error(`HTTP ${r.status} ${quota || msg}`.replace(/key=[^&\s]+/g, 'key=***'));
+        }
+        const data = await r.json();
+        const text = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+        if (!text) throw new Error('empty reply');
+        console.log(`${tag} ${model} #${i + 1} replied in ${Date.now() - startedAt}ms`);
+        finish(text);
+      }).catch((e) => {
+        if (done) return;
+        console.error(`${tag} ${model} #${i + 1} -> ${e.name === 'AbortError' ? 'aborted' : e.message}`);
+        failed += 1;
+        const next = steps.findIndex((p, j) => j > i && !p.started);
+        if (next !== -1) { steps[next].started = true; launch(next); }
+        if (failed >= steps.length) finish(null);
+      });
+    };
+    steps.forEach((p, i) => {
+      timers.push(setTimeout(() => { if (!p.started) { p.started = true; launch(i); } }, p.at));
+    });
+    timers.push(setTimeout(() => { if (!done) { console.error(`${tag} gave up after ${capMs}ms`); finish(null); } }, capMs));
+  });
+}
+
+exports.speechToText = async (req, res) => {
+  try {
+    const audio = typeof req.body.audio === 'string' ? req.body.audio : '';
+    const lang = req.body.lang === 'en' ? 'en' : 'hi';
+    if (!audio || audio.length > 1400000 || !/^[A-Za-z0-9+/=]+$/.test(audio)) {
+      return res.status(400).json({ message: 'Invalid audio' });
+    }
+    const key = (process.env.GEMINI_API_KEY || '').trim().replace(/^['"]|['"]$/g, '');
+    if (!key) return res.status(503).json({ message: 'Speech service not configured' });
+
+    const instruction = 'Transcribe what the speaker says in this audio, word for word. '
+      + `The caller is a customer of an Indian makhana shop and most likely speaks ${lang === 'en' ? 'English (Indian accent), maybe mixed with Hindi' : 'Hindi, maybe mixed with English words'}. `
+      + 'Write Hindi words in Devanagari and English words in Latin letters. '
+      + 'Return only the spoken words, with no quotes, labels or notes. If there is no clear human speech, return exactly: <none>';
+
+    // A single Gemini call sometimes hangs for many seconds, so calls are "hedged":
+    // if no answer comes within a few seconds, a second call starts alongside the
+    // first, and whichever answers first wins. gemini-2.0-flash is retired (404);
+    // gemini-3-flash-preview's free daily cap is shared with the chat, so it goes last.
+    const plan = [
+      { model: 'gemini-flash-lite-latest', at: 0 },
+      { model: 'gemini-flash-lite-latest', at: 2500 },
+      { model: 'gemini-flash-latest', at: 5000 },
+      { model: 'gemini-3.8-flash', at: 7500 },
+      { model: 'gemini-3-flash-preview', at: 10000 }
+    ];
+    const audioSecs = Math.round(audio.length * 0.75 / 32000 * 10) / 10;
+    const controllers = [];
+    const callModel = async (model, attempt) => {
+      const controller = new AbortController();
+      controllers.push(controller);
+      const startedAt = Date.now();
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/wav', data: audio } }, { text: instruction }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 300 }
+        }),
+        signal: controller.signal
+      });
+      if (!r.ok) {
+        let errBody = '';
+        try { errBody = await r.text(); } catch (_) { /* ignore */ }
+        const quota = [...errBody.matchAll(/"(quotaId|quotaMetric|retryDelay)":\s*"([^"]+)"/g)].map(m => `${m[1]}=${m[2]}`).join(' ');
+        const msg = (errBody.match(/"message":\s*"([^"]{0,160})/) || [])[1] || '';
+        throw new Error(`HTTP ${r.status} ${quota || msg}`.replace(/key=[^&\s]+/g, 'key=***'));
+      }
+      const data = await r.json();
+      let text = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join(' ').trim();
+      if (/^<none>$/i.test(text) || !text) text = '';
+      text = text.replace(/^["'“”]+|["'“”]+$/g, '').trim();
+      console.log(`[STT] ${model} #${attempt} ${lang} ${audioSecs}s audio -> ${text.length} chars in ${Date.now() - startedAt}ms`);
+      return text;
+    };
+
+    const text = await new Promise((resolve) => {
+      let done = false;
+      let failed = 0;
+      const timers = [];
+      const finish = (value) => {
+        if (done) return;
+        done = true;
+        timers.forEach(clearTimeout);
+        controllers.forEach(c => { try { c.abort(); } catch (_) { /* ignore */ } });
+        resolve(value);
+      };
+      const launch = (i) => {
+        if (done) return;
+        const { model } = plan[i];
+        callModel(model, i + 1).then(finish).catch((e) => {
+          if (done) return;
+          console.error(`[STT] ${model} #${i + 1} -> ${e.name === 'AbortError' ? 'aborted' : e.message}`);
+          failed += 1;
+          // A fast failure starts the next call at once rather than waiting its turn.
+          const next = plan.findIndex((p, j) => j > i && !p.started);
+          if (next !== -1) { plan[next].started = true; launch(next); }
+          if (failed >= plan.length) finish(null);
+        });
+      };
+      plan.forEach((p, i) => {
+        timers.push(setTimeout(() => { if (!p.started) { p.started = true; launch(i); } }, p.at));
+      });
+      timers.push(setTimeout(() => { if (!done) { console.error('[STT] gave up after 14s'); finish(null); } }, 14000));
+    });
+    if (text !== null) return res.json({ text });
+    return res.status(502).json({ message: 'Speech service failed' });
+  } catch (err) {
+    console.error('[STT] error:', err.message);
+    return res.status(500).json({ message: 'Speech service failed' });
   }
 };
