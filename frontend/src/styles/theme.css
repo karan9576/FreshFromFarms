@@ -1691,3 +1691,14 @@ body {
 }
 .ff-video-play:hover { background: #fff; }
 .ff-video-play:focus-visible { outline: 3px solid #8dc63f; outline-offset: 3px; }
+
+/* Phones: the floating chat and call buttons slide out of the way while the
+   product page's size and add-to-cart buttons are on screen (ProductBuy sets
+   body.ff-buy-in-view). An open chat window is left alone. */
+.ff-chatbot-toggle, .ff-voice-toggle { transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s; }
+@media (max-width: 760px) {
+  body.ff-buy-in-view .ff-chatbot:not(:has(.ff-chatbot-panel)) .ff-chatbot-toggle,
+  body.ff-buy-in-view .ff-voice-toggle {
+    opacity: 0 !important; visibility: hidden; pointer-events: none; transform: translateX(120%) !important;
+  }
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, Clock, ShoppingBag } from 'lucide-react';
 import { useApp } from '../../../src/components/AppShell';
@@ -10,6 +10,17 @@ export default function ProductBuy({ product }) {
   const { addToCart } = useApp() || {};
   const [weight, setWeight] = useState(product.defaultWeight);
   const [added, setAdded] = useState(false);
+  const buyRef = useRef(null);
+
+  // While the size and add-to-cart buttons are on screen, tell the page so the
+  // floating chat / call buttons can step aside on phones (see .ff-buy-in-view).
+  useEffect(() => {
+    const el = buyRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(([e]) => document.body.classList.toggle('ff-buy-in-view', e.isIntersecting));
+    io.observe(el);
+    return () => { io.disconnect(); document.body.classList.remove('ff-buy-in-view'); };
+  }, []);
   const v = product.variants.find((x) => x.weight === weight) || product.variants[0];
 
   const add = () => {
@@ -30,6 +41,7 @@ export default function ProductBuy({ product }) {
         )}
       </div>
 
+      <div ref={buyRef} className="pp-buybox">
       {product.variants.length > 1 && (
         <div className="ff-weights pp-weights" role="group" aria-label="Pack size">
           {product.variants.map((x) => (
@@ -53,6 +65,7 @@ export default function ProductBuy({ product }) {
         <Link href="/#shop" className="ff-btn ff-btn-ghost">
           Shop full collection <ArrowRight size={18} />
         </Link>
+      </div>
       </div>
     </>
   );
