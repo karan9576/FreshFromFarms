@@ -1526,7 +1526,7 @@ body {
   .ff-tile-badge { width: 120px; height: 120px; align-self: flex-end; margin-top: -1rem; }
 
   .ff-compare-grid, .ff-faq-grid, .ff-contact-grid, .pp-grid { grid-template-columns: 1fr; }
-  .pp-media { position: static; }
+  .pp-media { position: relative; top: auto; } /* not sticky on phones, but keep it the anchor for the thumbnails */
   .ff-tabs { width: 100%; }
   .ff-tab { flex: 1; }
 }
