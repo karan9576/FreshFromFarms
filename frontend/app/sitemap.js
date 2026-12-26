@@ -21,11 +21,5 @@ export default async function sitemap() {
       priority: 1.0,
     },
     ...productRoutes,
-    {
-      url: `${baseUrl}/login`,
-      lastModified: currentDate,
-      changeFrequency: 'monthly',
-      priority: 0.5,
-    },
   ];
 }

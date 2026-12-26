@@ -356,6 +356,9 @@ export default function Home({ initialProducts }) {
     scrollTo('shop');
   };
 
+  // The raw makhana section follows the live product: real price, sizes and stock.
+  const rawProduct = products.find((p) => p.slug === 'raw-makhana');
+
   const filteredProducts = activeCategory === 'all' ? products : products.filter(p => p.category === activeCategory);
 
   // The five pouches at the top show only the products visible in the admin
@@ -491,14 +494,20 @@ export default function Home({ initialProducts }) {
             <p className="ff-stats-note">Per 100 g, approximate values. Serving size 25 g.</p>
 
             <div className="ff-facts">
-              <div><Package size={16} /><span><strong>Net wt.</strong> 200 g</span></div>
+              <div><Package size={16} /><span><strong>Pack sizes</strong> {rawProduct?.variants.map((v) => v.weight).join(' · ') || '200g'}</span></div>
               <div><Sprout size={16} /><span><strong>Ingredients</strong> 100% Foxnuts (Makhana)</span></div>
               <div><CalendarClock size={16} /><span><strong>Best before</strong> 180 days from packaging</span></div>
             </div>
 
             <div className="ff-feature-actions">
-              <button className="ff-btn ff-btn-soon" disabled><Clock size={16} /> Launching soon</button>
-              <Link href="/product/raw-makhana" className="ff-btn ff-btn-ghost">Full details <ArrowUpRight size={18} /></Link>
+              {rawProduct?.available ? (
+                <Link href="/product/raw-makhana" className="ff-btn ff-btn-primary"><ShoppingBag size={16} /> Buy now from ₹{Math.min(...rawProduct.variants.map((v) => v.price))}</Link>
+              ) : (
+                <>
+                  <button className="ff-btn ff-btn-soon" disabled><Clock size={16} /> {rawProduct?.status === 'out_of_stock' ? 'Out of stock' : 'Launching soon'}</button>
+                  {rawProduct && <Link href="/product/raw-makhana" className="ff-btn ff-btn-ghost">Full details <ArrowUpRight size={18} /></Link>}
+                </>
+              )}
             </div>
           </div>
         </div>

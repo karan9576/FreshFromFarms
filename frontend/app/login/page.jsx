@@ -8,10 +8,9 @@ const description = 'Log in or sign up to your FreshFromFarms account to track o
 export const metadata = {
   title,
   description,
+  // Nothing here for searchers: keep it out of Google, but let its links be followed.
+  robots: { index: false, follow: true },
   ...pageSocial({ title: `${title} | FreshFromFarms`, description, path: '/login' }),
-  alternates: {
-    canonical: 'https://www.freshfromfarms.shop/login',
-  }
 };
 
 export default function LoginPage() {

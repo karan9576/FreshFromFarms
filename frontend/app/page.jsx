@@ -82,36 +82,6 @@ export default async function HomePage() {
     }
   };
 
-  const productSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: 'FreshFromFarms Organic Makhana (Fox Nuts)',
-    image: [
-      'https://www.freshfromfarms.shop/hero_image.png',
-      'https://www.freshfromfarms.shop/raw.png',
-      'https://www.freshfromfarms.shop/salted.png',
-      'https://www.freshfromfarms.shop/periperi.png'
-    ],
-    description: 'Handpicked, water-cultivated organic lotus seeds roasted oil-free in Bihar, India. Preservative-free healthy snacking.',
-    brand: {
-      '@type': 'Brand',
-      name: 'FreshFromFarms'
-    },
-    offers: {
-      '@type': 'AggregateOffer',
-      priceCurrency: 'INR',
-      lowPrice: '79',
-      highPrice: '1099',
-      offerCount: '5',
-      availability: 'https://schema.org/InStock'
-    },
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: '4.8',
-      reviewCount: '10240'
-    }
-  };
-
   const websiteSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
@@ -139,10 +109,6 @@ export default async function HomePage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
       />
       <script
         type="application/ld+json"

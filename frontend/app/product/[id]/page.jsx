@@ -1,8 +1,9 @@
 import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { BadgeCheck, Clock, ShieldCheck, Sprout, Star, Truck } from 'lucide-react';
+import { BadgeCheck, Clock, Plus, ShieldCheck, Sprout, Star, Truck } from 'lucide-react';
 import { fetchCatalog, fetchProduct } from '../../../src/lib/catalog';
+import { PRODUCT_INFO } from '../../../src/data/productInfo';
 import ProductBuy from './ProductBuy';
 
 // Product pages are built from the database and refreshed at most once a minute,
@@ -61,8 +62,12 @@ export async function generateMetadata(props) {
   const { id } = await props.params;
   const product = await fetchProduct(id);
   if (!product) return { title: 'Product not found' };
-  const title = `${product.name} | FreshFromFarms Organic Makhana`;
-  const description = `${product.desc} Order online directly from FreshFromFarms Bihar water farms.`;
+  const info = PRODUCT_INFO[product.slug];
+  const packs = product.variants.map((v) => v.weight);
+  const title = info ? `${info.fullName} ${packs.join(' & ')} | FreshFromFarms` : `${product.name} | FreshFromFarms Organic Makhana`;
+  const description = info
+    ? `${product.available ? `Buy ${info.fullName.toLowerCase()}` : info.fullName} from Bihar: ${product.variants.map((v) => `${v.weight} ₹${v.price}`).join(', ')}. Nutrition facts, storage and how to roast.${product.available ? ' Delivery in 2 to 5 business days.' : ''}`
+    : `${product.desc} Order online directly from FreshFromFarms Bihar water farms.`;
   const canonicalUrl = `${SITE}/product/${product.slug}`;
   return {
     title: { absolute: title },
@@ -79,24 +84,27 @@ export default async function ProductDetailPage(props) {
   const product = await fetchProduct(id);
   if (!product) notFound();
 
+  const info = PRODUCT_INFO[product.slug];
   const availability = product.available ? 'InStock' : product.status === 'out_of_stock' ? 'OutOfStock' : 'PreOrder';
   const productJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: product.name,
+    name: info?.fullName || product.name,
     image: abs(product.image),
     description: product.details,
     sku: product.slug,
     brand: { '@type': 'Brand', name: 'FreshFromFarms' },
-    offers: {
-      '@type': 'AggregateOffer',
+    // One offer per pack, so each size carries its own exact price.
+    offers: product.variants.map((v) => ({
+      '@type': 'Offer',
+      name: `${product.name} ${v.weight}`,
+      sku: `${product.slug}-${v.weight}`,
       url: `${SITE}/product/${product.slug}`,
       priceCurrency: 'INR',
-      lowPrice: Math.min(...product.variants.map((v) => v.price)),
-      highPrice: Math.max(...product.variants.map((v) => v.price)),
-      offerCount: product.variants.length,
+      price: v.price,
       availability: `https://schema.org/${availability}`,
-    },
+      itemCondition: 'https://schema.org/NewCondition',
+    })),
     ...(product.rating && product.reviewsCount ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: product.rating, reviewCount: product.reviewsCount } } : {}),
   };
   const breadcrumbJsonLd = {
@@ -154,9 +162,10 @@ export default async function ProductDetailPage(props) {
             <ProductBuy product={product} />
 
             <p className="pp-desc">{product.details}</p>
+            {info && <p className="pp-desc">{info.intro}</p>}
 
             <div className="pp-specs">
-              <div className="pp-spec"><span>Pack sizes</span><span>{product.variants.map((v) => v.weight).join(' · ')}</span></div>
+              <div className="pp-spec"><span>Pack sizes</span><span>{product.variants.map((v) => `${v.weight}: ₹${v.price}`).join(' · ')}</span></div>
               <div className="pp-spec"><span>Flavour</span><span>{product.flavour}</span></div>
               {product.highlights && <div className="pp-spec"><span>Key nutrition</span><span>{product.highlights}</span></div>}
             </div>
@@ -190,6 +199,30 @@ export default async function ProductDetailPage(props) {
             </div>
           </div>
         </div>
+
+        {info && (
+          <div className="pp-more">
+            <section>
+              <h2>Pack details</h2>
+              <dl className="pp-facts">
+                {info.facts.map(([k, v]) => (
+                  <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+                ))}
+              </dl>
+            </section>
+            <section>
+              <h2>Questions about {product.name.toLowerCase()}</h2>
+              <div className="ff-faq-list">
+                {info.faqs.map((f, i) => (
+                  <details key={f.q} className="ff-faq-item" open={i === 0}>
+                    <summary><span>{f.q}</span><span className="ff-faq-icon"><Plus size={18} /></span></summary>
+                    <p>{f.a}</p>
+                  </details>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
       </div>
     </>
   );

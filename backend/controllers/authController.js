@@ -420,30 +420,33 @@ exports.submitContactForm = async (req, res) => {
   }
 };
 
-// Rules added to the assistant's prompt when a customer talks to it on a voice call.
-// Prices come from the live catalogue so the call says what the shop page says.
-const buildVoiceRules = async (lang) => {
-  let catalogue = '';
+// The assistant quotes products, pack sizes and prices from the live catalogue,
+// so chat and calls always say what the shop page says. null = could not be read.
+const loadCatalogue = async () => {
   try {
     const Product = require('../models/Product');
-    const products = await Product.find({ visible: true }).sort({ sortOrder: 1 }).limit(20).lean();
-    if (products.length > 0) {
-      catalogue = products.map((p) => {
-        const packs = (p.variants && p.variants.length > 0)
-          ? p.variants.map(v => `${v.weight} = ${v.price} rupees`).join(', ')
-          : `${p.price} rupees`;
-        const state = p.status === 'available' ? 'in stock' : (p.status === 'out_of_stock' ? 'out of stock' : 'coming soon');
-        return `   - ${p.name} (${state}): ${packs}. ${p.description || ''}`;
-      }).join('\n');
-    }
+    return await Product.find({ visible: { $ne: false } }).sort({ sortOrder: 1 }).limit(20).lean();
   } catch (err) {
-    console.warn('[Voice] Could not load live catalogue:', err.message);
+    console.warn('[Assistant] Could not load live catalogue:', err.message);
+    return null;
   }
+};
 
+const STOCK_LABEL = { available: 'in stock', out_of_stock: 'out of stock' };
+const packPrices = (p, money) => (p.variants?.length
+  ? p.variants.map((v) => `${v.weight} = ${money(v.price)}`).join(', ')
+  : money(p.price));
+const productLine = (p, money) => `${p.name} (${STOCK_LABEL[p.status] || 'coming soon'}): ${packPrices(p, money)}`;
+
+const inRupeeSign = (n) => `₹${n}`;
+const inSpokenRupees = (n) => `${n} rupees`;
+
+// Rules added to the assistant's prompt when a customer talks to it on a voice call.
+const buildVoiceRules = (lang) => {
   const language = lang === 'en' ? 'English' : 'Hindi';
   return `
 7. VOICE CALL MODE (this conversation is a spoken call through the "Call us" button on the website):
-${catalogue ? `   Live product catalogue from the website (use these prices; they override section 2):\n${catalogue}\n` : ''}   - The customer chose ${language}. Reply in the language the customer speaks; if unsure, use ${language}. Write Hindi in Devanagari script.
+   - The customer chose ${language}. Reply in the language the customer speaks; if unsure, use ${language}. Write Hindi in Devanagari script.
    - Your reply will be read aloud. Use 1 to 3 short, natural sentences. No bullet points, no bold, no emojis, no links, no markdown.
    - Say amounts as "179 rupees" (or "179 रुपये"), never with the ₹ sign.
    - You are an AI assistant. If asked whether you are a human, say clearly that you are an AI assistant for FreshFromFarms.
@@ -474,7 +477,7 @@ exports.submitCallbackRequest = async (req, res) => {
   }
 };
 
-const SYSTEM_PROMPT = `
+const buildSystemPrompt = (products, money) => `
 You are the official AI Customer Support Assistant for "FreshFromFarms", a premium brand selling high-quality organic Makhana (Indian Foxnuts / Water Lily Seeds).
 Respond politely, concisely, and helpfully based on the following verified information about FreshFromFarms:
 
@@ -483,9 +486,9 @@ Respond politely, concisely, and helpfully based on the following verified infor
    - It is a GI-tagged superfood, 100% natural, roasted to perfection, and 100% preservative-free (0% added additives).
 
 2. Products and Collection:
-   - Raw Makhana: Natural, unprocessed organic fox nuts. (Prices: 50g = ₹79, 100g = ₹139, 1kg = ₹899)
-   - Salted Makhana: Lightly roasted with trace rock salt. (Prices: 50g = ₹89, 100g = ₹159, 1kg = ₹999)
-   - Flavoured Makhana (Peri Peri, Mint, Cheese): Gourmet roasted fox nuts. (Prices: 50g = ₹99, 100g = ₹179, 1kg = ₹1099)
+${products?.length
+    ? products.map((p) => `   - ${productLine(p, money)}. ${p.description || ''}`).join('\n') + '\n   - These are the only products and pack sizes on the website. If asked about any other flavour or size, say it is not on sale yet and do not give a price.\n   - Only items marked "in stock" can be ordered today. For "coming soon" or "out of stock" items, say so clearly.'
+    : '   - The live price list could not be loaded. Do not quote any price or pack size; send the customer to the shop section of the website.'}
 
 3. Promotional Offers:
    - Shipping: Free delivery on all orders above ₹499. For orders under ₹499, shipping charges apply.
@@ -540,7 +543,9 @@ exports.chatWithAssistant = async (req, res) => {
     }
 
     const userEmail = req.user ? req.user.email : 'Not Logged In';
-    const dynamicPrompt = `${SYSTEM_PROMPT}
+    const isVoice = req.body.mode === 'voice';
+    const products = await loadCatalogue();
+    const dynamicPrompt = `${buildSystemPrompt(products, isVoice ? inSpokenRupees : inRupeeSign)}
 
 6. Current Logged-In User Information:
    - Email: ${userEmail}
@@ -554,11 +559,10 @@ Instructions regarding User's Orders:
 - Strictly do NOT disclose orders belonging to other emails. Only disclose orders present in the 'User's Order History' block above, which matches their logged-in email.
 `;
 
-    // Voice calls ("Call us" button): short spoken replies built from the live catalogue
-    const isVoice = req.body.mode === 'voice';
+    // Voice calls ("Call us" button): short spoken replies
     let promptForModel = dynamicPrompt;
     if (isVoice) {
-      promptForModel = `${dynamicPrompt}\n${await buildVoiceRules(req.body.lang)}`;
+      promptForModel = `${dynamicPrompt}\n${buildVoiceRules(req.body.lang)}`;
     }
 
     // 1. Check if Gemini API key is configured
@@ -684,11 +688,9 @@ Instructions regarding User's Orders:
     let reply = "";
 
     if (query.includes('price') || query.includes('cost') || query.includes('rate') || query.includes('collect')) {
-      reply = "Our Makhana collection includes:\n" +
-              "• **Raw Makhana**: ₹79 (50g) | ₹139 (100g) | ₹899 (1kg)\n" +
-              "• **Salted Makhana**: ₹89 (50g) | ₹159 (100g) | ₹999 (1kg)\n" +
-              "• **Flavoured Makhana** (Peri Peri, Mint, Cheese): ₹99 (50g) | ₹179 (100g) | ₹1099 (1kg).\n" +
-              "All our foxnuts are water-cultivated and preservative-free!";
+      reply = products?.length
+        ? `Our products and prices:\n${products.map((p) => `• **${p.name}** (${STOCK_LABEL[p.status] || 'coming soon'}): ${packPrices(p, isVoice ? inSpokenRupees : inRupeeSign)}`).join('\n')}`
+        : "I can't load our prices right now. Please see the shop section of our website for current pack sizes and prices.";
     } else if (query.includes('coupon') || query.includes('discount') || query.includes('offer') || query.includes('promo')) {
       reply = "Yes! You can get **10% OFF** your first order by applying the coupon code **FRESHSTART10** during checkout. We also offer free delivery on orders above ₹499!";
     } else if (query.includes('shipping') || query.includes('delivery') || query.includes('charge')) {
