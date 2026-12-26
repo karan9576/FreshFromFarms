@@ -14,7 +14,11 @@ const { waitUntil } = require('@vercel/functions');
 connectDB().then((ok) => {
   if (!ok) return;
   require('./data/ensureCatalog')();
-  require('./data/ensureOrderIndex')();
+  // One-time database change: only the production backend (Render, or Vercel production)
+  // runs it, never a preview deployment, because previews share the production database.
+  if (!process.env.VERCEL || process.env.VERCEL_ENV === 'production') {
+    require('./data/ensureOrderIndex')();
+  }
 });
 
 const app = express();
@@ -64,7 +68,7 @@ app.use(cors({
 }));
 
 // Every API request waits for the database connection before any step that reads it
-// (login session, JWT user lookup, visit stats, routes) - matters right after a cold start.
+// (JWT user lookup, visit stats, routes) - matters right after a cold start.
 app.use('/api', connectDB.ensureDB);
 
 if (process.env.NODE_ENV === 'production') {

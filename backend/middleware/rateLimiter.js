@@ -1,11 +1,13 @@
+const net = require('net');
 const RateLimit = require('../models/RateLimit');
 
+// The client address as reported by the hosting proxy (Render / Vercel). In production
+// server.js sets 'trust proxy', so req.ip is the address the proxy saw, not a value the
+// visitor typed into X-Forwarded-For. Anything that isn't a plain IP is not used as a key.
 const getClientIp = (req) => {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (forwarded) {
-    return String(forwarded).split(',')[0].trim();
-  }
-  return req.socket?.remoteAddress || req.ip || '127.0.0.1';
+  let ip = String(req.ip || req.socket?.remoteAddress || '').trim();
+  if (ip.startsWith('::ffff:')) ip = ip.slice(7);
+  return net.isIP(ip) ? ip : 'unknown';
 };
 
 // Helper to parse env configs dynamically with fallbacks
@@ -58,20 +60,53 @@ const authRateLimiter = (req, res, next) => {
   const ipKey = `authip:${ip}`;
   const accountKey = normalizedAccount ? `authacct:${normalizedAccount}` : null;
 
-  const fresh = (doc) => (doc && now - new Date(doc.lastAttempt).getTime() <= config.authWindowMs
-    ? doc : { count: 0, lastAttempt: new Date(now) });
+  const keepMs = Math.max(config.authWindowMs, config.authBackoffMaxSec * 1000);
+
+  // Count this attempt atomically (simultaneous attempts are all counted) and get back
+  // the count and time of the previous attempt. A record older than the window restarts at 1.
+  const hit = (key) => RateLimit.findOneAndUpdate(
+    { _id: key },
+    [{
+      $set: {
+        prevLast: '$lastAttempt',
+        count: {
+          $cond: [
+            { $gt: [{ $ifNull: ['$lastAttempt', new Date(0)] }, new Date(now - config.authWindowMs)] },
+            { $add: [{ $ifNull: ['$count', 0] }, 1] },
+            1
+          ]
+        },
+        lastAttempt: new Date(now),
+        expiresAt: new Date(now + keepMs)
+      }
+    }],
+    { upsert: true, returnDocument: 'after', lean: true, updatePipeline: true }
+  );
+
+  // A refused attempt is not counted (as before): take it back off the count, and put
+  // the previous time back unless a newer attempt has already moved it on.
+  const undo = (key, doc) => RateLimit.updateOne(
+    { _id: key },
+    [{
+      $set: {
+        count: { $max: [{ $subtract: ['$count', 1] }, 0] },
+        lastAttempt: { $cond: [{ $eq: ['$lastAttempt', new Date(now)] }, { $ifNull: [doc.prevLast, '$lastAttempt'] }, '$lastAttempt'] }
+      }
+    }],
+    { updatePipeline: true }
+  ).catch(() => {});
 
   (async () => {
-    const [ipDoc, accountDoc] = await Promise.all([
-      RateLimit.findById(ipKey).lean(),
-      accountKey ? RateLimit.findById(accountKey).lean() : null
-    ]);
-    const ipRecord = fresh(ipDoc);
-    const accountRecord = accountKey ? fresh(accountDoc) : null;
+    const [ipDoc, accountDoc] = await Promise.all([hit(ipKey), accountKey ? hit(accountKey) : null]);
+
+    // Attempts made before this one (inside the window)
+    const before = (doc) => (doc.count > 1 ? { count: doc.count - 1, last: new Date(doc.prevLast).getTime() } : { count: 0, last: 0 });
+    const ipPrev = before(ipDoc);
+    const accountPrev = accountDoc ? before(accountDoc) : { count: 0, last: 0 };
 
     // Calculate excesses beyond threshold
-    const ipExcess = Math.max(0, ipRecord.count - config.authMaxIp + 1);
-    const accountExcess = accountRecord ? Math.max(0, accountRecord.count - config.authMaxAccount + 1) : 0;
+    const ipExcess = Math.max(0, ipPrev.count - config.authMaxIp + 1);
+    const accountExcess = accountDoc ? Math.max(0, accountPrev.count - config.authMaxAccount + 1) : 0;
     const maxExcess = Math.max(ipExcess, accountExcess);
 
     // If excess attempts occurred, enforce exponential backoff delay
@@ -80,13 +115,11 @@ const authRateLimiter = (req, res, next) => {
         config.authBackoffMaxSec,
         Math.round(config.authBackoffBaseSec * Math.pow(2, maxExcess - 1))
       );
-      const lastAttempt = Math.max(
-        new Date(ipRecord.lastAttempt).getTime(),
-        accountRecord ? new Date(accountRecord.lastAttempt).getTime() : 0
-      );
+      const lastAttempt = Math.max(ipPrev.last, accountPrev.last);
       const remainingWaitSec = delaySec - Math.floor((now - lastAttempt) / 1000);
 
       if (remainingWaitSec > 0) {
+        await Promise.all([undo(ipKey, ipDoc), accountDoc ? undo(accountKey, accountDoc) : null]);
         res.setHeader('Retry-After', remainingWaitSec);
         res.setHeader('X-RateLimit-Limit-IP', config.authMaxIp);
         res.setHeader('X-RateLimit-Limit-Account', config.authMaxAccount);
@@ -96,23 +129,6 @@ const authRateLimiter = (req, res, next) => {
         });
       }
     }
-
-    // Record this attempt (a record older than the window starts again from 1)
-    const record = (key, current) => RateLimit.updateOne(
-      { _id: key },
-      {
-        $set: {
-          count: current.count + 1,
-          lastAttempt: new Date(now),
-          expiresAt: new Date(now + Math.max(config.authWindowMs, config.authBackoffMaxSec * 1000))
-        }
-      },
-      { upsert: true }
-    );
-    await Promise.all([
-      record(ipKey, ipRecord),
-      accountKey ? record(accountKey, accountRecord) : null
-    ]);
 
     next();
   })().catch(failOpen('auth', next));

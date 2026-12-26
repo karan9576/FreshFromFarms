@@ -115,8 +115,8 @@ exports.verifyPayment = async (req, res) => {
         return res.status(400).json({ message: 'Cart does not match the payment. Please contact support with your payment ID.' });
       }
 
-      // 2. Save the verified order. The unique razorpayOrderId index means two
-      //    simultaneous confirmations of the same payment create only one order.
+      // 2. Save the verified order. With the unique razorpayOrderId index (applied by
+      //    data/ensureOrderIndex.js) two simultaneous confirmations create only one order.
       let newOrder;
       try {
         newOrder = await Order.create({
@@ -136,13 +136,18 @@ exports.verifyPayment = async (req, res) => {
         throw err;
       }
 
-      // 3. Count the revenue only once the order exists (so it is counted once per payment)
-      const today = new Date().toISOString().split('T')[0];
-      await Stat.findOneAndUpdate(
-        { date: today },
-        { $inc: { revenue: amountInRupees } },
-        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
-      );
+      // 3. Count the revenue only once the order exists (so it is counted once per payment).
+      //    The order is already saved, so a stats hiccup must not fail the customer's payment.
+      try {
+        const today = new Date().toISOString().split('T')[0];
+        await Stat.findOneAndUpdate(
+          { date: today },
+          { $inc: { revenue: amountInRupees } },
+          { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
+        );
+      } catch (err) {
+        console.error('[verifyPayment] Revenue stat not updated for order', newOrder._id, err.message);
+      }
 
       // 4. Send invoice confirmation email
       try {

@@ -18,7 +18,6 @@ const orderSchema = new mongoose.Schema({
   city: { type: String, required: true },
   state: { type: String, required: true },
   pincode: { type: String, required: true },
-  // Unique: one payment (Razorpay order) can only ever create one order
   // Unique index is managed by data/ensureOrderIndex.js (it replaces an older non-unique one)
   razorpayOrderId: { type: String, required: true },
   razorpayPaymentId: { type: String, required: true },

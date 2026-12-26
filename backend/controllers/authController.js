@@ -252,7 +252,7 @@ exports.login = async (req, res) => {
     );
 
     // Reset rate limiter failed attempt count on successful login
-    resetAuthAttempt(req, user.email);
+    await resetAuthAttempt(req, user.email);
 
     res.json({
       token,
@@ -325,7 +325,7 @@ exports.verifyEmail = async (req, res) => {
     );
 
     // Reset rate limiter failed attempt count on successful verification
-    resetAuthAttempt(req, user.email);
+    await resetAuthAttempt(req, user.email);
 
     res.json({
       token,
