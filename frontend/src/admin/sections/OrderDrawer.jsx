@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Copy, Mail, Phone, MapPin, CreditCard } from 'lucide-react';
+import { Copy, Mail, Phone, MapPin, CreditCard, TriangleAlert } from 'lucide-react';
 import { Drawer } from '../ui/Overlay';
 import { StatusBadge } from '../ui/Bits';
 import { ORDER_STATUSES } from '../lib/status';
@@ -66,6 +66,7 @@ export default function OrderDrawer({ order, onClose, onStatusChange }) {
             <tr><td colSpan={3}>Total</td><td className="is-num">{inr(order.totalAmount)}</td></tr>
           </tfoot>
         </table>
+        {order.couponNote && <p className="adm-coupon-note"><TriangleAlert size={15} /> {order.couponNote} Check before you pack it.</p>}
       </div>
 
       <div className="adm-drawer-section">

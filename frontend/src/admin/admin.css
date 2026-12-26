@@ -575,3 +575,4 @@
 .adm-coupon .adm-prow-meta { flex-wrap: wrap; }
 .adm-switch-hint { display: block; font-size: .78rem; font-weight: 400; color: var(--a-ink-2); }
 .adm-table tfoot tr.is-sub td { font-weight: 500; }
+.adm-coupon-note { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #fdf3dc; color: #7a4b00; font-size: .85rem; font-weight: 600; }

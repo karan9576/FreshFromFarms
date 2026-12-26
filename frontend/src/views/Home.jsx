@@ -771,7 +771,7 @@ export default function Home({ initialProducts }) {
           <div className="ff-footer-grid">
             <div className="ff-footer-brand">
               <Link href="/" className="ff-footer-logo" aria-label="FreshFromFarms home"><img src="/brand/logo-white.webp" alt="FreshFromFarms — Nature's Finest" /></Link>
-              <p>Direct-to-consumer premium organic Makhana (Fox Nuts) snacks, sourced straight from the farms of Bihar.</p>
+              <p>Direct-to-consumer premium raw Makhana (Fox Nuts), sourced straight from the farms of Bihar.</p>
               <button className="ff-btn ff-btn-lime" onClick={() => scrollTo('shop')}>Shop the range <ArrowRight size={16} /></button>
             </div>
             <div className="ff-footer-col">

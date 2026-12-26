@@ -6,16 +6,16 @@ import { faqs } from '../src/data/faq';
 export const revalidate = 60;
 
 export const metadata = {
-  title: 'FreshFromFarms | Buy Organic Makhana, Fox Nuts & Healthy Snacks Online India',
-  description: 'Buy raw organic Makhana (phool makhana, Indian fox nuts) online, direct from Bihar farms. 100% natural with nothing added. Free delivery on orders of ₹499 or more.',
+  title: 'FreshFromFarms | Buy Raw Makhana, Fox Nuts & Healthy Snacks Online India',
+  description: 'Buy raw Makhana (phool makhana, Indian fox nuts) online, direct from Bihar farms. 100% natural with nothing added. Free delivery on orders of ₹499 or more.',
   keywords: [
     'buy makhana',
     'buy makhana online',
     'freshfromfarms',
     'freshfromfarms shop',
     'fresh from farms makhana',
-    'organic makhana',
-    'organic makhana online',
+    'raw makhana',
+    'raw makhana online',
     'buy healthy',
     'buy healthy breakfast',
     'buy snacks',
@@ -27,7 +27,6 @@ export const metadata = {
     'water lily seeds buy online',
     'phool makhana online',
     'bihar makhana online',
-    'raw makhana online',
     'salted makhana online',
     'himalayan pink salt makhana',
     'peri peri makhana',
@@ -51,11 +50,11 @@ export const metadata = {
     canonical: 'https://www.freshfromfarms.shop',
   },
   openGraph: {
-    title: 'FreshFromFarms | Buy Organic Makhana & Healthy Snacks Online',
-    description: 'Buy raw organic Makhana (Indian fox nuts) online, direct from Bihar. 100% natural with nothing added.',
+    title: 'FreshFromFarms | Buy Raw Makhana & Healthy Snacks Online',
+    description: 'Buy raw Makhana (Indian fox nuts) online, direct from Bihar. 100% natural with nothing added.',
     url: 'https://www.freshfromfarms.shop',
     siteName: 'FreshFromFarms',
-    images: [{ url: '/hero_image.png', width: 1200, height: 630, alt: 'FreshFromFarms Organic Makhana Superfood Range' }],
+    images: [{ url: '/hero_image.png', width: 1200, height: 630, alt: 'FreshFromFarms Raw Makhana Superfood Range' }],
   },
   verification: {
     google: 'googleaaa2a88a8a24932c'

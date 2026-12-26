@@ -14,6 +14,7 @@ const orderSchema = new mongoose.Schema({
   // What the customer pays: items - discount + delivery. Orders from before coupons have neither.
   totalAmount: { type: Number, required: true },
   couponCode: { type: String },
+  couponNote: { type: String }, // set when a paid order broke a coupon rule; shown to the admin
   discount: { type: Number, default: 0 },
   deliveryCharge: { type: Number, default: 0 },
   phone: { type: String, required: true },

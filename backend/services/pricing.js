@@ -59,7 +59,8 @@ const buildBill = async (subtotal, { couponCode, user } = {}) => {
     delivery,
     total: subtotal - discount + delivery,
     coupon: checked.coupon ? { code: checked.coupon.code, label: couponLabel(checked.coupon) } : null,
-    couponError: checked.error || null
+    couponError: checked.error || null,
+    rules: checked.coupon || null // server only: the full coupon, for reserving it
   };
 };
 

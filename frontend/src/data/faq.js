@@ -8,7 +8,7 @@ export const faqs = [
     a: 'Makhana (Foxnuts) are edible puffed seeds of the Euryale ferox water lily plant, cultivated natively in pristine water ponds across Bihar, India. They are rich in protein, fiber, calcium, and antioxidants with a low glycemic index.'
   },
   {
-    q: 'Why buy organic Makhana directly from FreshFromFarms?',
+    q: 'Why buy Makhana directly from FreshFromFarms?',
     a: 'FreshFromFarms sources 100% natural, water-cultivated Makhana directly from Bihar water farms. It is sold raw, with no oil, salt or preservatives added, so you can eat it as it is or roast it at home your way.'
   },
   {

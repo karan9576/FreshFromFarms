@@ -482,13 +482,13 @@ exports.submitCallbackRequest = async (req, res) => {
 };
 
 const buildSystemPrompt = (products, money, offer) => `
-You are the official AI Customer Support Assistant for "FreshFromFarms", a premium brand selling high-quality organic Makhana (Indian Foxnuts / Water Lily Seeds).
+You are the official AI Customer Support Assistant for "FreshFromFarms", a premium brand selling high-quality raw Makhana (Indian Foxnuts / Water Lily Seeds).
 Respond politely, concisely, and helpfully based on the following verified information about FreshFromFarms:
 
 1. Brand Overview:
-   - "FreshFromFarms" sources premium, water-cultivated organic Makhana directly from the mineral-rich waters of Bihar, India.
+   - "FreshFromFarms" sources premium, water-cultivated Makhana directly from the mineral-rich waters of Bihar, India.
    - The makhana is raw (not roasted, no oil, salt or seasoning), 100% natural and preservative-free (0% added additives). Customers can eat it as it is or roast it at home.
-   - Never claim a GI tag, customer ratings or review numbers.
+   - Never claim a GI tag, organic certification (do not call the product organic, even if its description does), customer ratings or review numbers.
 
 2. Products and Collection:
 ${products?.length
@@ -730,9 +730,9 @@ Instructions regarding User's Orders:
         reply = "To check your order information, please **Log In** to your account. If you checked out as a guest, please use the **Track Orders** page in the navigation bar to search for guest orders by entering your email address.";
       }
     } else if (query.includes('preservative') || query.includes('organic') || query.includes('natural') || query.includes('bihar')) {
-      reply = "All FreshFromFarms foxnuts are harvested from the mineral-rich waters of Bihar, India. They are **100% organic**, water-cultivated, sold raw, and **100% preservative-free** with no added chemicals.";
+      reply = "All FreshFromFarms foxnuts are harvested from the mineral-rich waters of Bihar, India. They are **100% natural**, water-cultivated, sold raw, and **100% preservative-free** with no added chemicals.";
     } else {
-      reply = "Hello! I am your Fresh Farm Assistant. I can help you with questions about our organic Makhana prices, delivery fees, order tracking, compliance, and custom bulk inquiries. Ask me anything!";
+      reply = "Hello! I am your Fresh Farm Assistant. I can help you with questions about our Makhana prices, delivery fees, order tracking, compliance, and custom bulk inquiries. Ask me anything!";
     }
 
     res.json({ text: reply });

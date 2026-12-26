@@ -11,6 +11,7 @@ const isAuthenticated = (req, res, next) => {
 
 router.post('/quote', quoteRateLimiter, validateCreateOrder, paymentController.quoteCart);
 router.post('/order', authedRateLimiter, validateCreateOrder, paymentController.createOrder);
+router.post('/release', authedRateLimiter, paymentController.releaseCheckout);
 router.post('/verify', authedRateLimiter, validateVerifyPayment, paymentController.verifyPayment);
 router.post('/cod', authedRateLimiter, paymentController.createCodOrder);
 

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { pageSocial } from '../src/lib/seo';
 
-const description = 'This page could not be found. Browse organic Makhana from Bihar farms at FreshFromFarms.';
+const description = 'This page could not be found. Browse raw Makhana from Bihar farms at FreshFromFarms.';
 
 // Missing pages: tell search engines not to index them (and give no canonical),
 // overriding the "index, follow" and home-page canonical set in the root layout.

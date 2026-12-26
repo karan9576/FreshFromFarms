@@ -65,7 +65,7 @@ export async function generateMetadata(props) {
   if (!product) return { title: 'Product not found' };
   const info = PRODUCT_INFO[product.slug];
   const packs = product.variants.map((v) => v.weight);
-  const title = info ? `${info.fullName} ${packs.join(' & ')} | FreshFromFarms` : `${product.name} | FreshFromFarms Organic Makhana`;
+  const title = info ? `${info.fullName} ${packs.join(' & ')} | FreshFromFarms` : `${product.name} | FreshFromFarms Makhana`;
   const description = info
     ? `${product.available ? `Buy ${info.fullName.toLowerCase()}` : info.fullName} from Bihar: ${product.variants.map((v) => `${v.weight} ₹${v.price}`).join(', ')}. Nutrition facts, storage and how to roast.${product.available ? ' Delivery in 2 to 5 business days.' : ''}`
     : `${product.desc} Order online directly from FreshFromFarms Bihar water farms.`;
@@ -73,7 +73,7 @@ export async function generateMetadata(props) {
   return {
     title: { absolute: title },
     description,
-    keywords: [product.name, 'Organic Makhana', 'Buy Makhana Online', 'Bihar Foxnuts', 'Water Lily Seeds', 'Healthy Snacks', 'FreshFromFarms'],
+    keywords: [product.name, 'Raw Makhana', 'Buy Makhana Online', 'Bihar Foxnuts', 'Water Lily Seeds', 'Healthy Snacks', 'FreshFromFarms'],
     alternates: { canonical: canonicalUrl },
     openGraph: { title, description, url: canonicalUrl, siteName: 'FreshFromFarms', images: [{ url: abs(product.image), alt: product.name }], type: 'website' },
     twitter: { card: 'summary_large_image', title, description, images: [abs(product.image)] },
@@ -134,7 +134,7 @@ export default async function ProductDetailPage(props) {
 
         <div className="pp-grid">
           <div className="pp-media">
-            <img src={product.image} alt={`${product.name} - 100% Organic Water-Cultivated Bihar Makhana Foxnuts`} />
+            <img src={product.image} alt={`${product.name} - 100% Natural Water-Cultivated Bihar Makhana Foxnuts`} />
             {product.backImage && (
               <div className="pp-gallery">
                 <a href={product.image} target="_blank" rel="noreferrer" aria-label="Pack front"><img src={product.image} alt="" /></a>
@@ -145,7 +145,7 @@ export default async function ProductDetailPage(props) {
 
           <div>
             <div className="pp-badges">
-              <span className="pp-badge is-green"><Sprout size={14} /> 100% Organic & Preservative-Free</span>
+              <span className="pp-badge is-green"><Sprout size={14} /> 100% Natural & Preservative-Free</span>
               {product.status === 'coming_soon' && <span className="pp-badge is-soon"><Clock size={14} /> Coming Soon</span>}
               {product.status === 'out_of_stock' && <span className="pp-badge is-soon"><Clock size={14} /> Out of stock</span>}
             </div>

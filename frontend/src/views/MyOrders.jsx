@@ -260,7 +260,7 @@ export default function MyOrders() {
 
       {orders.length === 0 ? (
         <div className="glass-panel" style={{ textAlign: 'center', padding: '3rem' }}>
-          <p style={{ color: 'var(--text-muted)' }}>You haven't placed any orders yet. Fresh organic foxnuts are waiting!</p>
+          <p style={{ color: 'var(--text-muted)' }}>You haven't placed any orders yet. Fresh raw foxnuts are waiting!</p>
           <a href="/" className="btn-primary" style={{ textDecoration: 'none', display: 'inline-block', marginTop: '1.5rem' }}>Shop Now</a>
         </div>
       ) : (

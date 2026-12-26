@@ -9,16 +9,15 @@ import { fetchOffer } from '../src/lib/offer';
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://www.freshfromfarms.shop'),
   title: {
-    default: 'FreshFromFarms | Premium Organic Makhana & Water Lily Seeds',
+    default: 'FreshFromFarms | Premium Raw Makhana & Water Lily Seeds',
     template: '%s | FreshFromFarms'
   },
-  description: 'Buy 100% natural, water-cultivated organic Makhana (Indian Foxnuts / Water Lily Seeds) directly from pristine farms of Bihar. Raw, preservative-free fox nuts with nothing added.',
+  description: 'Buy 100% natural, water-cultivated Makhana (Indian Foxnuts / Water Lily Seeds) directly from pristine farms of Bihar. Raw, preservative-free fox nuts with nothing added.',
   keywords: [
     'Makhana',
-    'Organic Makhana',
+    'Raw Makhana',
     'Indian Foxnuts',
     'Water Lily Seeds',
-    'Raw Makhana',
     'Salted Makhana',
     'Flavoured Makhana',
     'Peri Peri Makhana',
@@ -40,15 +39,15 @@ export const metadata = {
     apple: '/makhana_favicon.png',
   },
   openGraph: {
-    title: 'FreshFromFarms | Premium Organic Makhana & Water Lily Seeds',
-    description: '100% Natural, Water-cultivated organic Makhana (Foxnuts) direct from Bihar water farms. Raw and preservative-free.',
+    title: 'FreshFromFarms | Premium Raw Makhana & Water Lily Seeds',
+    description: '100% Natural, Water-cultivated Makhana (Foxnuts) direct from Bihar water farms. Raw and preservative-free.',
     siteName: 'FreshFromFarms',
     images: [
       {
         url: '/hero_image.png',
         width: 1200,
         height: 630,
-        alt: 'FreshFromFarms Organic Makhana Collection',
+        alt: 'FreshFromFarms Raw Makhana Collection',
       },
     ],
     locale: 'en_IN',
@@ -56,8 +55,8 @@ export const metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'FreshFromFarms | Premium Organic Makhana',
-    description: '100% Natural organic water-cultivated Makhana (Foxnuts) direct from Bihar farms.',
+    title: 'FreshFromFarms | Premium Raw Makhana',
+    description: '100% Natural water-cultivated Makhana (Foxnuts) direct from Bihar farms.',
     images: ['/hero_image.png'],
   },
   robots: {

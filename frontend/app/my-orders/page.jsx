@@ -2,7 +2,7 @@ import MyOrders from '../../src/views/MyOrders';
 import { pageSocial } from '../../src/lib/seo';
 
 const title = 'Track Orders & Delivery Status';
-const description = 'Track your organic Makhana orders in real-time. Registered users and guests can verify order fulfillment, payment verification, and delivery timelines.';
+const description = 'Track your Makhana orders in real-time. Registered users and guests can verify order fulfillment, payment verification, and delivery timelines.';
 
 export const metadata = {
   title,

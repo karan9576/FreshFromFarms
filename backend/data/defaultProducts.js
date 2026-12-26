@@ -7,7 +7,7 @@ const FLAV = [{ weight: '50g', price: 99 }, { weight: '100g', price: 179 }, { we
 module.exports = [
   {
     slug: 'raw-makhana', name: 'Raw Makhana', flavour: 'Raw', tagline: 'Our first harvest', sortOrder: 1,
-    description: 'Premium, unprocessed organic fox nuts straight from our water farms.',
+    description: 'Premium, unprocessed fox nuts straight from our water farms.',
     details: '100% natural, unroasted water-cultivated raw makhana harvested directly from the water bodies of Bihar. Ideal for home roasting, kheer and traditional fasting recipes.',
     highlights: 'High protein, rich in calcium, low glycemic index',
     variants: RAW, defaultWeight: '100g', imageUrl: '/packs/raw.webp', backImageUrl: '/packs/raw-back.webp',

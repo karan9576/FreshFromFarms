@@ -2,7 +2,7 @@
 // openGraph replaces the layout's whole object, so pages build theirs from this.
 export const SITE_URL = 'https://www.freshfromfarms.shop';
 
-const DEFAULT_IMAGE = { url: '/hero_image.png', width: 1200, height: 630, alt: 'FreshFromFarms Organic Makhana Collection' };
+const DEFAULT_IMAGE = { url: '/hero_image.png', width: 1200, height: 630, alt: 'FreshFromFarms Raw Makhana Collection' };
 
 export function pageSocial({ title, description, path }) {
   return {

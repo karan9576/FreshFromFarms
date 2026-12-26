@@ -243,11 +243,42 @@ export default function AppShell({ children, offer = null }) {
     });
   };
 
+  const finishOrder = () => {
+    setCheckoutStep('success');
+    setTimeout(() => {
+      setCart([]);
+      removeCoupon();
+      setPhone('');
+      setEmail('');
+      setAddressLine1('');
+      setAddressLine2('');
+      setPincode('');
+      setCity('');
+      setStateVal('');
+      setIsCartOpen(false);
+      setCheckoutStep('idle');
+    }, 2000);
+  };
+
+  // The money is already taken here, so a dropped connection or a server hiccup is retried.
+  const confirmPayment = async (body) => {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await axios.post(`${apiURL}/payment/verify`, body, { withCredentials: true });
+      } catch (err) {
+        if (attempt === 4 || (err.response && err.response.status < 500 && err.response.status !== 429)) throw err;
+        await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+      }
+    }
+  };
+
   const handleCheckout = async () => {
     if (!email || !phone || !addressLine1 || !pincode || !city || !stateVal) {
       alert('Please fill out all mandatory fields (Email, Mobile, Address Line 1, PIN code, City, and State) before checking out.');
       return;
     }
+
+    const shippingInfo = { email, phone, addressLine1, addressLine2, city, state: stateVal, pincode };
 
     try {
       setCheckoutStep('processing');
@@ -267,12 +298,19 @@ export default function AppShell({ children, offer = null }) {
           couponCode: couponCode || undefined,
           phone: phone ? phone.trim() : undefined,
           pincode: pincode ? pincode.trim() : undefined,
-          address: addressLine1 ? addressLine1.trim() : undefined
+          address: addressLine1 ? addressLine1.trim() : undefined,
+          shippingInfo
         },
         { withCredentials: true }
       );
       
       const order = orderResponse.data;
+      // An earlier payment for this cart had gone through without being confirmed: it is now
+      if (order.alreadyPaid) {
+        finishOrder();
+        return;
+      }
+      let paid = false;
       
       // Clean Razorpay options (order_id automatically provides amount & currency on Razorpay servers)
       const options = {
@@ -284,53 +322,32 @@ export default function AppShell({ children, offer = null }) {
         modal: {
           ondismiss: function () {
             setCheckoutStep('idle');
+            // Frees a limited coupon, so the customer can change the cart and try again
+            if (couponCode && !paid) axios.post(`${apiURL}/payment/release`, { orderId: order.id }, { withCredentials: true }).catch(() => {});
           }
         },
+        ...(order.timeout ? { timeout: order.timeout } : {}),
         handler: async function (response) {
+          paid = true;
           setCheckoutStep('processing');
           try {
-            const verifyRes = await axios.post(
-              `${apiURL}/payment/verify`,
-              {
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-                cartItems: orderLines,
-                shippingInfo: {
-                  email,
-                  phone,
-                  addressLine1,
-                  addressLine2,
-                  city,
-                  state: stateVal,
-                  pincode
-                }
-              },
-              { withCredentials: true }
-            );
+            const verifyRes = await confirmPayment({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              cartItems: orderLines,
+              shippingInfo
+            });
             
             if (verifyRes.status === 200) {
-              setCheckoutStep('success');
-              setTimeout(() => {
-                setCart([]);
-                removeCoupon();
-                setPhone('');
-                setEmail('');
-                setAddressLine1('');
-                setAddressLine2('');
-                setPincode('');
-                setCity('');
-                setStateVal('');
-                setIsCartOpen(false);
-                setCheckoutStep('idle');
-              }, 2000);
+              finishOrder();
             } else {
               alert('Payment signature verification failed.');
               setCheckoutStep('idle');
             }
           } catch (err) {
             console.error('Payment Verification Error:', err);
-            alert('Error verifying transaction authentication signature.');
+            alert(`Your payment (${response.razorpay_payment_id}) went through, but we could not confirm the order. Please do not pay again. Contact us with this payment ID.`);
             setCheckoutStep('idle');
           }
         },

@@ -3,7 +3,11 @@ const crypto = require('crypto');
 const Stat = require('../models/Stat');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
+const Checkout = require('../models/Checkout');
 const { buildBill } = require('../services/pricing');
+const couponHold = require('../services/couponHold');
+
+const CHECKOUT_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 
 const getRazorpayInstance = () => {
   const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
@@ -67,7 +71,8 @@ exports.quoteCart = async (req, res) => {
   try {
     const priced = await priceCart(req.body.cartItems);
     if (priced.error) return res.status(400).json({ message: priced.error });
-    res.json(await buildBill(priced.total, { couponCode: req.body.couponCode, user: req.user }));
+    const { rules, ...bill } = await buildBill(priced.total, { couponCode: req.body.couponCode, user: req.user });
+    res.json(bill);
   } catch (error) {
     console.error('Error pricing cart:', error.message);
     res.status(500).json({ message: 'Could not work out your total. Please try again.' });
@@ -75,10 +80,15 @@ exports.quoteCart = async (req, res) => {
 };
 
 exports.createOrder = async (req, res) => {
+  let holdToken = null;
   try {
     const priced = await priceCart(req.body.cartItems);
     if (priced.error) {
       return res.status(400).json({ message: priced.error });
+    }
+    // Checked before paying: the same details are required to record the order afterwards.
+    if (req.body.shippingInfo && !shippingIsValid(cleanShipping(req.body.shippingInfo))) {
+      return res.status(400).json({ message: 'Please check your email, mobile number, PIN code and address.' });
     }
     const bill = await buildBill(priced.total, { couponCode: req.body.couponCode, user: req.user });
     if (bill.couponError) {
@@ -86,19 +96,184 @@ exports.createOrder = async (req, res) => {
     }
 
     const { instance, keyId } = getRazorpayInstance();
+    const reply = (order) => res.json({ ...order, key: keyId, timeout: couponHold.PAY_WINDOW_SEC });
+
+    const cartKey = crypto.createHash('sha256').update(JSON.stringify([priced.items, bill.total])).digest('hex');
+    const hold = await couponHold.acquire({ coupon: bill.rules, user: req.user, cartKey });
+    if (hold.error) {
+      return res.status(400).json({ message: hold.error, couponError: true });
+    }
+    if (hold.reuseOrderId) {
+      // Razorpay accepts one successful payment per order, so sharing it gives one discount.
+      const open = await instance.orders.fetch(hold.reuseOrderId);
+      if (open.status === 'paid') {
+        // Already paid, but the confirmation never reached us (lost connection, closed tab).
+        // Record it now instead of asking the customer to pay again.
+        const { items = [] } = await instance.orders.fetchPayments(open.id);
+        const payment = items.find((p) => p.status === 'captured');
+        const shipping = cleanShipping(req.body.shippingInfo);
+        if (payment && shippingIsValid(shipping)) {
+          const { orderId } = await recordPaidOrder({ razorpayOrderId: open.id, razorpayPaymentId: payment.id, shipping, cartItems: req.body.cartItems, user: req.user, instance });
+          if (orderId) return res.json({ alreadyPaid: true, orderId });
+        }
+        return res.status(400).json({ message: 'You have already paid for this cart. Please contact support so we can confirm your order.' });
+      }
+      await couponHold.extend(open.id);
+      return reply(open);
+    }
+    holdToken = hold.token || null;
+    if (holdToken) {
+      // An order saved while we were reserving counts too (it is saved before its hold is freed).
+      const again = await buildBill(priced.total, { couponCode: req.body.couponCode, user: req.user });
+      if (again.couponError) {
+        await couponHold.release({ token: holdToken });
+        return res.status(400).json({ message: again.couponError, couponError: true });
+      }
+    }
+
     const order = await instance.orders.create({
       amount: Math.round(bill.total * 100), // INR -> paise
       currency: 'INR',
       receipt: `receipt_${Date.now()}`,
-      // Kept on the payment itself, which only this server can write. The bill agreed here is
-      // the one recorded after payment, even if the coupon is changed or runs out in between.
+      // A readable copy on the payment, and the fallback if the saved checkout is missing
       notes: { coupon: bill.coupon?.code || '', discount: String(bill.discount), delivery: String(bill.delivery) }
     });
-    res.json({ ...order, key: keyId });
+    await Checkout.create({
+      _id: order.id,
+      user: req.user?._id,
+      userEmail: req.user?.email,
+      items: priced.items,
+      discount: bill.discount,
+      delivery: bill.delivery,
+      total: bill.total,
+      coupon: bill.rules ? {
+        code: bill.rules.code,
+        firstOrderOnly: bill.rules.firstOrderOnly,
+        oncePerCustomer: bill.rules.oncePerCustomer,
+        usageLimit: bill.rules.usageLimit
+      } : undefined,
+      expiresAt: new Date(Date.now() + CHECKOUT_KEEP_MS)
+    });
+    if (holdToken) await couponHold.attach(holdToken, order.id);
+    reply(order);
   } catch (error) {
+    if (holdToken) await couponHold.release({ token: holdToken });
     console.error('Error creating Razorpay order:', error?.error?.description || error.message);
     res.status(500).json({ message: 'Error creating payment order. Please try again.' });
   }
+};
+
+// The customer closed the payment window: free the coupon so they can change the cart and retry.
+exports.releaseCheckout = async (req, res) => {
+  const orderId = typeof req.body?.orderId === 'string' ? req.body.orderId.trim() : '';
+  try {
+    // A paid order keeps its reservation: paying again with the same cart then records it.
+    if (orderId && (await getRazorpayInstance().instance.orders.fetch(orderId))?.status !== 'paid') {
+      await couponHold.closeWindow(orderId);
+    }
+  } catch (error) {
+    console.error('[Coupons] Could not close a payment window:', error?.error?.description || error.message);
+  }
+  res.json({ ok: true });
+};
+
+// The bill for a paid Razorpay order: the one saved at the start of the payment or, for payments
+// started before those were saved, the cart priced again and matched to the amount paid.
+const paidBill = async (razorpayOrderId, cartItems, instance) => {
+  const checkout = await Checkout.findById(razorpayOrderId).lean();
+  if (checkout) {
+    return { checkout, items: checkout.items, total: checkout.total, discount: checkout.discount, delivery: checkout.delivery, couponCode: checkout.coupon?.code };
+  }
+  const priced = await priceCart(cartItems, { paid: true });
+  if (priced.error) return { error: 'Order details are incomplete. Please contact support with your payment ID.' };
+  const paid = await instance.orders.fetch(razorpayOrderId);
+  const notes = paid.notes || {};
+  const discount = Number(notes.discount) || 0;
+  const delivery = Number(notes.delivery) || 0;
+  if (Math.round((priced.total - discount + delivery) * 100) !== paid.amount) {
+    console.error('[verifyPayment] Cart does not match paid amount', razorpayOrderId);
+    return { error: 'Cart does not match the payment. Please contact support with your payment ID.' };
+  }
+  return { items: priced.items, total: paid.amount / 100, discount, delivery, couponCode: notes.coupon || undefined };
+};
+
+// Saves the order for a payment that has gone through, once. Returns { orderId } or { error }.
+const recordPaidOrder = async ({ razorpayOrderId, razorpayPaymentId, shipping, cartItems, user, instance }) => {
+  // A payment can only create one order
+  const existing = await Order.findOne({ razorpayOrderId: razorpayOrderId });
+  if (existing) {
+    return { orderId: existing._id };
+  }
+
+  if (!shippingIsValid(shipping)) {
+    return { error: 'Order details are incomplete. Please contact support with your payment ID.' };
+  }
+
+  // 1. The bill this payment was for
+  const bill = await paidBill(razorpayOrderId, cartItems, instance);
+  if (bill.error) {
+    return { error: bill.error };
+  }
+  const amountInRupees = bill.total;
+
+  // 2. Save the verified order. With the unique razorpayOrderId index (applied by
+  //    data/ensureOrderIndex.js) two simultaneous confirmations create only one order.
+  let newOrder;
+  try {
+    newOrder = await Order.create({
+      user: user?._id || bill.checkout?.user || null,
+      ...shipping,
+      items: bill.items,
+      totalAmount: amountInRupees,
+      ...(bill.couponCode ? { couponCode: bill.couponCode } : {}),
+      discount: bill.discount,
+      deliveryCharge: bill.delivery,
+      razorpayOrderId,
+      razorpayPaymentId,
+      status: 'Paid'
+    });
+  } catch (err) {
+    if (err && err.code === 11000) {
+      const already = await Order.findOne({ razorpayOrderId: razorpayOrderId });
+      if (already) return { orderId: already._id };
+    }
+    throw err;
+  }
+
+  // The order now counts as a use of the coupon, so its reservation can go.
+  if (bill.checkout?.coupon?.code) {
+    await couponHold.release({ orderId: razorpayOrderId });
+    try {
+      const note = await couponHold.overuseNote(newOrder, bill.checkout);
+      if (note) await Order.updateOne({ _id: newOrder._id }, { $set: { couponNote: note } });
+    } catch (err) {
+      console.error('[verifyPayment] Coupon check failed for order', newOrder._id, err.message);
+    }
+  }
+
+  // 3. Count the revenue only once the order exists (so it is counted once per payment).
+  //    The order is already saved, so a stats hiccup must not fail the customer's payment.
+  try {
+    const today = new Date().toISOString().split('T')[0];
+    await Stat.findOneAndUpdate(
+      { date: today },
+      { $inc: { revenue: amountInRupees } },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
+    );
+  } catch (err) {
+    console.error('[verifyPayment] Revenue stat not updated for order', newOrder._id, err.message);
+  }
+
+  // 4. Send invoice confirmation email
+  try {
+    const emailService = require('../services/emailService');
+    emailService.sendInBackground(emailService.sendOrderConfirmationEmail(newOrder), 'Order confirmation');
+    emailService.sendInBackground(emailService.sendAdminNewOrderNotification(newOrder), 'Admin order alert');
+  } catch (err) {
+    console.error('Error triggering order confirmation email notification:', err);
+  }
+
+  return { orderId: newOrder._id };
 };
 
 exports.verifyPayment = async (req, res) => {
@@ -115,76 +290,16 @@ exports.verifyPayment = async (req, res) => {
       crypto.timingSafeEqual(Buffer.from(razorpay_signature), Buffer.from(expectedSign));
 
     if (sigOk) {
-      // A payment can only create one order
-      const existing = await Order.findOne({ razorpayOrderId: razorpay_order_id });
-      if (existing) {
-        return res.json({ message: 'Payment verified successfully', orderId: existing._id });
-      }
-
-      const shipping = cleanShipping(shippingInfo);
-      const priced = await priceCart(cartItems, { paid: true });
-      if (priced.error || !shippingIsValid(shipping)) {
-        return res.status(400).json({ message: 'Order details are incomplete. Please contact support with your payment ID.' });
-      }
-
-      // 1. Fetch order details to get transaction amount (converted to INR)
-      const orderDetails = await instance.orders.fetch(razorpay_order_id);
-      const amountInRupees = (orderDetails.amount || 0) / 100;
-      const notes = orderDetails.notes || {};
-      const discount = Number(notes.discount) || 0;
-      const deliveryCharge = Number(notes.delivery) || 0;
-      if (Math.round((priced.total - discount + deliveryCharge) * 100) !== orderDetails.amount) {
-        console.error('[verifyPayment] Cart does not match paid amount', razorpay_order_id);
-        return res.status(400).json({ message: 'Cart does not match the payment. Please contact support with your payment ID.' });
-      }
-
-      // 2. Save the verified order. With the unique razorpayOrderId index (applied by
-      //    data/ensureOrderIndex.js) two simultaneous confirmations create only one order.
-      let newOrder;
-      try {
-        newOrder = await Order.create({
-          user: req.user ? req.user._id : null,
-          ...shipping,
-          items: priced.items,
-          totalAmount: amountInRupees,
-          ...(notes.coupon ? { couponCode: notes.coupon } : {}),
-          discount,
-          deliveryCharge,
-          razorpayOrderId: razorpay_order_id,
-          razorpayPaymentId: razorpay_payment_id,
-          status: 'Paid'
-        });
-      } catch (err) {
-        if (err && err.code === 11000) {
-          const already = await Order.findOne({ razorpayOrderId: razorpay_order_id });
-          if (already) return res.json({ message: 'Payment verified successfully', orderId: already._id });
-        }
-        throw err;
-      }
-
-      // 3. Count the revenue only once the order exists (so it is counted once per payment).
-      //    The order is already saved, so a stats hiccup must not fail the customer's payment.
-      try {
-        const today = new Date().toISOString().split('T')[0];
-        await Stat.findOneAndUpdate(
-          { date: today },
-          { $inc: { revenue: amountInRupees } },
-          { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
-        );
-      } catch (err) {
-        console.error('[verifyPayment] Revenue stat not updated for order', newOrder._id, err.message);
-      }
-
-      // 4. Send invoice confirmation email
-      try {
-        const emailService = require('../services/emailService');
-        emailService.sendInBackground(emailService.sendOrderConfirmationEmail(newOrder), 'Order confirmation');
-        emailService.sendInBackground(emailService.sendAdminNewOrderNotification(newOrder), 'Admin order alert');
-      } catch (err) {
-        console.error('Error triggering order confirmation email notification:', err);
-      }
-
-      return res.json({ message: 'Payment verified successfully', orderId: newOrder._id });
+      const result = await recordPaidOrder({
+        razorpayOrderId: razorpay_order_id,
+        razorpayPaymentId: razorpay_payment_id,
+        shipping: cleanShipping(shippingInfo),
+        cartItems,
+        user: req.user,
+        instance
+      });
+      if (result.error) return res.status(400).json({ message: result.error });
+      return res.json({ message: 'Payment verified successfully', orderId: result.orderId });
     } else {
       return res.status(400).json({ message: 'Invalid signature sent!' });
     }
@@ -208,18 +323,17 @@ exports.createCodOrder = async (req, res) => {
     if (!shippingIsValid(shipping)) {
       return res.status(400).json({ message: 'Please fill in all delivery details.' });
     }
-    const bill = await buildBill(priced.total, { couponCode: req.body.couponCode, user: req.user });
-    if (bill.couponError) {
-      return res.status(400).json({ message: bill.couponError, couponError: true });
+    // Unpaid orders would use up limited codes, so coupons are for online payment only.
+    if (req.body.couponCode) {
+      return res.status(400).json({ message: 'Coupons work with online payment only.', couponError: true });
     }
+    const bill = await buildBill(priced.total);
 
     const newOrder = await Order.create({
       user: req.user._id,
       ...shipping,
       items: priced.items,
       totalAmount: bill.total,
-      ...(bill.coupon ? { couponCode: bill.coupon.code } : {}),
-      discount: bill.discount,
       deliveryCharge: bill.delivery,
       // Unique per order (the field has a unique index)
       razorpayOrderId: `COD_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`,
