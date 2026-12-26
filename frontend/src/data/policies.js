@@ -6,13 +6,13 @@ export const POLICIES = [
   { href: '/terms', label: 'Terms of use' },
 ];
 
-// Shown on the privacy and terms pages. Indian e-commerce rules ask for the officer's name:
-// add it here and it appears on both pages.
-export const GRIEVANCE_NAME = '';
+// Shown on the privacy and terms pages. Indian e-commerce rules require the officer's
+// name, designation and contact details on the site.
 export const GRIEVANCE_SECTION = {
   title: 'Complaints',
   points: [
-    `${GRIEVANCE_NAME ? `Our Grievance Officer is ${GRIEVANCE_NAME}.` : 'Address your complaint to the Grievance Officer.'} Use the email, phone or postal address at the end of this page.`,
+    'Grievance Officer: Karan Kumar.',
+    'Phone: +91 95766 00246. Email: care.freshfromfarms@gmail.com.',
     'We confirm that we have received your complaint within 48 hours and resolve it within one month.',
     'You can also call the National Consumer Helpline on 1915.',
   ],
