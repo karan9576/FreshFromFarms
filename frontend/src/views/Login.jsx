@@ -67,9 +67,9 @@ export default function Login({ setUser }) {
           if (setUser) setUser(res.data.user);
           
           if (res.data.user.isAdmin) {
-            navigate('/admin');
+            router.push('/admin');
           } else {
-            navigate('/');
+            router.push('/');
           }
         }
       } catch (err) {
@@ -95,9 +95,9 @@ export default function Login({ setUser }) {
         if (setUser) setUser(res.data.user);
 
         if (res.data.user.isAdmin) {
-          navigate('/admin');
+          router.push('/admin');
         } else {
-          navigate('/');
+          router.push('/');
         }
       } catch (err) {
         if (err.response?.status === 403 && err.response?.data?.requiresVerification) {
@@ -128,9 +128,9 @@ export default function Login({ setUser }) {
       if (setUser) setUser(res.data.user);
       
       if (res.data.user.isAdmin) {
-        navigate('/admin');
+        router.push('/admin');
       } else {
-        navigate('/');
+        router.push('/');
       }
     } catch (err) {
       setLocalError(err.response?.data?.message || 'Verification failed. Please try again.');
