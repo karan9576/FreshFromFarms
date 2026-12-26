@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useState, useEffect, createContext, useContext } from 'react';
 import Navbar from './Navbar';
 import AnnouncementBar from './AnnouncementBar';
@@ -11,6 +12,7 @@ import { usePathname } from 'next/navigation';
 
 import { getApiUrl } from '../utils/api';
 import { deliveryCharge, FREE_DELIVERY_FROM } from '../data/delivery';
+import { RETURNS_SHORT } from '../data/returns';
 
 const AppContext = createContext();
 
@@ -537,6 +539,7 @@ export default function AppShell({ children, offer = null }) {
               {checkoutStep === 'processing' ? 'Processing...' : 'Proceed to Checkout'}
             </button>
             <p className="ffc-secure"><ShieldCheck size={14} /> Secure payment by Razorpay</p>
+            <p className="ffc-policy">{RETURNS_SHORT} <Link href="/returns" onClick={() => setIsCartOpen(false)}>See policy</Link></p>
           </div>
         )}
       </aside>

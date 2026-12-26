@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { BadgeCheck, Clock, Plus, ShieldCheck, Sprout, Truck } from 'lucide-react';
 import { fetchCatalog, fetchProduct } from '../../../src/lib/catalog';
 import { PRODUCT_INFO } from '../../../src/data/productInfo';
+import { RETURNS_SHORT } from '../../../src/data/returns';
 import { FREE_DELIVERY_FROM } from '../../../src/data/delivery';
 import ProductBuy from './ProductBuy';
 
@@ -105,6 +106,12 @@ export default async function ProductDetailPage(props) {
       price: v.price,
       availability: `https://schema.org/${availability}`,
       itemCondition: 'https://schema.org/NewCondition',
+      hasMerchantReturnPolicy: {
+        '@type': 'MerchantReturnPolicy',
+        applicableCountry: 'IN',
+        returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
+        merchantReturnLink: `${SITE}/returns`,
+      },
     })),
   };
   const breadcrumbJsonLd = {
@@ -190,6 +197,7 @@ export default async function ProductDetailPage(props) {
               <div className="pp-perk"><BadgeCheck size={18} /> Sourced from Bihar farms</div>
               <div className="pp-perk"><ShieldCheck size={18} /> FSSAI licensed</div>
             </div>
+            <p className="pp-policy">{RETURNS_SHORT} Damaged or wrong packs are replaced. <Link href="/returns">Returns policy</Link> · <Link href="/shipping">Shipping policy</Link></p>
           </div>
         </div>
 

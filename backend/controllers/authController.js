@@ -8,6 +8,7 @@ const Order = require('../models/Order');
 const TtsUsage = require('../models/TtsUsage');
 const emailService = require('../services/emailService');
 const { FREE_DELIVERY_FROM, DELIVERY_PERCENT, deliveryCharge, couponLabel, amountOff, getSiteOffer } = require('../services/pricing');
+const { RETURN_POLICY } = require('../data/returnPolicy');
 const { resetAuthAttempt } = require('../middleware/rateLimiter');
 
 const { JWT_SECRET } = require('../config/secrets');
@@ -512,11 +513,12 @@ ${offer
    - Registered users can track orders in their customer dashboard.
    - Guest users can track orders on the "Track Orders" page by entering their email address.
    - Payment is securely handled online via Razorpay.
+   - Returns and cancellation: ${RETURN_POLICY} We give a replacement, not a refund. Full policy: the Returns policy page on the website.
 
 Guidelines:
 - Keep answers under 3-4 sentences when possible.
 - **Strict Grounding Rule**: You must ONLY answer questions using the verified facts provided above. Do not hallucinate, speculate, or use external knowledge to make assumptions about FreshFromFarms products, stock availability, shipping policies, returns, or operations.
-- If the customer asks about something NOT explicitly detailed in the verified facts (e.g. customized bulk deals, refund timeframes, product details not listed), you MUST respond exactly: *"I apologize, but I do not have verified information regarding that query. Please submit a request on our Contact form or reach out to our team at care.freshfromfarms@gmail.com, and we will call you back within 1 hour."*
+- If the customer asks about something NOT explicitly detailed in the verified facts (e.g. customized bulk deals, product details not listed), you MUST respond exactly: *"I apologize, but I do not have verified information regarding that query. Please submit a request on our Contact form or reach out to our team at care.freshfromfarms@gmail.com, and we will call you back within 1 hour."*
 - If a user asks about something unrelated to the brand, gently redirect them back to FreshFromFarms.
 - Use formatting (bullet points, bold text) to make your answers easy to scan.
 `;
@@ -695,7 +697,9 @@ Instructions regarding User's Orders:
     const query = lastUserMessage.toLowerCase();
     let reply = "";
 
-    if (query.includes('price') || query.includes('cost') || query.includes('rate') || query.includes('collect')) {
+    if (/return|refund|cancel|replace|damag|broken|expired|wrong (item|product|pack|order)/.test(query)) {
+      reply = RETURN_POLICY;
+    } else if (query.includes('price') || query.includes('cost') || query.includes('rate') || query.includes('collect')) {
       reply = products?.length
         ? `Our products and prices:\n${products.map((p) => `• **${p.name}** (${STOCK_LABEL[p.status] || 'coming soon'}): ${packPrices(p, money)}`).join('\n')}`
         : "I can't load our prices right now. Please see the shop section of our website for current pack sizes and prices.";

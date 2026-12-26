@@ -1,6 +1,7 @@
 // Shared FAQ content: rendered on the homepage and emitted as FAQPage JSON-LD in app/layout.jsx.
 // Keep both in sync by editing only this file.
 import { DELIVERY_TEXT } from './delivery';
+import { RETURNS_TEXT } from './returns';
 
 export const faqs = [
   {
@@ -18,5 +19,9 @@ export const faqs = [
   {
     q: 'What are the delivery times and shipping fees?',
     a: `${DELIVERY_TEXT} Standard delivery takes 2 to 5 business days depending on location.`
+  },
+  {
+    q: 'Can I return or cancel my order?',
+    a: RETURNS_TEXT
   }
 ];

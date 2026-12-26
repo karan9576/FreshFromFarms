@@ -21,5 +21,6 @@ export default async function sitemap() {
       priority: 1.0,
     },
     ...productRoutes,
+    ...['returns', 'shipping'].map((path) => ({ url: `${baseUrl}/${path}`, lastModified: new Date('2026-12-26'), changeFrequency: 'yearly', priority: 0.3 })),
   ];
 }

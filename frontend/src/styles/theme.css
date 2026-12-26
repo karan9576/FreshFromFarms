@@ -1310,6 +1310,17 @@ body {
 .ffc-row { display: flex; gap: 0.6rem; }
 
 .ffc-foot { padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom)); background: var(--ff-white); border-top: 1px solid var(--ff-line); box-shadow: 0 -12px 30px -18px rgba(10, 46, 24, 0.25); }
+.ffc-policy { margin: 0.35rem 0 0; text-align: center; font-size: 0.76rem; color: var(--ff-muted); }
+.ffc-policy a, .pp-policy a, .policy a { color: var(--ff-forest); font-weight: 700; }
+.pp-policy { margin-top: 1rem; font-size: 0.85rem; color: var(--ff-muted); }
+.policy h1 { margin-bottom: 1rem; }
+.policy > :not(.pp-crumbs) { max-width: 720px; }
+.policy-intro { font-size: 1.05rem; line-height: 1.65; color: var(--ff-muted); }
+.policy section { margin-top: 2rem; }
+.policy h2 { margin-bottom: 0.6rem; font-size: 1.2rem; color: var(--ff-forest); }
+.policy ul { margin: 0; padding-left: 1.2rem; list-style: disc; }
+.policy li { margin-bottom: 0.45rem; line-height: 1.6; color: var(--ff-ink); }
+.policy-foot { margin-top: 2.5rem; font-size: 0.85rem; color: var(--ff-muted); }
 .ffc-coupon { display: flex; gap: 0.5rem; margin-bottom: 0.7rem; }
 .ffc-coupon input { flex: 1; min-width: 0; padding: 0.6rem 0.85rem; border-radius: 12px; border: 1px solid var(--ff-line); background: var(--ff-cream); font: inherit; font-size: 0.88rem; font-weight: 700; letter-spacing: 0.04em; color: var(--ff-ink); }
 .ffc-coupon input::placeholder { color: var(--ff-muted); font-weight: 500; letter-spacing: 0; }

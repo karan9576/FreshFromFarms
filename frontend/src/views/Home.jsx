@@ -781,6 +781,8 @@ export default function Home({ initialProducts }) {
               <a href="#why">Why makhana</a>
               <a href="#faq">FAQ</a>
               <Link href="/my-orders">Track orders</Link>
+              <Link href="/shipping">Shipping policy</Link>
+              <Link href="/returns">Returns policy</Link>
             </div>
             <div className="ff-footer-col">
               <h4>Flavours</h4>

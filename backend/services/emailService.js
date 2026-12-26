@@ -1,3 +1,4 @@
+const { RETURN_POLICY } = require('../data/returnPolicy');
 const axios = require('axios');
 const nodemailer = require('nodemailer');
 
@@ -173,6 +174,8 @@ exports.sendOrderConfirmationEmail = async (order) => {
             ${order.addressLine2 ? `<strong>Address Line 2:</strong> ${esc(order.addressLine2)}<br/>` : ''}
             <strong>Location:</strong> ${esc(order.city)}, ${esc(order.state)} - <strong>${esc(order.pincode)}</strong>
           </p>
+
+          <p style="color: #7f8c8d; font-size: 13px; line-height: 1.5; margin: 0 0 25px;"><strong>Please check your pack on delivery.</strong> ${RETURN_POLICY}</p>
 
           <!-- Button -->
           <div style="text-align: center; margin-bottom: 10px;">
