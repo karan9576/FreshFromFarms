@@ -5,6 +5,7 @@ import Link from 'next/link';
 import axios from 'axios';
 import { getApiUrl } from '../utils/api';
 import { faqs } from '../data/faq';
+import { POLICIES } from '../data/policies';
 import {
   ArrowRight, ArrowUpRight, Clock, Sprout, Dumbbell, Wheat, BadgeCheck,
   Phone, Mail, ShieldCheck, Check, X, Plus, MapPin, Hand, Flame, Sparkles,
@@ -781,8 +782,7 @@ export default function Home({ initialProducts }) {
               <a href="#why">Why makhana</a>
               <a href="#faq">FAQ</a>
               <Link href="/my-orders">Track orders</Link>
-              <Link href="/shipping">Shipping policy</Link>
-              <Link href="/returns">Returns policy</Link>
+              {POLICIES.map((p) => <Link key={p.href} href={p.href}>{p.label}</Link>)}
             </div>
             <div className="ff-footer-col">
               <h4>Flavours</h4>

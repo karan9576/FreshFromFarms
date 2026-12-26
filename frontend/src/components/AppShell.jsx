@@ -539,7 +539,7 @@ export default function AppShell({ children, offer = null }) {
               {checkoutStep === 'processing' ? 'Processing...' : 'Proceed to Checkout'}
             </button>
             <p className="ffc-secure"><ShieldCheck size={14} /> Secure payment by Razorpay</p>
-            <p className="ffc-policy">{RETURNS_SHORT} <Link href="/returns" onClick={() => setIsCartOpen(false)}>See policy</Link></p>
+            <p className="ffc-policy">{RETURNS_SHORT} <Link href="/returns" onClick={() => setIsCartOpen(false)}>See policy</Link><br />By ordering you agree to our <Link href="/terms" onClick={() => setIsCartOpen(false)}>terms</Link> and <Link href="/privacy" onClick={() => setIsCartOpen(false)}>privacy policy</Link>.</p>
           </div>
         )}
       </aside>

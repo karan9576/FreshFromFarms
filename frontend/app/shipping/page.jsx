@@ -28,9 +28,8 @@ export default function Page() {
           ],
         },
         { title: 'Delivery time', points: ['Standard delivery takes 2 to 5 business days, depending on your location.'] },
-        { title: 'Track your order', points: ['Open Track Orders on our website. Sign in, or enter the email address you used for the order.'] },
+        { title: 'Track your order', points: ['Open Track Orders on our website. Sign in, or enter your order ID and the email address you used for the order. Both are in your confirmation email.'] },
       ]}
-      other={{ href: '/returns', label: 'Returns and Cancellation Policy' }}
     />
   );
 }

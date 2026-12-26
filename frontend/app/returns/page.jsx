@@ -32,7 +32,6 @@ export default function Page() {
         },
         { title: 'Your legal rights', points: ['Nothing in this policy takes away the rights you have under Indian consumer law, including a refund where the law requires one.'] },
       ]}
-      other={{ href: '/shipping', label: 'Shipping Policy' }}
     />
   );
 }

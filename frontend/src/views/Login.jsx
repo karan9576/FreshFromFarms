@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import axios from 'axios';
 import { getApiUrl, getAuthUrl } from '../utils/api';
 
@@ -374,6 +375,10 @@ export default function Login({ setUser }) {
                 Continue with Google
               </a>
             </div>
+
+            <p className="ffc-policy" style={{ marginTop: '1rem' }}>
+              By continuing you agree to our <Link href="/terms">terms</Link> and <Link href="/privacy">privacy policy</Link>.
+            </p>
 
             <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
               {isSignUp ? 'Already have an account? ' : "Don't have an account? "}

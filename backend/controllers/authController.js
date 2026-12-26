@@ -511,7 +511,7 @@ ${offer
 
 5. Checkout & Tracking:
    - Registered users can track orders in their customer dashboard.
-   - Guest users can track orders on the "Track Orders" page by entering their email address.
+   - Guest users can track orders on the "Track Orders" page by entering their order ID and email address.
    - Payment is securely handled online via Razorpay.
    - Returns and cancellation: ${RETURN_POLICY} We give a replacement, not a refund. Full policy: the Returns policy page on the website.
 
@@ -565,7 +565,7 @@ ${ordersContext}
 
 Instructions regarding User's Orders:
 - If the user asks "where is my order", "status of my order", or "track my order", and they are logged in, directly reference their order status (e.g. "You have 1 active order #..., status is ...").
-- If the user is NOT logged in and asks about order details, tell them to log in to their profile, or use the "Track Orders" link in the navbar to search for guest orders by entering their email address.
+- If the user is NOT logged in and asks about order details, tell them to log in to their profile, or use the "Track Orders" link in the navbar to search for guest orders by entering their order ID and email address.
 - Strictly do NOT disclose orders belonging to other emails. Only disclose orders present in the 'User's Order History' block above, which matches their logged-in email.
 `;
 
@@ -731,7 +731,7 @@ Instructions regarding User's Orders:
           reply = `You are logged in as **${req.user.email}**, but we could not find any order records matching your account email.`;
         }
       } else {
-        reply = "To check your order information, please **Log In** to your account. If you checked out as a guest, please use the **Track Orders** page in the navigation bar to search for guest orders by entering your email address.";
+        reply = "To check your order information, please **Log In** to your account. If you checked out as a guest, please use the **Track Orders** page in the navigation bar to search for guest orders by entering your order ID and email address.";
       }
     } else if (query.includes('preservative') || query.includes('organic') || query.includes('natural') || query.includes('bihar')) {
       reply = "All FreshFromFarms foxnuts are harvested from the mineral-rich waters of Bihar, India. They are **100% natural**, water-cultivated, sold raw, and **100% preservative-free** with no added chemicals.";

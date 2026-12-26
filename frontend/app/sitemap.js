@@ -1,3 +1,4 @@
+import { POLICIES } from '../src/data/policies';
 import { fetchCatalog } from '../src/lib/catalog';
 
 export const revalidate = 3600;
@@ -21,6 +22,6 @@ export default async function sitemap() {
       priority: 1.0,
     },
     ...productRoutes,
-    ...['returns', 'shipping'].map((path) => ({ url: `${baseUrl}/${path}`, lastModified: new Date('2026-12-26'), changeFrequency: 'yearly', priority: 0.3 })),
+    ...POLICIES.map(({ href }) => ({ url: `${baseUrl}${href}`, lastModified: new Date('2026-12-26'), changeFrequency: 'yearly', priority: 0.3 })),
   ];
 }

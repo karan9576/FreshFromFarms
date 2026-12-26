@@ -1,9 +1,10 @@
 import React from 'react';
 import Link from 'next/link';
 import { SITE_URL } from '../lib/seo';
+import { POLICIES } from '../data/policies';
 
 // Shared layout for the policy pages. sections = [{ title, points: [] }]
-export default function PolicyPage({ title, path, intro, sections, other }) {
+export default function PolicyPage({ title, path, intro, sections }) {
   const breadcrumb = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -33,9 +34,12 @@ export default function PolicyPage({ title, path, intro, sections, other }) {
         <ul>
           <li>Email: <a href="mailto:care.freshfromfarms@gmail.com">care.freshfromfarms@gmail.com</a></li>
           <li>Phone or WhatsApp: <a href="tel:+919870415174">+91 98704 15174</a> or <a href="tel:+919576600246">+91 95766 00246</a></li>
+          <li>Post: Sabour Road, Ranitalab, Bhagalpur, Bihar 813210</li>
         </ul>
       </section>
-      <p className="policy-foot">See also: <Link href={other.href}>{other.label}</Link>. Last updated 26 December 2026.</p>
+      <p className="policy-foot">See also: {POLICIES.filter((p) => p.href !== path).map((p, i) => (
+        <React.Fragment key={p.href}>{i > 0 && ' · '}<Link href={p.href}>{p.label}</Link></React.Fragment>
+      ))}<br />Last updated 26 December 2026.</p>
     </div>
   );
 }
