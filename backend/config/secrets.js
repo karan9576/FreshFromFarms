@@ -13,6 +13,5 @@ const getSecret = (name) => {
 };
 
 module.exports = {
-  JWT_SECRET: getSecret('JWT_SECRET'),
-  SESSION_SECRET: getSecret('SESSION_SECRET')
+  JWT_SECRET: getSecret('JWT_SECRET')
 };

@@ -2,15 +2,20 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
-const session = require('express-session');
 const passport = require('passport');
 const connectDB = require('./config/db');
 const Stat = require('./models/Stat');
 
-const { JWT_SECRET, SESSION_SECRET } = require('./config/secrets');
+const { JWT_SECRET } = require('./config/secrets');
+const { isNewVisit } = require('./middleware/rateLimiter');
+const { waitUntil } = require('@vercel/functions');
 
 // Connect to Database (requests also wait for it, see ensureDB below)
-connectDB().then((ok) => ok && require('./data/ensureCatalog')());
+connectDB().then((ok) => {
+  if (!ok) return;
+  require('./data/ensureCatalog')();
+  require('./data/ensureOrderIndex')();
+});
 
 const app = express();
 app.disable('x-powered-by');
@@ -62,34 +67,17 @@ app.use(cors({
 // (login session, JWT user lookup, visit stats, routes) - matters right after a cold start.
 app.use('/api', connectDB.ensureDB);
 
-// Express session
-const sessionConfig = {
-  secret: SESSION_SECRET,
-  resave: false,
-  saveUninitialized: false,
-  cookie: {
-    httpOnly: true,
-    sameSite: 'lax',
-    maxAge: 1000 * 60 * 60 * 24 // 1 day
-  }
-};
-
 if (process.env.NODE_ENV === 'production') {
   app.set('trust proxy', 1); // Trust first proxy (Render / Vercel)
-  sessionConfig.cookie.secure = true;
-  sessionConfig.cookie.sameSite = 'none';
 }
 
-app.use(session(sessionConfig));
-
-// Passport middleware
+// Login is stateless: Google sign-in and email login both hand the browser a JWT,
+// which it sends as "Authorization: Bearer". No server-side session store is needed,
+// so every server instance can answer every request.
 app.use(passport.initialize());
-app.use(passport.session());
 
 // JWT verification middleware for cross-domain mobile API requests
 app.use(async (req, res, next) => {
-  if (req.user) return next(); // Already authenticated via session cookie
-
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.split(' ')[1];
@@ -108,40 +96,20 @@ app.use(async (req, res, next) => {
   next();
 });
 
-// Throttling unique IP visits within a 1-hour window to keep hits accurate
-const recentVisitors = new Map();
-
-// Clean up old entries periodically
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, time] of recentVisitors.entries()) {
-    if (now - time > 1000 * 60 * 60) {
-      recentVisitors.delete(ip);
-    }
-  }
-}, 1000 * 60 * 15).unref();
-
-
-// Stat tracking middleware (Visits)
-app.use(async (req, res, next) => {
+// Visit stats: count each IP once per hour, shared across all server instances.
+// Runs after the response is on its way, so it never slows a request down.
+app.use((req, res, next) => {
   if (req.path.startsWith('/api') && !req.path.startsWith('/api/admin')) {
-    const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || req.ip;
-    const now = Date.now();
-    const lastVisit = recentVisitors.get(clientIp);
-
-    if (!lastVisit || (now - lastVisit > 1000 * 60 * 60)) {
-      recentVisitors.set(clientIp, now);
-      try {
-        const today = new Date().toISOString().split('T')[0];
-        await Stat.findOneAndUpdate(
-          { date: today },
-          { $inc: { visits: 1 } },
-          { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
-        );
-      } catch (error) {
-        console.error('Stat tracking error:', error.message);
-      }
-    }
+    const task = (async () => {
+      if (!(await isNewVisit(req))) return;
+      const today = new Date().toISOString().split('T')[0];
+      await Stat.findOneAndUpdate(
+        { date: today },
+        { $inc: { visits: 1 } },
+        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
+      );
+    })().catch((error) => console.error('Stat tracking error:', error.message));
+    try { waitUntil(task); } catch { /* not on Vercel: the promise still runs */ }
   }
   next();
 });
@@ -155,6 +123,11 @@ app.use('/api/payment', require('./routes/payment'));
 
 app.get('/', (req, res) => {
   res.send('FreshFromFarms API is running');
+});
+
+// Unknown API paths answer in JSON like the rest of the API
+app.use('/api', (req, res) => {
+  res.status(404).json({ message: 'Not found' });
 });
 
 // Global Error Masking Middleware — Prevents stack traces, internal paths, and DB errors from reaching HTTP clients

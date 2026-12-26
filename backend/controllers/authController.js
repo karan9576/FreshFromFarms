@@ -37,35 +37,31 @@ const publicOrder = (o) => ({
   createdAt: o.createdAt
 });
 
-exports.googleLogin = passport.authenticate('google', { scope: ['profile', 'email'] });
+exports.googleLogin = passport.authenticate('google', { scope: ['profile', 'email'], session: false });
 
 exports.googleCallback = (req, res, next) => {
-  passport.authenticate('google', (err, user, info) => {
+  const frontend = process.env.FRONTEND_URL || 'http://localhost:5173';
+  passport.authenticate('google', { session: false }, (err, user) => {
     if (err || !user) {
-      return res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:5173'}/login?error=auth_failed`);
+      return res.redirect(`${frontend}/login?error=auth_failed`);
     }
-    req.logIn(user, (loginErr) => {
-      if (loginErr) {
-        return res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:5173'}/login?error=auth_failed`);
-      }
-      
-      // Generate JWT session token for cross-domain mobile clients
-      const token = jwt.sign(
-        { id: user._id, isAdmin: user.isAdmin },
-        JWT_SECRET,
-        { expiresIn: '30d' }
-      );
-      
-      return res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:5173'}/login-success#token=${token}`);
-    });
+
+    // The browser keeps this token and sends it as "Authorization: Bearer"
+    const token = jwt.sign(
+      { id: user._id, isAdmin: user.isAdmin },
+      JWT_SECRET,
+      { expiresIn: '30d' }
+    );
+
+    return res.redirect(`${frontend}/login-success#token=${token}`);
   })(req, res, next);
 };
 
-exports.logout = (req, res, next) => {
-  req.logout((err) => {
-    if (err) { return next(err); }
-    res.redirect(process.env.FRONTEND_URL);
-  });
+// Logging out is done in the browser (it forgets the token); this just sends the
+// visitor back to the shop, and clears the cookie older versions of the site set.
+exports.logout = (req, res) => {
+  res.clearCookie('connect.sid', { path: '/' });
+  res.redirect(process.env.FRONTEND_URL || 'http://localhost:5173');
 };
 
 exports.getCurrentUser = (req, res) => {

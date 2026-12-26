@@ -115,24 +115,34 @@ exports.verifyPayment = async (req, res) => {
         return res.status(400).json({ message: 'Cart does not match the payment. Please contact support with your payment ID.' });
       }
 
-      // 2. Increment database daily stats revenue field
+      // 2. Save the verified order. The unique razorpayOrderId index means two
+      //    simultaneous confirmations of the same payment create only one order.
+      let newOrder;
+      try {
+        newOrder = await Order.create({
+          user: req.user ? req.user._id : null,
+          ...shipping,
+          items: priced.items,
+          totalAmount: amountInRupees,
+          razorpayOrderId: razorpay_order_id,
+          razorpayPaymentId: razorpay_payment_id,
+          status: 'Paid'
+        });
+      } catch (err) {
+        if (err && err.code === 11000) {
+          const already = await Order.findOne({ razorpayOrderId: razorpay_order_id });
+          if (already) return res.json({ message: 'Payment verified successfully', orderId: already._id });
+        }
+        throw err;
+      }
+
+      // 3. Count the revenue only once the order exists (so it is counted once per payment)
       const today = new Date().toISOString().split('T')[0];
       await Stat.findOneAndUpdate(
         { date: today },
         { $inc: { revenue: amountInRupees } },
         { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
       );
-
-      // 3. Save verified Order record in database
-      const newOrder = await Order.create({
-        user: req.user ? req.user._id : null,
-        ...shipping,
-        items: priced.items,
-        totalAmount: amountInRupees,
-        razorpayOrderId: razorpay_order_id,
-        razorpayPaymentId: razorpay_payment_id,
-        status: 'Paid'
-      });
 
       // 4. Send invoice confirmation email
       try {
@@ -148,6 +158,7 @@ exports.verifyPayment = async (req, res) => {
       return res.status(400).json({ message: 'Invalid signature sent!' });
     }
   } catch (error) {
+    console.error('Error verifying payment:', error.message);
     res.status(500).json({ message: 'Error verifying payment' });
   }
 };
@@ -172,7 +183,8 @@ exports.createCodOrder = async (req, res) => {
       ...shipping,
       items: priced.items,
       totalAmount: priced.total,
-      razorpayOrderId: `COD_${Date.now()}`,
+      // Unique per order (the field has a unique index)
+      razorpayOrderId: `COD_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`,
       razorpayPaymentId: `COD_PAY_${Date.now()}`,
       status: 'Pending (COD)'
     });
