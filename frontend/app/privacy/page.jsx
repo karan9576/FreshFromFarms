@@ -80,6 +80,7 @@ export default function Page() {
         {
           title: 'How long we keep it',
           points: [
+            'When you start a payment we save the items and delivery details, so your order is not lost if your browser closes. This copy is deleted after 7 days, even if you do not pay.',
             'Order records are kept for as long as tax and other laws require.',
             'Account details are kept until you ask us to delete your account.',
             'Messages are kept for as long as we need them to help you.',

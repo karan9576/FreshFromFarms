@@ -8,6 +8,7 @@ const { buildBill } = require('../services/pricing');
 const couponHold = require('../services/couponHold');
 
 const CHECKOUT_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+const RECEIPT_PREFIX = 'receipt_'; // marks Razorpay orders made by this store
 
 const getRazorpayInstance = () => {
   const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
@@ -87,7 +88,8 @@ exports.createOrder = async (req, res) => {
       return res.status(400).json({ message: priced.error });
     }
     // Checked before paying: the same details are required to record the order afterwards.
-    if (req.body.shippingInfo && !shippingIsValid(cleanShipping(req.body.shippingInfo))) {
+    const shipping = req.body.shippingInfo ? cleanShipping(req.body.shippingInfo) : undefined;
+    if (shipping && !shippingIsValid(shipping)) {
       return res.status(400).json({ message: 'Please check your email, mobile number, PIN code and address.' });
     }
     const bill = await buildBill(priced.total, { couponCode: req.body.couponCode, user: req.user });
@@ -111,14 +113,14 @@ exports.createOrder = async (req, res) => {
         // Record it now instead of asking the customer to pay again.
         const { items = [] } = await instance.orders.fetchPayments(open.id);
         const payment = items.find((p) => p.status === 'captured');
-        const shipping = cleanShipping(req.body.shippingInfo);
-        if (payment && shippingIsValid(shipping)) {
+        if (payment && shipping) {
           const { orderId } = await recordPaidOrder({ razorpayOrderId: open.id, razorpayPaymentId: payment.id, shipping, cartItems: req.body.cartItems, user: req.user, instance });
           if (orderId) return res.json({ alreadyPaid: true, orderId });
         }
         return res.status(400).json({ message: 'You have already paid for this cart. Please contact support so we can confirm your order.' });
       }
       await couponHold.extend(open.id);
+      if (shipping) await Checkout.updateOne({ _id: open.id }, { $set: { shipping } });
       return reply(open);
     }
     holdToken = hold.token || null;
@@ -134,7 +136,7 @@ exports.createOrder = async (req, res) => {
     const order = await instance.orders.create({
       amount: Math.round(bill.total * 100), // INR -> paise
       currency: 'INR',
-      receipt: `receipt_${Date.now()}`,
+      receipt: `${RECEIPT_PREFIX}${Date.now()}`,
       // A readable copy on the payment, and the fallback if the saved checkout is missing
       notes: { coupon: bill.coupon?.code || '', discount: String(bill.discount), delivery: String(bill.delivery) }
     });
@@ -143,6 +145,7 @@ exports.createOrder = async (req, res) => {
       user: req.user?._id,
       userEmail: req.user?.email,
       items: priced.items,
+      shipping,
       discount: bill.discount,
       delivery: bill.delivery,
       total: bill.total,
@@ -306,6 +309,55 @@ exports.verifyPayment = async (req, res) => {
   } catch (error) {
     console.error('Error verifying payment:', error.message);
     res.status(500).json({ message: 'Error verifying payment' });
+  }
+};
+
+// Only Razorpay knows the webhook secret. The signature covers the exact bytes it sent, so
+// req.body must still be the raw body here (see server.js).
+exports.checkWebhookSignature = (req, res, next) => {
+  const secret = (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
+  if (!secret) {
+    console.error('[Webhook] RAZORPAY_WEBHOOK_SECRET is not set');
+    return res.status(503).json({ message: 'Webhook is not configured.' });
+  }
+  const given = Buffer.from(String(req.headers['x-razorpay-signature'] || ''));
+  const expected = Buffer.from(crypto.createHmac('sha256', secret).update(Buffer.isBuffer(req.body) ? req.body : '').digest('hex'));
+  if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) {
+    return res.status(400).json({ message: 'Invalid signature.' });
+  }
+  try {
+    req.event = JSON.parse(req.body.toString('utf8'));
+  } catch {
+    return res.status(400).json({ message: 'Invalid body.' });
+  }
+  next();
+};
+
+// Razorpay tells us an order was paid, even if the customer closed the browser before the
+// confirmation. Repeats are safe: a payment can only create one order. Anything but a 2xx answer
+// makes Razorpay retry for 24 hours and then switch the webhook off, so errors a retry
+// cannot fix are answered with 200 and emailed to the shop instead.
+exports.razorpayWebhook = async (req, res) => {
+  const order = req.event?.payload?.order?.entity;
+  const payment = req.event?.payload?.payment?.entity;
+  if (req.event?.event !== 'order.paid' || !order?.id || !payment?.id) return res.json({ ok: true });
+  try {
+    const checkout = await Checkout.findById(order.id).lean();
+    // Paid through this Razorpay account but not on this website (a payment link, for example)
+    if (!checkout && !String(order.receipt || '').startsWith(RECEIPT_PREFIX)) return res.json({ ok: true });
+
+    const result = checkout?.shipping
+      ? await recordPaidOrder({ razorpayOrderId: order.id, razorpayPaymentId: payment.id, shipping: checkout.shipping })
+      : { orderId: (await Order.exists({ razorpayOrderId: order.id }))?._id };
+    if (!result.orderId) {
+      console.error('[Webhook] Paid, but the order details are missing:', order.id, payment.id);
+      const emailService = require('../services/emailService');
+      emailService.sendInBackground(emailService.sendAdminUnmatchedPayment({ paymentId: payment.id, razorpayOrderId: order.id, amount: order.amount / 100 }), 'Unmatched payment alert');
+    }
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('[Webhook] Could not record a paid order:', order.id, error.message);
+    res.status(500).json({ message: 'Could not record the order.' });
   }
 };
 

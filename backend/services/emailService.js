@@ -437,3 +437,15 @@ exports.sendCallbackRequestEmail = async (name, phone, message) => {
 
   return sendMailHelper(mailOptions);
 };
+
+// Money arrived but there are no saved details to make an order from
+exports.sendAdminUnmatchedPayment = async ({ paymentId, razorpayOrderId, amount }) => {
+  const recipients = new Set(`${process.env.ADMIN_EMAIL || ''},care@freshfromfarms.shop`.toLowerCase().split(',').map((e) => e.trim()).filter(Boolean));
+  await Promise.all([...recipients].map((to) => sendMailHelper({
+    to,
+    subject: `[Action Required] Payment ${paymentId} may have no order`,
+    html: `<p>Razorpay received a payment of ₹${esc(amount)}, but the website has no delivery details for it.</p>
+      <p>Payment ID: ${esc(paymentId)}<br>Razorpay order ID: ${esc(razorpayOrderId)}</p>
+      <p>Check Admin &gt; Orders first. If the order is not there, find this payment in the Razorpay dashboard and contact the customer to confirm the order or refund it.</p>`
+  })));
+};

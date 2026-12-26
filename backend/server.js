@@ -18,6 +18,11 @@ connectDB().then((ok) => {
   // runs it, never a preview deployment, because previews share the production database.
   if (!process.env.VERCEL || process.env.VERCEL_ENV === 'production') {
     require('./data/ensureOrderIndex')();
+    // Automatic clean-up of old checkouts (they hold delivery addresses) and coupon reservations.
+    // Models that load before the connection is open do not get their indexes by themselves.
+    for (const model of [require('./models/Checkout'), require('./models/CouponHold')]) {
+      model.createIndexes().catch((err) => console.error(`[${model.modelName}] Could not create indexes:`, err.message));
+    }
   }
 });
 
@@ -37,6 +42,11 @@ app.use((req, res, next) => {
 
 // Passport config
 require('./config/passport')(passport);
+
+// Razorpay's payment notice. It comes before the JSON parser because its signature covers the
+// raw body, and before the visit stats because it is not a visitor.
+const payment = require('./controllers/paymentController');
+app.post('/api/payment/webhook', express.raw({ type: () => true, limit: '1mb' }), payment.checkWebhookSignature, connectDB.ensureDB, payment.razorpayWebhook);
 
 // Middleware
 // Image uploads from the admin panel carry a resized image, so they get a larger limit.
