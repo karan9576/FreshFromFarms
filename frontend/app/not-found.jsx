@@ -3,7 +3,7 @@ import Link from 'next/link';
 // Missing pages: tell search engines not to index them (and give no canonical),
 // overriding the "index, follow" and home-page canonical set in the root layout.
 export const metadata = {
-  title: 'Page not found | FreshFromFarms',
+  title: 'Page not found',
   robots: {
     index: false,
     follow: true,
