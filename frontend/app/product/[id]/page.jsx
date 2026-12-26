@@ -10,7 +10,7 @@ import ProductBuy from './ProductBuy';
 export const revalidate = 60;
 export const dynamicParams = true;
 
-const SITE = 'https://freshfromfarms.shop';
+const SITE = 'https://www.freshfromfarms.shop';
 const abs = (url) => (url?.startsWith('http') ? url : `${SITE}${url || ''}`);
 
 // Marketplace SVG Brand Icons (Dev Feature)

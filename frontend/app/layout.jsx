@@ -7,7 +7,7 @@ import { faqs } from '../src/data/faq';
 import AppShell from '../src/components/AppShell';
 
 export const metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://freshfromfarms.shop'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://www.freshfromfarms.shop'),
   title: {
     default: 'FreshFromFarms | Premium Organic Makhana & Water Lily Seeds',
     template: '%s | FreshFromFarms'
@@ -42,7 +42,7 @@ export const metadata = {
   openGraph: {
     title: 'FreshFromFarms | Premium Organic Makhana & Water Lily Seeds',
     description: '100% Natural, Water-cultivated organic Makhana (Foxnuts) direct from Bihar water farms. Preservative-free roasted superfood.',
-    url: 'https://freshfromfarms.shop',
+    url: 'https://www.freshfromfarms.shop',
     siteName: 'FreshFromFarms',
     images: [
       {
@@ -73,7 +73,7 @@ export const metadata = {
     },
   },
   alternates: {
-    canonical: 'https://freshfromfarms.shop',
+    canonical: 'https://www.freshfromfarms.shop',
   },
 };
 

@@ -3,7 +3,7 @@ import { fetchCatalog } from '../src/lib/catalog';
 export const revalidate = 3600;
 
 export default async function sitemap() {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://freshfromfarms.shop';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.freshfromfarms.shop';
   const currentDate = new Date();
 
   const productRoutes = (await fetchCatalog()).map(({ slug }) => ({
