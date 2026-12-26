@@ -174,12 +174,12 @@ const publicRateLimiter = (req, res, next) => {
 /**
  * 3. Authenticated Actions Rate Limiter (looser fixed window per User ID or IP)
  */
-const authedRateLimiter = (req, res, next) => {
+const userLimiter = (bucket) => (req, res, next) => {
   const config = getConfig();
   const now = Date.now();
   const key = req.user?._id ? `user:${req.user._id}` : `ip:${getClientIp(req)}`;
 
-  hitWindow(`authed:${key}`, config.authedWindowMs, now).then(({ count, resetAt }) => {
+  hitWindow(`${bucket}:${key}`, config.authedWindowMs, now).then(({ count, resetAt }) => {
     res.setHeader('X-RateLimit-Limit', config.authedMax);
     res.setHeader('X-RateLimit-Remaining', Math.max(0, config.authedMax - count));
 
@@ -192,8 +192,12 @@ const authedRateLimiter = (req, res, next) => {
       });
     }
     next();
-  }, failOpen('authed', next));
+  }, failOpen(bucket, next));
 };
+const authedRateLimiter = userLimiter('authed');
+// The cart asks for a price on every change. Counted apart, so it can never use up
+// the requests needed to pay and to confirm a payment.
+const quoteRateLimiter = userLimiter('quote');
 
 /**
  * Returns true the first time an IP is seen in the current hour, across all instances.
@@ -220,6 +224,7 @@ module.exports = {
   authRateLimiter,
   publicRateLimiter,
   authedRateLimiter,
+  quoteRateLimiter,
   resetAuthAttempt,
   getClientIp,
   isNewVisit

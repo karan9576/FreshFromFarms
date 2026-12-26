@@ -11,7 +11,11 @@ const orderSchema = new mongoose.Schema({
       quantity: { type: Number, required: true }
     }
   ],
+  // What the customer pays: items - discount + delivery. Orders from before coupons have neither.
   totalAmount: { type: Number, required: true },
+  couponCode: { type: String },
+  discount: { type: Number, default: 0 },
+  deliveryCharge: { type: Number, default: 0 },
   phone: { type: String, required: true },
   addressLine1: { type: String, required: true },
   addressLine2: { type: String },

@@ -1,9 +1,10 @@
 import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { BadgeCheck, Clock, Plus, ShieldCheck, Sprout, Star, Truck } from 'lucide-react';
+import { BadgeCheck, Clock, Plus, ShieldCheck, Sprout, Truck } from 'lucide-react';
 import { fetchCatalog, fetchProduct } from '../../../src/lib/catalog';
 import { PRODUCT_INFO } from '../../../src/data/productInfo';
+import { FREE_DELIVERY_FROM } from '../../../src/data/delivery';
 import ProductBuy from './ProductBuy';
 
 // Product pages are built from the database and refreshed at most once a minute,
@@ -105,7 +106,6 @@ export default async function ProductDetailPage(props) {
       availability: `https://schema.org/${availability}`,
       itemCondition: 'https://schema.org/NewCondition',
     })),
-    ...(product.rating && product.reviewsCount ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: product.rating, reviewCount: product.reviewsCount } } : {}),
   };
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
@@ -152,13 +152,6 @@ export default async function ProductDetailPage(props) {
 
             <h1>{product.name}</h1>
 
-            {product.rating > 0 && product.reviewsCount > 0 && (
-              <div className="pp-rating">
-                <strong><Star size={14} fill="currentColor" /> {product.rating} / 5.0</strong>
-                <span>({product.reviewsCount} Customer Reviews)</span>
-              </div>
-            )}
-
             <ProductBuy product={product} />
 
             <p className="pp-desc">{product.details}</p>
@@ -193,8 +186,8 @@ export default async function ProductDetailPage(props) {
             </div>
 
             <div className="pp-perks">
-              <div className="pp-perk"><Truck size={18} /> Free shipping above ₹499</div>
-              <div className="pp-perk"><BadgeCheck size={18} /> GI-tagged Mithila makhana</div>
+              <div className="pp-perk"><Truck size={18} /> Free delivery from ₹{FREE_DELIVERY_FROM}</div>
+              <div className="pp-perk"><BadgeCheck size={18} /> Sourced from Bihar farms</div>
               <div className="pp-perk"><ShieldCheck size={18} /> FSSAI licensed</div>
             </div>
           </div>

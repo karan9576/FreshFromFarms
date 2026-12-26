@@ -1,9 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const adminController = require('../controllers/adminController');
+const couponController = require('../controllers/couponController');
 const { authedRateLimiter } = require('../middleware/rateLimiter');
 const { validateUpdateOrderStatus, validateParamObjectId } = require('../middleware/inputValidator');
 const { validateCreateProduct, validateUpdateProduct } = require('../middleware/productValidator');
+const { validateCreateCoupon, validateUpdateCoupon } = require('../middleware/couponValidator');
 
 // Admin only
 const isAdmin = (req, res, next) => {
@@ -22,6 +24,11 @@ router.post('/products', validateCreateProduct, adminController.addProduct);
 router.put('/products/reorder', adminController.reorderProducts);
 router.put('/products/:id', validateParamObjectId, validateUpdateProduct, adminController.updateProduct);
 router.delete('/products/:id', validateParamObjectId, adminController.deleteProduct);
+
+router.get('/coupons', couponController.listCoupons);
+router.post('/coupons', validateCreateCoupon, couponController.createCoupon);
+router.put('/coupons/:id', validateParamObjectId, validateUpdateCoupon, couponController.updateCoupon);
+router.delete('/coupons/:id', validateParamObjectId, couponController.deleteCoupon);
 
 router.get('/media', adminController.listMedia);
 router.post('/media', adminController.uploadMedia);

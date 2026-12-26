@@ -569,3 +569,9 @@
   .adm-toasts { left: 12px; right: 12px; bottom: 12px; }
   .adm-toast { min-width: 0; max-width: none; }
 }
+
+/* Coupons */
+.adm-coupon-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; }
+.adm-coupon .adm-prow-meta { flex-wrap: wrap; }
+.adm-switch-hint { display: block; font-size: .78rem; font-weight: 400; color: var(--a-ink-2); }
+.adm-table tfoot tr.is-sub td { font-weight: 500; }

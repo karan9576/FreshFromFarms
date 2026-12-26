@@ -59,18 +59,17 @@ exports.sendSignupEmail = async (userEmail, displayName) => {
         <!-- Header -->
         <div style="text-align: center; margin-bottom: 25px;">
           <h1 style="color: #0c3823; font-size: 28px; font-weight: 800; margin: 0;">FreshFromFarms</h1>
-          <p style="color: #cf5c36; font-size: 14px; font-weight: 700; margin: 5px 0 0; text-transform: uppercase; letter-spacing: 1px;">Mithila's Finest Foxnuts</p>
+          <p style="color: #cf5c36; font-size: 14px; font-weight: 700; margin: 5px 0 0; text-transform: uppercase; letter-spacing: 1px;">Bihar's Finest Foxnuts</p>
         </div>
 
         <!-- Body -->
         <div style="background-color: #ffffff; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(12, 56, 35, 0.04); border: 1px solid #edf2ed;">
           <h2 style="color: #0c3823; font-size: 20px; font-weight: 700; margin-top: 0;">Welcome, ${esc(displayName)}!</h2>
           <p style="color: #2c3e50; font-size: 16px; line-height: 1.6; margin: 0 0 20px;">
-            Thank you for signing up to FreshFromFarms! We specialize in sourcing the highest grade water-cultivated lotus seeds (Makhana) straight from our local water fields.
+            Thank you for signing up to FreshFromFarms! We source water-cultivated makhana (fox nuts) straight from the farms of Bihar.
           </p>
           <p style="color: #2c3e50; font-size: 16px; line-height: 1.6; margin: 0 0 25px;">
-            Roasting them oil-free with curated spices, we bring you the ultimate healthy superfood crunch in five delicious flavours: 
-            <strong>Raw</strong>, <strong>Classic Sea Salt</strong>, <strong>Fiery Peri Peri</strong>, <strong>Cheese & Herbs</strong>, and <strong>Mint & Lime</strong>.
+            Our first harvest is <strong>Raw Makhana</strong>: 100% foxnuts with nothing added. Eat it as it is, or roast it at home your way. Seasoned flavours are on their way.
           </p>
 
           <!-- Button -->
@@ -104,6 +103,16 @@ exports.sendOrderConfirmationEmail = async (order) => {
       <td style="padding: 12px 8px; text-align: right; color: #0c3823; font-weight: 600;">₹${item.price * item.quantity}</td>
     </tr>
   `).join('');
+
+  const billRow = (label, amount) => `
+    <tr style="font-size: 14px;">
+      <td colspan="2" style="padding: 10px 8px 0; color: #7f8c8d;">${label}</td>
+      <td style="padding: 10px 8px 0; text-align: right; color: #2c3e50;">${amount}</td>
+    </tr>`;
+  const billRows = [
+    order.discount > 0 ? billRow(`Discount${order.couponCode ? ` (${esc(order.couponCode)})` : ''}`, `-₹${order.discount}`) : '',
+    billRow('Delivery', order.deliveryCharge > 0 ? `₹${order.deliveryCharge}` : 'Free')
+  ].join('');
 
   const mailOptions = {
     to: order.email,
@@ -148,6 +157,7 @@ exports.sendOrderConfirmationEmail = async (order) => {
             </thead>
             <tbody>
               ${itemsRows}
+              ${billRows}
               <tr>
                 <td colspan="2" style="padding: 15px 8px 0; font-weight: 700; color: #2c3e50; font-size: 16px;">Total Paid:</td>
                 <td style="padding: 15px 8px 0; font-weight: 800; color: #0c3823; font-size: 18px; text-align: right;">₹${order.totalAmount}</td>
@@ -286,7 +296,7 @@ exports.sendVerificationEmail = async (userEmail, displayName, verificationCode)
       <div style="font-family: 'Segoe UI', Arial, sans-serif; background-color: #f7f9f7; padding: 30px; border-radius: 12px; max-width: 600px; margin: 0 auto; border: 1px solid #e0eae0;">
         <div style="text-align: center; margin-bottom: 25px;">
           <h1 style="color: #0c3823; font-size: 28px; font-weight: 800; margin: 0;">FreshFromFarms</h1>
-          <p style="color: #cf5c36; font-size: 14px; font-weight: 700; margin: 5px 0 0; text-transform: uppercase; letter-spacing: 1px;">Mithila's Finest Foxnuts</p>
+          <p style="color: #cf5c36; font-size: 14px; font-weight: 700; margin: 5px 0 0; text-transform: uppercase; letter-spacing: 1px;">Bihar's Finest Foxnuts</p>
         </div>
 
         <div style="background-color: #ffffff; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(12, 56, 35, 0.04); border: 1px solid #edf2ed; text-align: center;">
@@ -314,30 +324,31 @@ exports.sendVerificationEmail = async (userEmail, displayName, verificationCode)
   return sendMailHelper(mailOptions);
 };
 
-exports.sendNewsletterSignupEmail = async (userEmail) => {
+// offer = { code, label, short } from the live coupon, or null when no code is on offer.
+exports.sendNewsletterSignupEmail = async (userEmail, offer) => {
   const mailOptions = {
     to: userEmail,
-    subject: 'Your 10% Discount Code is Here! 🍿 - FreshFromFarms',
+    subject: offer ? `Your ${offer.short} code is here! 🍿 - FreshFromFarms` : 'Welcome to FreshFromFarms 🌱',
     html: `
       <div style="font-family: 'Segoe UI', Arial, sans-serif; background-color: #f7f9f7; padding: 30px; border-radius: 12px; max-width: 600px; margin: 0 auto; border: 1px solid #e0eae0;">
         <div style="text-align: center; margin-bottom: 25px;">
           <h1 style="color: #0c3823; font-size: 28px; font-weight: 800; margin: 0;">FreshFromFarms</h1>
-          <p style="color: #cf5c36; font-size: 14px; font-weight: 700; margin: 5px 0 0; text-transform: uppercase; letter-spacing: 1px;">Mithila's Finest Foxnuts</p>
+          <p style="color: #cf5c36; font-size: 14px; font-weight: 700; margin: 5px 0 0; text-transform: uppercase; letter-spacing: 1px;">Bihar's Finest Foxnuts</p>
         </div>
 
         <div style="background-color: #ffffff; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(12, 56, 35, 0.04); border: 1px solid #edf2ed; text-align: center;">
           <h2 style="color: #0c3823; font-size: 20px; font-weight: 700; margin-top: 0;">Welcome to the Fresh Farm!</h2>
           <p style="color: #2c3e50; font-size: 16px; line-height: 1.6; margin: 0 0 25px;">
-            Thank you for subscribing to our newsletter! Enjoy 10% off your first order of premium water-cultivated organic Makhana (Indian Fox Nuts).
+            Thank you for subscribing to our newsletter! ${offer ? `Enjoy ${esc(offer.label)}.` : 'We will write to you about new harvests, recipes and offers.'}
           </p>
 
-          <div style="background-color: rgba(207, 92, 54, 0.08); padding: 15px; border-radius: 8px; font-size: 24px; font-weight: 800; color: #cf5c36; letter-spacing: 2px; margin: 20px auto; max-width: 250px; border: 1px solid rgba(207, 92, 54, 0.15); text-transform: uppercase;">
-            FRESHSTART10
+          ${offer ? `<div style="background-color: rgba(207, 92, 54, 0.08); padding: 15px; border-radius: 8px; font-size: 24px; font-weight: 800; color: #cf5c36; letter-spacing: 2px; margin: 20px auto; max-width: 250px; border: 1px solid rgba(207, 92, 54, 0.15); text-transform: uppercase;">
+            ${esc(offer.code)}
           </div>
 
           <p style="color: #7f8c8d; font-size: 13px; margin-top: 25px;">
-            Simply enter this discount code during checkout to redeem your 10% off.
-          </p>
+            Enter this code in your cart before you pay.
+          </p>` : ''}
         </div>
 
         <div style="text-align: center; margin-top: 25px; font-size: 12px; color: #7f8c8d;">

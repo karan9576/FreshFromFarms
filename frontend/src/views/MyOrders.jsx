@@ -102,6 +102,15 @@ export default function MyOrders() {
                   <span style={{ fontWeight: 600 }}>₹{item.price * item.quantity}</span>
                 </div>
               ))}
+              {[
+                order.discount > 0 && [`Discount${order.couponCode ? ` (${order.couponCode})` : ''}`, `-₹${order.discount}`],
+                order.deliveryCharge > 0 && ['Delivery', `₹${order.deliveryCharge}`]
+              ].filter(Boolean).map(([label, amount]) => (
+                <div key={label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+                  <span>{label}</span>
+                  <span style={{ fontWeight: 600 }}>{amount}</span>
+                </div>
+              ))}
             </div>
 
             <h5 style={{ fontWeight: 700, color: 'var(--text-dark)', marginBottom: '0.5rem' }}>Shipping Details</h5>
@@ -167,7 +176,7 @@ export default function MyOrders() {
             </div>
 
             <div style={{ marginTop: '2rem', textAlign: 'center', fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: '1.5' }}>
-              {order.status === 'Paid' && '🎉 Order placed successfully! We are roasting your fresh foxnuts.'}
+              {order.status === 'Paid' && '🎉 Order placed successfully! We are packing your fresh foxnuts.'}
               {order.status === 'Shipped' && '🚚 In transit. Your package is on the way via our courier partner.'}
               {order.status === 'Delivered' && '🟢 Delivered! Hope you enjoy your superfood crunch.'}
             </div>

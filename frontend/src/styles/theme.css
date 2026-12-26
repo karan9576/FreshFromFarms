@@ -1310,6 +1310,18 @@ body {
 .ffc-row { display: flex; gap: 0.6rem; }
 
 .ffc-foot { padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom)); background: var(--ff-white); border-top: 1px solid var(--ff-line); box-shadow: 0 -12px 30px -18px rgba(10, 46, 24, 0.25); }
+.ffc-coupon { display: flex; gap: 0.5rem; margin-bottom: 0.7rem; }
+.ffc-coupon input { flex: 1; min-width: 0; padding: 0.6rem 0.85rem; border-radius: 12px; border: 1px solid var(--ff-line); background: var(--ff-cream); font: inherit; font-size: 0.88rem; font-weight: 700; letter-spacing: 0.04em; color: var(--ff-ink); }
+.ffc-coupon input::placeholder { color: var(--ff-muted); font-weight: 500; letter-spacing: 0; }
+.ffc-coupon input:focus { outline: none; border-color: var(--ff-leaf); box-shadow: 0 0 0 3px rgba(141, 198, 63, 0.28); }
+.ffc-coupon button { padding: 0.6rem 1.1rem; border: 1px solid var(--ff-forest); border-radius: 12px; background: transparent; color: var(--ff-forest); font: inherit; font-size: 0.86rem; font-weight: 800; cursor: pointer; }
+.ffc-coupon button:disabled { opacity: 0.5; cursor: default; }
+.ffc-coupon-on { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.7rem; padding: 0.6rem 0.85rem; border-radius: 12px; background: var(--ff-paper); color: var(--ff-forest); font-size: 0.86rem; }
+.ffc-coupon-on span { flex: 1; min-width: 0; }
+.ffc-coupon-on button { border: 0; background: none; color: var(--ff-muted); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.ffc-error { margin: -0.2rem 0 0.7rem; font-size: 0.8rem; font-weight: 600; color: #b42318; }
+.ffc-sum > .ffc-nudge { margin: 0; font-size: 0.76rem; font-weight: 600; color: var(--ff-forest); }
+.ffc-sum > div.ffc-free { color: var(--ff-leaf); }
 .ffc-sum { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.9rem; }
 .ffc-sum > div { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--ff-muted); font-weight: 600; }
 .ffc-free { color: var(--ff-leaf); font-weight: 800; }

@@ -4,6 +4,7 @@ import '../src/App.css';
 import '../src/styles/theme.css';
 
 import AppShell from '../src/components/AppShell';
+import { fetchOffer } from '../src/lib/offer';
 
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://www.freshfromfarms.shop'),
@@ -11,7 +12,7 @@ export const metadata = {
     default: 'FreshFromFarms | Premium Organic Makhana & Water Lily Seeds',
     template: '%s | FreshFromFarms'
   },
-  description: 'Buy 100% natural, water-cultivated organic Makhana (Indian Foxnuts / Water Lily Seeds) directly from pristine farms of Bihar. Preservative-free, GI-tagged, oil-free roasted superfood snacks.',
+  description: 'Buy 100% natural, water-cultivated organic Makhana (Indian Foxnuts / Water Lily Seeds) directly from pristine farms of Bihar. Raw, preservative-free fox nuts with nothing added.',
   keywords: [
     'Makhana',
     'Organic Makhana',
@@ -40,7 +41,7 @@ export const metadata = {
   },
   openGraph: {
     title: 'FreshFromFarms | Premium Organic Makhana & Water Lily Seeds',
-    description: '100% Natural, Water-cultivated organic Makhana (Foxnuts) direct from Bihar water farms. Preservative-free roasted superfood.',
+    description: '100% Natural, Water-cultivated organic Makhana (Foxnuts) direct from Bihar water farms. Raw and preservative-free.',
     siteName: 'FreshFromFarms',
     images: [
       {
@@ -78,7 +79,8 @@ export const viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const offer = await fetchOffer();
   return (
     <html lang="en">
       <head>
@@ -101,7 +103,7 @@ export default function RootLayout({ children }) {
         </Script>
       </head>
       <body>
-        <AppShell>
+        <AppShell offer={offer}>
           {children}
         </AppShell>
       </body>

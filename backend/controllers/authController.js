@@ -7,6 +7,7 @@ const User = require('../models/User');
 const Order = require('../models/Order');
 const TtsUsage = require('../models/TtsUsage');
 const emailService = require('../services/emailService');
+const { FREE_DELIVERY_FROM, DELIVERY_PERCENT, deliveryCharge, couponLabel, amountOff, getSiteOffer } = require('../services/pricing');
 const { resetAuthAttempt } = require('../middleware/rateLimiter');
 
 const { JWT_SECRET } = require('../config/secrets');
@@ -384,13 +385,16 @@ exports.subscribeNewsletter = async (req, res) => {
 
     const emailNormalized = email.toLowerCase().trim();
 
-    // Trigger welcome subscription email containing the 10% discount coupon
-    await emailService.sendNewsletterSignupEmail(emailNormalized);
+    // The welcome email carries the coupon currently announced on the site, if there is one
+    const live = await getSiteOffer();
+    await emailService.sendNewsletterSignupEmail(emailNormalized, live && { code: live.code, label: couponLabel(live), short: amountOff(live) });
 
-    res.json({ message: 'Thank you! You have successfully subscribed. Check your inbox for your 10% discount code!' });
+    res.json({ message: live
+      ? 'Thank you! You have successfully subscribed. Check your inbox for your discount code!'
+      : 'Thank you! You have successfully subscribed.' });
   } catch (error) {
     if (error instanceof emailService.EmailError) {
-      return res.status(503).json({ message: "We couldn't send your discount code right now. Please try again in a few minutes." });
+      return res.status(503).json({ message: "We couldn't send your welcome email right now. Please try again in a few minutes." });
     }
     console.error('Newsletter subscription error:', error);
     res.status(500).json({ message: 'Error processing subscription. Please try again.' });
@@ -451,7 +455,7 @@ const buildVoiceRules = (lang) => {
    - Say amounts as "179 rupees" (or "179 रुपये"), never with the ₹ sign.
    - You are an AI assistant. If asked whether you are a human, say clearly that you are an AI assistant for FreshFromFarms.
    - Never ask for, repeat or accept card numbers, CVV, UPI PIN, OTP, bank details or passwords. If the customer starts to share them, stop them politely and say payment is only done on the secure checkout page.
-   - Delivery (from the website FAQ): standard delivery takes 2 to 5 business days depending on location. Shipping is free across India on orders above 499 rupees.
+   - Delivery (from the website FAQ): standard delivery takes 2 to 5 business days depending on location. Delivery is free across India on orders of ${FREE_DELIVERY_FROM} rupees or more. Below that it is ${DELIVERY_PERCENT} percent of the order value.
    - You cannot place, change or cancel orders on a call. Guide the customer to the website for that.
    - If the customer wants to talk to a person, wants a call back, or you cannot answer, offer a call back: ask them to tap the call back button on the screen ("Request a call back" in English, "कॉल बैक मँगवाएँ" in Hindi) and type their name and phone number. Do not collect phone numbers by voice.
    - Keep the strict grounding rule above. If you do not know, say so briefly and offer the call back.`;
@@ -477,13 +481,14 @@ exports.submitCallbackRequest = async (req, res) => {
   }
 };
 
-const buildSystemPrompt = (products, money) => `
+const buildSystemPrompt = (products, money, offer) => `
 You are the official AI Customer Support Assistant for "FreshFromFarms", a premium brand selling high-quality organic Makhana (Indian Foxnuts / Water Lily Seeds).
 Respond politely, concisely, and helpfully based on the following verified information about FreshFromFarms:
 
 1. Brand Overview:
    - "FreshFromFarms" sources premium, water-cultivated organic Makhana directly from the mineral-rich waters of Bihar, India.
-   - It is a GI-tagged superfood, 100% natural, roasted to perfection, and 100% preservative-free (0% added additives).
+   - The makhana is raw (not roasted, no oil, salt or seasoning), 100% natural and preservative-free (0% added additives). Customers can eat it as it is or roast it at home.
+   - Never claim a GI tag, customer ratings or review numbers.
 
 2. Products and Collection:
 ${products?.length
@@ -491,8 +496,10 @@ ${products?.length
     : '   - The live price list could not be loaded. Do not quote any price or pack size; send the customer to the shop section of the website.'}
 
 3. Promotional Offers:
-   - Shipping: Free delivery on all orders above ₹499. For orders under ₹499, shipping charges apply.
-   - First Order Discount: Use coupon code "FRESHSTART10" during checkout to get 10% OFF your first order.
+   - Delivery: free on orders of ${money(FREE_DELIVERY_FROM)} or more. Below that, delivery is ${DELIVERY_PERCENT}% of the order value (for example ${money(deliveryCharge(240))} on an order of ${money(240)}).
+${offer
+    ? `   - Coupon: code "${offer.code}" gives ${couponLabel(offer, money)}. The customer types it in the cart before paying.${offer.firstOrderOnly || offer.oncePerCustomer ? ' They must be signed in to use it.' : ''}\n   - This is the only coupon you may mention.`
+    : '   - There is no public coupon code right now. If asked, say so and never make one up.'}
 
 4. Contact & Compliance Info:
    - FSSAI License Number: 20426121001137
@@ -544,8 +551,9 @@ exports.chatWithAssistant = async (req, res) => {
 
     const userEmail = req.user ? req.user.email : 'Not Logged In';
     const isVoice = req.body.mode === 'voice';
-    const products = await loadCatalogue();
-    const dynamicPrompt = `${buildSystemPrompt(products, isVoice ? inSpokenRupees : inRupeeSign)}
+    const money = isVoice ? inSpokenRupees : inRupeeSign;
+    const [products, offer] = await Promise.all([loadCatalogue(), getSiteOffer()]);
+    const dynamicPrompt = `${buildSystemPrompt(products, money, offer)}
 
 6. Current Logged-In User Information:
    - Email: ${userEmail}
@@ -689,12 +697,14 @@ Instructions regarding User's Orders:
 
     if (query.includes('price') || query.includes('cost') || query.includes('rate') || query.includes('collect')) {
       reply = products?.length
-        ? `Our products and prices:\n${products.map((p) => `• **${p.name}** (${STOCK_LABEL[p.status] || 'coming soon'}): ${packPrices(p, isVoice ? inSpokenRupees : inRupeeSign)}`).join('\n')}`
+        ? `Our products and prices:\n${products.map((p) => `• **${p.name}** (${STOCK_LABEL[p.status] || 'coming soon'}): ${packPrices(p, money)}`).join('\n')}`
         : "I can't load our prices right now. Please see the shop section of our website for current pack sizes and prices.";
     } else if (query.includes('coupon') || query.includes('discount') || query.includes('offer') || query.includes('promo')) {
-      reply = "Yes! You can get **10% OFF** your first order by applying the coupon code **FRESHSTART10** during checkout. We also offer free delivery on orders above ₹499!";
+      reply = offer
+        ? `Yes! Use the code **${offer.code}** in your cart to get **${couponLabel(offer, money)}**.${offer.firstOrderOnly || offer.oncePerCustomer ? ' Please sign in first.' : ''} Delivery is free on orders of ${money(FREE_DELIVERY_FROM)} or more.`
+        : `There is no coupon code right now. Delivery is free on orders of ${money(FREE_DELIVERY_FROM)} or more.`;
     } else if (query.includes('shipping') || query.includes('delivery') || query.includes('charge')) {
-      reply = "We offer **Free Shipping** on all orders above **₹499**. For orders below ₹499, delivery charges will be calculated during checkout.";
+      reply = `Delivery is **free** on orders of **${money(FREE_DELIVERY_FROM)}** or more. Below that, delivery is ${DELIVERY_PERCENT}% of the order value. Standard delivery takes 2 to 5 business days.`;
     } else if (query.includes('contact') || query.includes('phone') || query.includes('whatsapp') || query.includes('call') || query.includes('email')) {
       reply = "You can reach our support team here:\n" +
               "• **Phone/WhatsApp**: +91 9870415174 / +91 9576600246\n" +
@@ -720,7 +730,7 @@ Instructions regarding User's Orders:
         reply = "To check your order information, please **Log In** to your account. If you checked out as a guest, please use the **Track Orders** page in the navigation bar to search for guest orders by entering your email address.";
       }
     } else if (query.includes('preservative') || query.includes('organic') || query.includes('natural') || query.includes('bihar')) {
-      reply = "All FreshFromFarms foxnuts are harvested from the mineral-rich waters of Bihar, India. They are **100% organic**, water-cultivated, roasted to perfection, and **100% preservative-free** with no added chemicals.";
+      reply = "All FreshFromFarms foxnuts are harvested from the mineral-rich waters of Bihar, India. They are **100% organic**, water-cultivated, sold raw, and **100% preservative-free** with no added chemicals.";
     } else {
       reply = "Hello! I am your Fresh Farm Assistant. I can help you with questions about our organic Makhana prices, delivery fees, order tracking, compliance, and custom bulk inquiries. Ask me anything!";
     }

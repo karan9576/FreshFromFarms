@@ -152,7 +152,7 @@ function ProductCard({ product }) {
   );
 }
 
-const marqueeItems = ['100% Natural', 'GI-Tagged Mithila Makhana', 'Water Grown', 'No Preservatives', 'Hand Picked', 'Rich in Protein', 'Roasted to Perfection', 'Direct From Farmers'];
+const marqueeItems = ['100% Natural', 'Raw Bihar Makhana', 'Water Grown', 'No Preservatives', 'Hand Picked', 'Rich in Protein', 'Nothing Added', 'Direct From Farmers'];
 
 // Real photos from our farm partners in Bhagalpur, Bihar (public/farm)
 const farmSlides = [
@@ -163,18 +163,18 @@ const farmSlides = [
   { src: '/farm/drying-3.webp', caption: 'A whole morning of harvest, drying in the sun' },
   { src: '/farm/popped.webp', caption: 'Freshly popped makhana, still warm' },
   { src: '/farm/drying-5.webp', caption: 'The drying yard, Bhagalpur, Bihar' },
-  { src: '/farm/store.webp', caption: 'Where the seeds rest before roasting' }
+  { src: '/farm/store.webp', caption: 'Where the dried seeds rest' }
 ];
 
 const steps = [
   { icon: Sun, title: 'Sun-dried', text: 'Seeds from the ponds are spread on open yards and dried naturally in the sun.', img: '/farm/drying-2.webp' },
   { icon: Sparkles, title: 'Graded by size', text: 'Hand sieves sort every seed, so each batch pops evenly.', img: '/farm/grading.webp' },
-  { icon: Flame, title: 'Roasted on fire', text: 'Seeds are roasted in iron pans over a wood fire, stirred constantly by hand.', img: '/farm/roasting.webp' },
+  { icon: Flame, title: 'Heated over fire', text: 'The hard seeds are heated in iron pans over a wood fire and stirred by hand, so they are ready to pop.', img: '/farm/roasting.webp' },
   { icon: Hand, title: 'Popped by hand', text: 'Each hot seed is cracked with a wooden mallet, and pops into a white puff of makhana.', img: '/farm/popped.webp' }
 ];
 
 const compareRows = [
-  ['Roasted, never deep-fried', true, false],
+  ['Never deep-fried', true, false],
   ['No artificial preservatives', true, false],
   ['Naturally rich in protein & fibre', true, false],
   ['Single-origin, traceable crop', true, false],
@@ -284,6 +284,7 @@ function FarmVideo() {
 }
 
 export default function Home({ initialProducts }) {
+  const { offer } = useApp() || {};
   const [activeCategory, setActiveCategory] = useState('all');
   const [products, setProducts] = useState(() => (initialProducts?.length ? initialProducts : fallbackCatalog()));
   const [newsletterEmail, setNewsletterEmail] = useState('');
@@ -302,7 +303,7 @@ export default function Home({ initialProducts }) {
     setNewsletterLoading(true);
     try {
       const res = await axios.post(`${getApiUrl()}/auth/newsletter`, { email: newsletterEmail });
-      alert(res.data.message || 'Subscribed successfully! Check your inbox for your 10% discount code.');
+      alert(res.data.message || 'Subscribed successfully!');
       setNewsletterEmail('');
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to subscribe to newsletter. Please try again.');
@@ -406,7 +407,7 @@ export default function Home({ initialProducts }) {
       <section className="ff-hero">
         <div className="ff-hero-meta">
           <span className="ff-eyebrow is-dark"><span className="ff-dot" /> Nature&apos;s finest · Handpicked · Natural</span>
-          <span className="ff-eyebrow is-dark ff-hide-sm"><MapPin size={13} /> From the ponds of Mithila, Bihar</span>
+          <span className="ff-eyebrow is-dark ff-hide-sm"><MapPin size={13} /> From the ponds of Bihar</span>
         </div>
 
         <div
@@ -431,13 +432,13 @@ export default function Home({ initialProducts }) {
           <Leaf className="ff-leaf l3" />
           <Leaf className="ff-leaf l4" />
 
-          <SpinBadge id="ffHeroCircle" className="ff-hero-badge" text="Mithila makhana • GI-tagged superfood • " />
+          <SpinBadge id="ffHeroCircle" className="ff-hero-badge" text="Raw makhana • Direct from Bihar • " />
         </div>
 
         <div className="ff-hero-foot">
           <div className="ff-hero-copy">
             <h1>Bring the nature <em>close to you.</em></h1>
-            <p>India&apos;s own GI-tagged superfood. Sourced directly from pristine farms, roasted to perfection, and delivered fresh to your doorstep.</p>
+            <p>India&apos;s own superfood, raw and pure. Sourced directly from pristine farms and delivered fresh to your doorstep.</p>
           </div>
           <div className="ff-hero-cta">
             <button className="ff-btn ff-btn-primary" onClick={() => scrollTo('shop')}>
@@ -555,7 +556,7 @@ export default function Home({ initialProducts }) {
 
           <div className="ff-bento">
             <div className="ff-tile t-photo">
-              <img src="/makhana.png" alt="Roasted makhana fox nuts" loading="lazy" />
+              <img src="/makhana.png" alt="Makhana fox nuts" loading="lazy" />
               <div className="ff-tile-overlay">
                 <span className="ff-eyebrow">Superfood</span>
                 <h3>A snack that grows in water.</h3>
@@ -575,15 +576,15 @@ export default function Home({ initialProducts }) {
             <div className="ff-tile t-forest">
               <div>
                 <span className="ff-tile-icon is-light"><BadgeCheck size={22} /></span>
-                <h3>GI-tagged authenticity</h3>
-                <p>Grown in the geographically certified water fields of Mithila, for true authenticity of origin.</p>
+                <h3>Straight from Bihar</h3>
+                <p>Grown in the ponds of Bihar and packed in Bhagalpur, close to where it is harvested.</p>
               </div>
-              <SpinBadge id="ffTileCircle" className="ff-tile-badge" text="Certified origin • Mithila • Bihar • " />
+              <SpinBadge id="ffTileCircle" className="ff-tile-badge" text="Grown in Bihar • Packed in Bihar • " />
             </div>
             <div className="ff-tile t-terra">
               <span className="ff-tile-icon is-light"><Sprout size={22} /></span>
               <h3>Nothing artificial</h3>
-              <p>No preservatives, no additives. Just the seed, roasted right.</p>
+              <p>No preservatives, no additives. Just the seed, popped by hand.</p>
             </div>
           </div>
         </div>
@@ -595,7 +596,7 @@ export default function Home({ initialProducts }) {
           <div className="ff-farm-head">
             <span className="ff-eyebrow">Raw from the farm</span>
             <h2 className="ff-h2 is-light">This is where your makhana <em>comes from.</em></h2>
-            <p>No studio, no filters. Real photos from the drying yards and roasting sheds of our farm partners in Bhagalpur, Bihar.</p>
+            <p>No studio, no filters. Real photos from the drying yards and popping sheds of our farm partners in Bhagalpur, Bihar.</p>
           </div>
 
           <div className="ff-farm-media is-photos-only">
@@ -677,8 +678,8 @@ export default function Home({ initialProducts }) {
             <img src="/packs/raw.webp" alt="" className="ff-cta-pouch c2" aria-hidden="true" />
             <div className="ff-cta-copy">
               <span className="ff-eyebrow">Join the fresh farm</span>
-              <h2>Taste the crunch of nature. <em>Get 10% off.</em></h2>
-              <p>Subscribe for seasonal harvest deals, recipe ideas and healthy snacking guides, plus 10% off your first order.</p>
+              <h2>Taste the crunch of nature. <em>{offer ? `Get ${offer.short}.` : 'Stay in the loop.'}</em></h2>
+              <p>Subscribe for seasonal harvest deals, recipe ideas and healthy snacking guides{offer ? `, plus ${offer.label}` : ''}.</p>
               <form className="ff-subscribe" onSubmit={handleNewsletterSubmit}>
                 <label htmlFor="ff-news-email" className="ff-sr">Email address</label>
                 <input
@@ -691,7 +692,7 @@ export default function Home({ initialProducts }) {
                   disabled={newsletterLoading}
                 />
                 <button type="submit" disabled={newsletterLoading}>
-                  {newsletterLoading ? 'Joining…' : <>Get my code <ArrowRight size={16} /></>}
+                  {newsletterLoading ? 'Joining…' : <>{offer ? 'Get my code' : 'Subscribe'} <ArrowRight size={16} /></>}
                 </button>
               </form>
             </div>
@@ -770,7 +771,7 @@ export default function Home({ initialProducts }) {
           <div className="ff-footer-grid">
             <div className="ff-footer-brand">
               <Link href="/" className="ff-footer-logo" aria-label="FreshFromFarms home"><img src="/brand/logo-white.webp" alt="FreshFromFarms — Nature's Finest" /></Link>
-              <p>Direct-to-consumer premium organic Makhana (Fox Nuts) snacks, sourced straight from the farms of Mithila, Bihar.</p>
+              <p>Direct-to-consumer premium organic Makhana (Fox Nuts) snacks, sourced straight from the farms of Bihar.</p>
               <button className="ff-btn ff-btn-lime" onClick={() => scrollTo('shop')}>Shop the range <ArrowRight size={16} /></button>
             </div>
             <div className="ff-footer-col">
@@ -801,7 +802,7 @@ export default function Home({ initialProducts }) {
 
           <div className="ff-footer-bottom">
             <span>© 2026 FreshFromFarms. All rights reserved.</span>
-            <span>Sourced organically in Mithila, Bihar.</span>
+            <span>Sourced in Bihar, India.</span>
           </div>
         </div>
       </footer>

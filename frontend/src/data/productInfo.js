@@ -1,6 +1,8 @@
 // Extra product-page facts, copied from the printed pack (public/packs/raw-back.webp).
 // Keyed by the product's web address. Prices and pack sizes are NOT kept here: they come
 // from the database, so an admin edit always reaches the page.
+import { DELIVERY_TEXT } from './delivery';
+
 export const PRODUCT_INFO = {
   'raw-makhana': {
     fullName: 'Raw Phool Makhana (Fox Nuts)',
@@ -20,7 +22,7 @@ export const PRODUCT_INFO = {
       { q: 'How do I roast raw makhana at home?', a: 'Warm a little ghee or oil in a wide pan on low heat, add the makhana and stir until they turn crisp and snap when pressed. Then add salt or spices. Let them cool before storing.' },
       { q: 'How much protein is in raw makhana?', a: 'About 9.7 g of protein per 100 g, or roughly 2.4 g in a 25 g serving. The same serving has about 88 kcal. These are the approximate values printed on the pack.' },
       { q: 'How long does it stay fresh?', a: 'It is best before 180 days from the packaging date. After opening, keep it in an airtight container in a cool, dry place.' },
-      { q: 'How long does delivery take?', a: 'Standard delivery takes 2 to 5 business days depending on your location. Shipping is free on orders above ₹499.' },
+      { q: 'How long does delivery take?', a: `Standard delivery takes 2 to 5 business days depending on your location. ${DELIVERY_TEXT}` },
     ],
   },
 };

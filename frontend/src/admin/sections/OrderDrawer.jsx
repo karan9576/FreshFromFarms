@@ -60,7 +60,11 @@ export default function OrderDrawer({ order, onClose, onStatusChange }) {
               </tr>
             ))}
           </tbody>
-          <tfoot><tr><td colSpan={3}>Total</td><td className="is-num">{inr(order.totalAmount)}</td></tr></tfoot>
+          <tfoot>
+            {order.discount > 0 && <tr className="is-sub"><td colSpan={3}>Discount{order.couponCode ? ` (${order.couponCode})` : ''}</td><td className="is-num">-{inr(order.discount)}</td></tr>}
+            {order.deliveryCharge > 0 && <tr className="is-sub"><td colSpan={3}>Delivery</td><td className="is-num">{inr(order.deliveryCharge)}</td></tr>}
+            <tr><td colSpan={3}>Total</td><td className="is-num">{inr(order.totalAmount)}</td></tr>
+          </tfoot>
         </table>
       </div>
 

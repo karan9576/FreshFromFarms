@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  LayoutDashboard, ShoppingBag, Package, Users, RefreshCw, ExternalLink, LogOut, Menu, X, ShieldAlert,
+  LayoutDashboard, ShoppingBag, Package, Users, RefreshCw, ExternalLink, LogOut, Menu, X, ShieldAlert, TicketPercent,
 } from 'lucide-react';
 import './admin.css';
 import { ToastProvider, useToast } from './ui/Toast';
@@ -13,6 +13,7 @@ import { OPEN_STATUSES } from './lib/status';
 import Overview from './sections/Overview';
 import Orders from './sections/Orders';
 import Products from './sections/Products';
+import Coupons from './sections/Coupons';
 import Customers from './sections/Customers';
 import OrderDrawer from './sections/OrderDrawer';
 
@@ -20,6 +21,7 @@ const NAV = [
   { id: 'overview', label: 'Overview', hint: 'Sales at a glance', icon: LayoutDashboard },
   { id: 'orders', label: 'Orders', hint: 'Pack & ship', icon: ShoppingBag },
   { id: 'products', label: 'Products', hint: 'Prices, stock, photos', icon: Package },
+  { id: 'coupons', label: 'Coupons', hint: 'Discount codes', icon: TicketPercent },
   { id: 'customers', label: 'Customers', hint: 'Accounts & spend', icon: Users },
 ];
 
@@ -158,6 +160,7 @@ function Console({ me }) {
           {section === 'overview' && <Overview orders={orders} onOpenOrder={setOpenOrder} goTo={goTo} />}
           {section === 'orders' && <Orders orders={orders} loading={loading} onOpenOrder={setOpenOrder} onStatusChange={changeStatus} />}
           {section === 'products' && <Products products={products} setProducts={setProducts} loading={loading} />}
+          {section === 'coupons' && <Coupons />}
           {section === 'customers' && <Customers />}
         </main>
       </div>

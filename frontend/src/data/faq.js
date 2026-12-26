@@ -1,5 +1,7 @@
 // Shared FAQ content: rendered on the homepage and emitted as FAQPage JSON-LD in app/layout.jsx.
 // Keep both in sync by editing only this file.
+import { DELIVERY_TEXT } from './delivery';
+
 export const faqs = [
   {
     q: 'What is Makhana (Foxnuts / Water Lily Seeds)?',
@@ -7,7 +9,7 @@ export const faqs = [
   },
   {
     q: 'Why buy organic Makhana directly from FreshFromFarms?',
-    a: 'FreshFromFarms sources 100% natural, GI-tagged water-cultivated Makhana directly from Bihar water farms. Our products are roasted oil-free, 100% preservative-free, and quality-tested for maximum crispness and safety.'
+    a: 'FreshFromFarms sources 100% natural, water-cultivated Makhana directly from Bihar water farms. It is sold raw, with no oil, salt or preservatives added, so you can eat it as it is or roast it at home your way.'
   },
   {
     q: 'Are FreshFromFarms Makhana products FSSAI certified?',
@@ -15,6 +17,6 @@ export const faqs = [
   },
   {
     q: 'What are the delivery times and shipping fees?',
-    a: 'FreshFromFarms offers FREE Shipping across India on all orders above ₹499. Standard delivery takes 2 to 5 business days depending on location.'
+    a: `${DELIVERY_TEXT} Standard delivery takes 2 to 5 business days depending on location.`
   }
 ];

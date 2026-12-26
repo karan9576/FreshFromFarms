@@ -11,7 +11,7 @@ const EMPTY = {
   name: '', slug: '', flavour: 'Raw', tagline: '', description: '', details: '', highlights: '',
   variants: [{ weight: '100g', price: '', mrp: '' }], defaultWeight: '100g',
   imageUrl: '', backImageUrl: '', tint: '#ece5d6', accent: '#0f3b26',
-  status: 'coming_soon', visible: true, rating: '', reviewsCount: '',
+  status: 'coming_soon', visible: true,
   links: { amazon: '', flipkart: '', blinkit: '', flipkartMinutes: '' },
 };
 
@@ -20,8 +20,6 @@ const toForm = (p) => ({
   ...p,
   variants: (p.variants?.length ? p.variants : [{ weight: '100g', price: p.price }]).map((v) => ({ weight: v.weight, price: String(v.price ?? ''), mrp: v.mrp ? String(v.mrp) : '' })),
   links: { ...EMPTY.links, ...(p.links || {}) },
-  rating: p.rating ?? '',
-  reviewsCount: p.reviewsCount ?? '',
   status: p.status || (p.inStock ? 'available' : 'coming_soon'),
   visible: p.visible !== false,
 });
@@ -41,7 +39,6 @@ function validate(f) {
     seen.add(w);
   });
   Object.entries(f.links).forEach(([k, v]) => { if (v && !/^https:\/\/\S+$/.test(v)) e[`l_${k}`] = 'Must start with https://'; });
-  if (f.rating !== '' && !(Number(f.rating) >= 0 && Number(f.rating) <= 5)) e.rating = '0 to 5';
   return e;
 }
 
@@ -71,7 +68,6 @@ export default function ProductEditor({ open, product, onClose, onSave, notify }
       variants, defaultWeight: variants.some((v) => v.weight === f.defaultWeight) ? f.defaultWeight : variants[0].weight,
       imageUrl: f.imageUrl, backImageUrl: f.backImageUrl, tint: f.tint, accent: f.accent,
       status: f.status, visible: f.visible, links: f.links,
-      rating: f.rating === '' ? null : Number(f.rating), reviewsCount: f.reviewsCount === '' ? null : Number(f.reviewsCount),
     });
     setSaving(false);
     if (ok) onClose();
@@ -204,15 +200,6 @@ export default function ProductEditor({ open, product, onClose, onSave, notify }
                 <span>Web address</span>
                 <input value={f.slug} onChange={(e) => set('slug', e.target.value.toLowerCase())} placeholder="made from the name" aria-invalid={!!errors.slug} />
                 {errors.slug && <em>{errors.slug}</em>}
-              </label>
-              <label className="adm-field">
-                <span>Rating <small>(0–5)</small></span>
-                <input type="number" step="0.1" min="0" max="5" {...field('rating')} />
-                {errors.rating && <em>{errors.rating}</em>}
-              </label>
-              <label className="adm-field">
-                <span>Reviews</span>
-                <input type="number" min="0" {...field('reviewsCount')} />
               </label>
             </div>
             {product?.slug && f.slug !== product.slug && <p className="adm-hint is-warn">Changing the web address breaks old links to this product.</p>}

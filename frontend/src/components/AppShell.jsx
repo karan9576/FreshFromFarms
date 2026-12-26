@@ -5,11 +5,12 @@ import Navbar from './Navbar';
 import AnnouncementBar from './AnnouncementBar';
 import Chatbot from './Chatbot';
 import VoiceCall from './VoiceCall';
-import { X, Plus, Minus, ShoppingBag, Trash2, Truck, Lock, ShieldCheck } from 'lucide-react';
+import { X, Plus, Minus, ShoppingBag, Trash2, Truck, Lock, ShieldCheck, TicketPercent } from 'lucide-react';
 import axios from 'axios';
 import { usePathname } from 'next/navigation';
 
 import { getApiUrl } from '../utils/api';
+import { deliveryCharge, FREE_DELIVERY_FROM } from '../data/delivery';
 
 const AppContext = createContext();
 
@@ -39,7 +40,7 @@ if (typeof window !== 'undefined') {
   );
 }
 
-export default function AppShell({ children }) {
+export default function AppShell({ children, offer = null }) {
   const [cart, setCart] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [checkoutStep, setCheckoutStep] = useState('idle'); // 'idle' | 'processing' | 'success'
@@ -53,6 +54,11 @@ export default function AppShell({ children }) {
   const [city, setCity] = useState('');
   const [stateVal, setStateVal] = useState('');
   const [pincodeLoading, setPincodeLoading] = useState(false);
+  const [couponInput, setCouponInput] = useState('');
+  const [couponCode, setCouponCode] = useState(''); // the code applied to this cart
+  const [couponError, setCouponError] = useState('');
+  const [quote, setQuote] = useState(null); // { key, bill } from the server
+  const [cartError, setCartError] = useState('');
 
   const apiURL = getApiUrl();
   const pathname = usePathname();
@@ -171,6 +177,60 @@ export default function AppShell({ children }) {
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const cartTotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
+  const orderLines = cart.map(({ slug, name, weight, quantity }) => ({ slug, name, weight, quantity }));
+
+  // The server works out the bill (live prices, coupon, delivery), so the cart shows
+  // what will be charged. Until it answers, the same delivery rule is applied here.
+  const quoteKey = JSON.stringify([orderLines, couponCode, user?._id || '']);
+  const isPricing = quote?.key !== quoteKey;
+  const bill = !isPricing && quote.bill
+    ? quote.bill
+    : { subtotal: cartTotal, discount: 0, delivery: deliveryCharge(cartTotal), total: cartTotal + deliveryCharge(cartTotal), coupon: null };
+  const awaitingCoupon = !!couponCode && isPricing;
+
+  useEffect(() => {
+    if (!isCartOpen || cart.length === 0 || authLoading) return undefined;
+    let stale = false;
+    const t = setTimeout(async () => {
+      try {
+        const { data } = await axios.post(`${apiURL}/payment/quote`, { cartItems: orderLines, couponCode: couponCode || undefined }, { withCredentials: true });
+        if (stale) return;
+        setCartError('');
+        if (data.couponError) {
+          setCouponError(data.couponError);
+          setCouponCode('');
+        }
+        setQuote({ key: quoteKey, bill: data });
+      } catch (err) {
+        if (stale) return;
+        const message = err.response?.data?.message;
+        setCartError(err.response?.status === 400 && message ? message : '');
+        if (couponCode) {
+          setCouponError('We could not check this code. Please try again.');
+          setCouponCode('');
+        }
+        setQuote({ key: quoteKey, bill: null });
+      }
+    }, 250);
+    return () => { stale = true; clearTimeout(t); };
+    // quoteKey covers the cart, the code and the customer
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quoteKey, isCartOpen, authLoading]);
+
+  const applyCoupon = (e) => {
+    e.preventDefault();
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    setCouponError('');
+    setCouponCode(code);
+  };
+
+  const removeCoupon = () => {
+    setCouponCode('');
+    setCouponInput('');
+    setCouponError('');
+  };
+
   // Dynamically load Razorpay SDK Script
   const loadRazorpayScript = () => {
     return new Promise((resolve) => {
@@ -203,8 +263,8 @@ export default function AppShell({ children }) {
       const orderResponse = await axios.post(
         `${apiURL}/payment/order`, 
         { 
-          amount: cartTotal,
-          cartItems: cart.map(({ slug, name, weight, quantity }) => ({ slug, name, weight, quantity })),
+          cartItems: orderLines,
+          couponCode: couponCode || undefined,
           phone: phone ? phone.trim() : undefined,
           pincode: pincode ? pincode.trim() : undefined,
           address: addressLine1 ? addressLine1.trim() : undefined
@@ -219,7 +279,7 @@ export default function AppShell({ children }) {
         key: order.key || razorpayKey,
         order_id: order.id,
         name: 'FreshFromFarms',
-        description: 'Roasted Organic Makhana Superfood Order',
+        description: 'Makhana order',
         image: typeof window !== 'undefined' ? `${window.location.origin}/makhana_favicon.png` : undefined,
         modal: {
           ondismiss: function () {
@@ -235,7 +295,7 @@ export default function AppShell({ children }) {
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
-                cartItems: cart.map(({ slug, name, weight, quantity }) => ({ slug, name, weight, quantity })),
+                cartItems: orderLines,
                 shippingInfo: {
                   email,
                   phone,
@@ -253,6 +313,7 @@ export default function AppShell({ children }) {
               setCheckoutStep('success');
               setTimeout(() => {
                 setCart([]);
+                removeCoupon();
                 setPhone('');
                 setEmail('');
                 setAddressLine1('');
@@ -294,6 +355,10 @@ export default function AppShell({ children }) {
         setIsCartOpen(false);
         window.location.href = '/login';
       } else {
+        if (err.response?.data?.couponError) {
+          setCouponError(err.response.data.message);
+          setCouponCode('');
+        }
         const errorMsg = err.response?.data?.message || err.response?.data?.error || err.message || 'Error creating transaction order.';
         alert(`Checkout Error: ${errorMsg}`);
       }
@@ -301,7 +366,7 @@ export default function AppShell({ children }) {
     }
   };
 
-  const ctx = { cart, addToCart, updateQuantity, removeFromCart, user, setUser, authLoading };
+  const ctx = { cart, addToCart, updateQuantity, removeFromCart, user, setUser, authLoading, offer };
 
   // The admin console has its own layout: no store header, cart or chat there.
   if (isAdminRoute) {
@@ -310,7 +375,7 @@ export default function AppShell({ children }) {
 
   return (
     <AppContext.Provider value={ctx}>
-      <AnnouncementBar />
+      <AnnouncementBar offer={offer} />
       <Navbar cartCount={cartCount} onCartClick={() => setIsCartOpen(true)} user={user} setUser={setUser} authLoading={authLoading} />
       
       {children}
@@ -417,14 +482,39 @@ export default function AppShell({ children }) {
 
         {cart.length > 0 && (
           <div className="ffc-foot">
-            <div className="ffc-sum">
-              <div><span>Subtotal</span><span>₹{cartTotal}</span></div>
-              <div className="ffc-total"><span>Total</span><span>₹{cartTotal}</span></div>
+            {couponCode && !awaitingCoupon ? (
+              <div className="ffc-coupon-on">
+                <TicketPercent size={16} />
+                <span><strong>{couponCode}</strong> applied</span>
+                <button type="button" onClick={removeCoupon} aria-label={`Remove coupon ${couponCode}`}>Remove</button>
+              </div>
+            ) : (
+              <form className="ffc-coupon" onSubmit={applyCoupon}>
+                <input
+                  type="text"
+                  aria-label="Coupon code"
+                  placeholder="Coupon code"
+                  value={couponInput}
+                  maxLength={20}
+                  autoComplete="off"
+                  onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); setCouponError(''); }}
+                />
+                <button type="submit" disabled={!couponInput.trim() || awaitingCoupon}>{awaitingCoupon ? 'Checking…' : 'Apply'}</button>
+              </form>
+            )}
+            {couponError && <p className="ffc-error" role="alert">{couponError}</p>}
+            <div className="ffc-sum" aria-live="polite">
+              <div><span>Subtotal</span><span>₹{bill.subtotal}</span></div>
+              {bill.discount > 0 && <div className="ffc-free"><span>Discount</span><span>-₹{bill.discount}</span></div>}
+              <div><span>Delivery</span>{bill.delivery > 0 ? <span>₹{bill.delivery}</span> : <span className="ffc-free">Free</span>}</div>
+              {bill.delivery > 0 && <p className="ffc-nudge">Add ₹{FREE_DELIVERY_FROM - bill.subtotal} more for free delivery</p>}
+              <div className="ffc-total"><span>Total</span><span>{awaitingCoupon ? '…' : `₹${bill.total}`}</span></div>
             </div>
+            {cartError && <p className="ffc-error" role="alert">{cartError}</p>}
             <button
               className="ffc-checkout"
               onClick={handleCheckout}
-              disabled={checkoutStep === 'processing'}
+              disabled={checkoutStep === 'processing' || awaitingCoupon}
             >
               <Lock size={16} />
               {checkoutStep === 'processing' ? 'Processing...' : 'Proceed to Checkout'}

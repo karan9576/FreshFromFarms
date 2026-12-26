@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const Stat = require('../models/Stat');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
+const { buildBill } = require('../services/pricing');
 
 const getRazorpayInstance = () => {
   const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
@@ -61,18 +62,37 @@ const shippingIsValid = (s) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email) && s.phone.length >= 10 && s.addressLine1 &&
   s.city && s.state && /^\d{6}$/.test(s.pincode);
 
+// What the cart shows: item total, coupon discount, delivery and the amount to pay.
+exports.quoteCart = async (req, res) => {
+  try {
+    const priced = await priceCart(req.body.cartItems);
+    if (priced.error) return res.status(400).json({ message: priced.error });
+    res.json(await buildBill(priced.total, { couponCode: req.body.couponCode, user: req.user }));
+  } catch (error) {
+    console.error('Error pricing cart:', error.message);
+    res.status(500).json({ message: 'Could not work out your total. Please try again.' });
+  }
+};
+
 exports.createOrder = async (req, res) => {
   try {
     const priced = await priceCart(req.body.cartItems);
     if (priced.error) {
       return res.status(400).json({ message: priced.error });
     }
+    const bill = await buildBill(priced.total, { couponCode: req.body.couponCode, user: req.user });
+    if (bill.couponError) {
+      return res.status(400).json({ message: bill.couponError, couponError: true });
+    }
 
     const { instance, keyId } = getRazorpayInstance();
     const order = await instance.orders.create({
-      amount: Math.round(priced.total * 100), // INR -> paise
+      amount: Math.round(bill.total * 100), // INR -> paise
       currency: 'INR',
-      receipt: `receipt_${Date.now()}`
+      receipt: `receipt_${Date.now()}`,
+      // Kept on the payment itself, which only this server can write. The bill agreed here is
+      // the one recorded after payment, even if the coupon is changed or runs out in between.
+      notes: { coupon: bill.coupon?.code || '', discount: String(bill.discount), delivery: String(bill.delivery) }
     });
     res.json({ ...order, key: keyId });
   } catch (error) {
@@ -110,7 +130,10 @@ exports.verifyPayment = async (req, res) => {
       // 1. Fetch order details to get transaction amount (converted to INR)
       const orderDetails = await instance.orders.fetch(razorpay_order_id);
       const amountInRupees = (orderDetails.amount || 0) / 100;
-      if (Math.round(priced.total * 100) !== orderDetails.amount) {
+      const notes = orderDetails.notes || {};
+      const discount = Number(notes.discount) || 0;
+      const deliveryCharge = Number(notes.delivery) || 0;
+      if (Math.round((priced.total - discount + deliveryCharge) * 100) !== orderDetails.amount) {
         console.error('[verifyPayment] Cart does not match paid amount', razorpay_order_id);
         return res.status(400).json({ message: 'Cart does not match the payment. Please contact support with your payment ID.' });
       }
@@ -124,6 +147,9 @@ exports.verifyPayment = async (req, res) => {
           ...shipping,
           items: priced.items,
           totalAmount: amountInRupees,
+          ...(notes.coupon ? { couponCode: notes.coupon } : {}),
+          discount,
+          deliveryCharge,
           razorpayOrderId: razorpay_order_id,
           razorpayPaymentId: razorpay_payment_id,
           status: 'Paid'
@@ -182,12 +208,19 @@ exports.createCodOrder = async (req, res) => {
     if (!shippingIsValid(shipping)) {
       return res.status(400).json({ message: 'Please fill in all delivery details.' });
     }
+    const bill = await buildBill(priced.total, { couponCode: req.body.couponCode, user: req.user });
+    if (bill.couponError) {
+      return res.status(400).json({ message: bill.couponError, couponError: true });
+    }
 
     const newOrder = await Order.create({
       user: req.user._id,
       ...shipping,
       items: priced.items,
-      totalAmount: priced.total,
+      totalAmount: bill.total,
+      ...(bill.coupon ? { couponCode: bill.coupon.code } : {}),
+      discount: bill.discount,
+      deliveryCharge: bill.delivery,
       // Unique per order (the field has a unique index)
       razorpayOrderId: `COD_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`,
       razorpayPaymentId: `COD_PAY_${Date.now()}`,

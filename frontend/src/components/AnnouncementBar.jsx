@@ -1,15 +1,15 @@
 'use client';
 
 import React from 'react';
+import { FREE_DELIVERY_FROM } from '../data/delivery';
 
-const announcements = [
-  '🚚 Free Shipping on Orders Above ₹499',
-  '🎉 Get 10% OFF on Your First Order',
-  '🌱 100% Natural | No Preservatives',
-  '⭐ Rated 4.8/5 by 10,000+ Customers'
-];
-
-export default function AnnouncementBar() {
+export default function AnnouncementBar({ offer }) {
+  const announcements = [
+    `🚚 Free Delivery on Orders of ₹${FREE_DELIVERY_FROM} or More`,
+    ...(offer ? [`🎉 ${offer.label}: use code ${offer.code}`] : []),
+    '🌱 100% Natural | No Preservatives',
+    '🌾 Raw Makhana, Direct From Bihar'
+  ];
   const items = [...announcements, ...announcements, ...announcements, ...announcements];
   return (
     <div className="announcement-bar" role="region" aria-label="Announcements">

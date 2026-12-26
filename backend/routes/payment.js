@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const paymentController = require('../controllers/paymentController');
-const { authedRateLimiter } = require('../middleware/rateLimiter');
+const { authedRateLimiter, quoteRateLimiter } = require('../middleware/rateLimiter');
 const { validateCreateOrder, validateVerifyPayment } = require('../middleware/inputValidator');
 
 const isAuthenticated = (req, res, next) => {
@@ -9,6 +9,7 @@ const isAuthenticated = (req, res, next) => {
   res.status(401).json({ message: 'Please login to continue' });
 };
 
+router.post('/quote', quoteRateLimiter, validateCreateOrder, paymentController.quoteCart);
 router.post('/order', authedRateLimiter, validateCreateOrder, paymentController.createOrder);
 router.post('/verify', authedRateLimiter, validateVerifyPayment, paymentController.verifyPayment);
 router.post('/cod', authedRateLimiter, paymentController.createCodOrder);

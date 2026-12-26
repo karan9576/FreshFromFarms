@@ -7,7 +7,7 @@ export const revalidate = 60;
 
 export const metadata = {
   title: 'FreshFromFarms | Buy Organic Makhana, Fox Nuts & Healthy Snacks Online India',
-  description: 'Buy 100% natural, oil-free roasted organic Makhana (Indian Fox Nuts & Water Lily Seeds) online direct from Bihar farms. Shop healthy breakfast snacks, Peri Peri, Himalayan Salt, Pudina & Cheese Makhana with Free Shipping at FreshFromFarms.',
+  description: 'Buy raw organic Makhana (phool makhana, Indian fox nuts) online, direct from Bihar farms. 100% natural with nothing added. Free delivery on orders of ₹499 or more.',
   keywords: [
     'buy makhana',
     'buy makhana online',
@@ -27,7 +27,6 @@ export const metadata = {
     'water lily seeds buy online',
     'phool makhana online',
     'bihar makhana online',
-    'mithila makhana buy online',
     'raw makhana online',
     'salted makhana online',
     'himalayan pink salt makhana',
@@ -37,7 +36,6 @@ export const metadata = {
     'mint makhana online',
     'cheese makhana',
     'cheddar cheese makhana',
-    'oil free roasted snacks',
     'low calorie snacks online',
     'high protein snacks india',
     'vrat snacks online',
@@ -54,7 +52,7 @@ export const metadata = {
   },
   openGraph: {
     title: 'FreshFromFarms | Buy Organic Makhana & Healthy Snacks Online',
-    description: 'Buy 100% natural, oil-free roasted organic Makhana (Indian Fox Nuts) online direct from Bihar. Shop healthy breakfast snacks at FreshFromFarms.',
+    description: 'Buy raw organic Makhana (Indian fox nuts) online, direct from Bihar. 100% natural with nothing added.',
     url: 'https://www.freshfromfarms.shop',
     siteName: 'FreshFromFarms',
     images: [{ url: '/hero_image.png', width: 1200, height: 630, alt: 'FreshFromFarms Organic Makhana Superfood Range' }],
