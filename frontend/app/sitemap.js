@@ -22,12 +22,6 @@ export default async function sitemap() {
     },
     ...productRoutes,
     {
-      url: `${baseUrl}/my-orders`,
-      lastModified: currentDate,
-      changeFrequency: 'weekly',
-      priority: 0.7,
-    },
-    {
       url: `${baseUrl}/login`,
       lastModified: currentDate,
       changeFrequency: 'monthly',

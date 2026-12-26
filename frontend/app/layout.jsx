@@ -2,7 +2,6 @@ import Script from 'next/script';
 import '../src/styles/index.css';
 import '../src/App.css';
 import '../src/styles/theme.css';
-import { faqs } from '../src/data/faq';
 
 import AppShell from '../src/components/AppShell';
 
@@ -42,7 +41,6 @@ export const metadata = {
   openGraph: {
     title: 'FreshFromFarms | Premium Organic Makhana & Water Lily Seeds',
     description: '100% Natural, Water-cultivated organic Makhana (Foxnuts) direct from Bihar water farms. Preservative-free roasted superfood.',
-    url: 'https://www.freshfromfarms.shop',
     siteName: 'FreshFromFarms',
     images: [
       {
@@ -72,25 +70,12 @@ export const metadata = {
       'max-snippet': -1,
     },
   },
-  alternates: {
-    canonical: 'https://www.freshfromfarms.shop',
-  },
 };
 
 export const viewport = {
   themeColor: '#e9efcf',
   width: 'device-width',
   initialScale: 1,
-};
-
-const faqJsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: faqs.map((f) => ({
-    '@type': 'Question',
-    name: f.q,
-    acceptedAnswer: { '@type': 'Answer', text: f.a }
-  }))
 };
 
 export default function RootLayout({ children }) {
@@ -100,10 +85,6 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-        />
         <Script
           src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA_ID || 'G-RJD0MW8LK9'}`}
           strategy="afterInteractive"

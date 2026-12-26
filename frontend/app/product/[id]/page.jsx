@@ -60,12 +60,12 @@ export async function generateStaticParams() {
 export async function generateMetadata(props) {
   const { id } = await props.params;
   const product = await fetchProduct(id);
-  if (!product) return { title: 'Product not found | FreshFromFarms' };
+  if (!product) return { title: 'Product not found' };
   const title = `${product.name} | FreshFromFarms Organic Makhana`;
   const description = `${product.desc} Order online directly from FreshFromFarms Bihar water farms.`;
   const canonicalUrl = `${SITE}/product/${product.slug}`;
   return {
-    title,
+    title: { absolute: title },
     description,
     keywords: [product.name, 'Organic Makhana', 'Buy Makhana Online', 'Bihar Foxnuts', 'Water Lily Seeds', 'Healthy Snacks', 'FreshFromFarms'],
     alternates: { canonical: canonicalUrl },

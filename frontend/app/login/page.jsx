@@ -1,9 +1,14 @@
 import { Suspense } from 'react';
 import LoginClientWrapper from '../../src/components/LoginClientWrapper';
+import { pageSocial } from '../../src/lib/seo';
+
+const title = 'Sign In / Register';
+const description = 'Log in or sign up to your FreshFromFarms account to track orders, manage addresses, and access exclusive organic Makhana harvest offers.';
 
 export const metadata = {
-  title: 'Sign In / Register | FreshFromFarms',
-  description: 'Log in or sign up to your FreshFromFarms account to track orders, manage addresses, and access exclusive organic Makhana harvest offers.',
+  title,
+  description,
+  ...pageSocial({ title: `${title} | FreshFromFarms`, description, path: '/login' }),
   alternates: {
     canonical: 'https://www.freshfromfarms.shop/login',
   }

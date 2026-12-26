@@ -1,5 +1,6 @@
 import HomeClientWrapper from '../src/components/HomeClientWrapper';
 import { fetchCatalog } from '../src/lib/catalog';
+import { faqs } from '../src/data/faq';
 
 // Re-check the product list at most once a minute so admin changes reach the page.
 export const revalidate = 60;
@@ -123,6 +124,16 @@ export default async function HomePage() {
     }
   };
 
+  const faqSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a }
+    }))
+  };
+
   return (
     <>
       <script
@@ -136,6 +147,10 @@ export default async function HomePage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
       />
 
       <HomeClientWrapper initialProducts={products} />

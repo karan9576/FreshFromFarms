@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import LoginSuccessClientWrapper from '../../src/components/LoginSuccessClientWrapper';
 
 export const metadata = {
-  title: 'Authentication Success | FreshFromFarms',
+  title: 'Authentication Success',
   description: 'Completing user login and securing session details.',
   robots: {
     index: false,
