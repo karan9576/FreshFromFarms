@@ -4,11 +4,8 @@ const cors = require('cors');
 const mongoose = require('mongoose');
 const passport = require('passport');
 const connectDB = require('./config/db');
-const Stat = require('./models/Stat');
 
 const { JWT_SECRET } = require('./config/secrets');
-const { isNewVisit } = require('./middleware/rateLimiter');
-const { waitUntil } = require('@vercel/functions');
 
 // Connect to Database (requests also wait for it, see ensureDB below)
 connectDB().then((ok) => {
@@ -44,7 +41,7 @@ app.use((req, res, next) => {
 require('./config/passport')(passport);
 
 // Razorpay's payment notice. It comes before the JSON parser because its signature covers the
-// raw body, and before the visit stats because it is not a visitor.
+// raw body.
 const payment = require('./controllers/paymentController');
 app.post('/api/payment/webhook', express.raw({ type: () => true, limit: '1mb' }), payment.checkWebhookSignature, connectDB.ensureDB, payment.razorpayWebhook);
 
@@ -78,7 +75,7 @@ app.use(cors({
 }));
 
 // Every API request waits for the database connection before any step that reads it
-// (JWT user lookup, visit stats, routes) - matters right after a cold start.
+// (JWT user lookup, routes) - matters right after a cold start.
 app.use('/api', connectDB.ensureDB);
 
 if (process.env.NODE_ENV === 'production') {
@@ -110,24 +107,6 @@ app.use(async (req, res, next) => {
   next();
 });
 
-// Visit stats: count each IP once per hour, shared across all server instances.
-// Runs after the response is on its way, so it never slows a request down.
-app.use((req, res, next) => {
-  if (req.path.startsWith('/api') && !req.path.startsWith('/api/admin')) {
-    const task = (async () => {
-      if (!(await isNewVisit(req))) return;
-      const today = new Date().toISOString().split('T')[0];
-      await Stat.findOneAndUpdate(
-        { date: today },
-        { $inc: { visits: 1 } },
-        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
-      );
-    })().catch((error) => console.error('Stat tracking error:', error.message));
-    try { waitUntil(task); } catch { /* not on Vercel: the promise still runs */ }
-  }
-  next();
-});
-
 // API Routes
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/products', require('./routes/product'));
@@ -135,6 +114,7 @@ app.use('/api/coupons', require('./routes/coupon'));
 app.use('/api/media', require('./routes/media'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/payment', require('./routes/payment'));
+app.post('/api/visit', require('./services/visits').trackVisit);
 
 app.get('/', (req, res) => {
   res.send('FreshFromFarms API is running');

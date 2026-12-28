@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { IndianRupee, ShoppingBag, TrendingUp, Users, ArrowUpRight } from 'lucide-react';
+import { IndianRupee, ShoppingBag, TrendingUp, Users, ArrowUpRight, Eye, FileText, MousePointerClick, UserRound } from 'lucide-react';
 import { adminApi, errorMessage } from '../lib/api';
 import { inr, num, compact, shortDay, shortId, dateTime } from '../lib/format';
 import { ORDER_STATUSES } from '../lib/status';
@@ -9,6 +9,32 @@ import { Card, StatTile, StatusBadge, EmptyState, Skeleton } from '../ui/Bits';
 import ColumnChart from '../ui/ColumnChart';
 
 const RANGES = [7, 30, 90];
+
+// Horizontal bars for { name, count } rows, with each row's share of the total
+function Breakdown({ title, rows, total, empty }) {
+  const max = Math.max(1, ...rows.map((r) => r.count));
+  return (
+    <Card title={title}>
+      {rows.length === 0 ? <p className="adm-hint">{empty}</p> : (
+        <ul className="adm-hbars is-traffic">
+          {rows.map((r) => (
+            <li key={r.name}>
+              <span className="adm-hbar-name" title={r.name}>{r.name}</span>
+              <span className="adm-hbar-track"><span className="adm-hbar" style={{ width: `${(r.count / max) * 100}%` }} /></span>
+              <span className="adm-hbar-val">{num(r.count)} <small>{Math.round((r.count / Math.max(1, total)) * 100)}%</small></span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+const visitChange = ({ visits, previousVisits }, days) => {
+  if (!previousVisits) return `in last ${days} days`;
+  const pct = Math.round(((visits - previousVisits) / previousVisits) * 100);
+  return `${pct > 0 ? '▲' : pct < 0 ? '▼' : ''} ${Math.abs(pct)}% vs previous ${days} days`.trim();
+};
 
 function ChartWithTable({ title, series, field, formatValue, formatTick }) {
   const [asTable, setAsTable] = useState(false);
@@ -70,6 +96,8 @@ export default function Overview({ orders, onOpenOrder, goTo }) {
   };
   const series = stats?.series || (stats?.stats || []).map((s) => ({ date: s.date, visits: s.visits || 0, signups: s.signups || 0, revenue: s.revenue || 0, orders: 0 })).reverse();
 
+  const traffic = stats?.traffic;
+
   const statusCounts = stats?.statusCounts || orders.reduce((acc, o) => ({ ...acc, [o.status]: (acc[o.status] || 0) + 1 }), {});
   const statusRows = ORDER_STATUSES.map((s) => ({ ...s, count: statusCounts[s.value] || 0 })).filter((s) => s.count > 0);
   const statusMax = Math.max(1, ...statusRows.map((s) => s.count));
@@ -103,6 +131,26 @@ export default function Overview({ orders, onOpenOrder, goTo }) {
             <ChartWithTable title="Revenue" series={series} field="revenue" formatValue={inr} formatTick={(v) => `₹${compact(v)}`} />
             <ChartWithTable title="Store visits" series={series} field="visits" formatValue={num} formatTick={compact} />
           </div>
+
+          {traffic && (
+            <>
+              <div>
+                <h3 className="adm-section-title">Store traffic</h3>
+                <p className="adm-hint">Real browsers only. Bots and admins are left out.</p>
+              </div>
+              <div className="adm-tiles">
+                <StatTile label="Visits" icon={Eye} value={num(traffic.visits)} note={visitChange(traffic, days)} />
+                <StatTile label="Daily visitors" icon={UserRound} value={num(traffic.visitors)} note="Each person once a day" />
+                <StatTile label="Pages opened" icon={FileText} value={num(traffic.pageViews)} note={traffic.visits ? `${(traffic.pageViews / traffic.visits).toFixed(1)} per visit` : 'No visits yet'} />
+                <StatTile label="Visits that ordered" icon={MousePointerClick} value={traffic.conversion === null ? '—' : `${traffic.conversion}%`} note={`${num(totals.rangeOrders)} orders in last ${days} days`} />
+              </div>
+              <div className="adm-grid-3">
+                <Breakdown title="Where visitors come from" rows={traffic.sources} total={traffic.sources.reduce((n, r) => n + r.count, 0)} empty="Shown after the first visits." />
+                <Breakdown title="Most opened pages" rows={traffic.pages} total={traffic.pageViews} empty="Shown after the first visits." />
+                <Breakdown title="Devices" rows={traffic.devices} total={traffic.devices.reduce((n, r) => n + r.count, 0)} empty="Shown after the first visits." />
+              </div>
+            </>
+          )}
         </>
       )}
 

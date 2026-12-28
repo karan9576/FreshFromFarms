@@ -1,6 +1,7 @@
 const Razorpay = require('razorpay');
 const crypto = require('crypto');
 const Stat = require('../models/Stat');
+const { dayKey } = require('../utils/day');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const Checkout = require('../models/Checkout');
@@ -257,7 +258,7 @@ const recordPaidOrder = async ({ razorpayOrderId, razorpayPaymentId, shipping, c
   // 3. Count the revenue only once the order exists (so it is counted once per payment).
   //    The order is already saved, so a stats hiccup must not fail the customer's payment.
   try {
-    const today = new Date().toISOString().split('T')[0];
+    const today = dayKey();
     await Stat.findOneAndUpdate(
       { date: today },
       { $inc: { revenue: amountInRupees } },

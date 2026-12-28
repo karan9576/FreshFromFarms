@@ -6,6 +6,7 @@ import Navbar from './Navbar';
 import AnnouncementBar from './AnnouncementBar';
 import Chatbot from './Chatbot';
 import VoiceCall from './VoiceCall';
+import VisitTracker from './VisitTracker';
 import { X, Plus, Minus, ShoppingBag, Trash2, Truck, Lock, ShieldCheck, TicketPercent } from 'lucide-react';
 import axios from 'axios';
 import { usePathname } from 'next/navigation';
@@ -394,6 +395,7 @@ export default function AppShell({ children, offer = null }) {
 
   return (
     <AppContext.Provider value={ctx}>
+      <VisitTracker pathname={pathname} />
       <AnnouncementBar offer={offer} />
       <Navbar cartCount={cartCount} onCartClick={() => setIsCartOpen(true)} user={user} setUser={setUser} authLoading={authLoading} />
       

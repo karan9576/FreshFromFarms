@@ -199,27 +199,6 @@ const authedRateLimiter = userLimiter('authed');
 // the requests needed to pay and to confirm a payment.
 const quoteRateLimiter = userLimiter('quote');
 
-/**
- * Returns true the first time an IP is seen in the current hour, across all instances.
- */
-const isNewVisit = async (req) => {
-  const hourMs = 60 * 60 * 1000;
-  const now = Date.now();
-  const hour = Math.floor(now / hourMs);
-  try {
-    const result = await RateLimit.updateOne(
-      { _id: `visit:${getClientIp(req)}:${hour}` },
-      { $setOnInsert: { count: 1, expiresAt: new Date((hour + 1) * hourMs) } },
-      { upsert: true }
-    );
-    return result.upsertedCount === 1;
-  } catch (err) {
-    // A simultaneous first visit from the same IP loses the race (duplicate key): not new.
-    if (err.code !== 11000) console.error('[Visits] dedupe error:', err.message);
-    return false;
-  }
-};
-
 module.exports = {
   authRateLimiter,
   publicRateLimiter,
@@ -227,5 +206,5 @@ module.exports = {
   quoteRateLimiter,
   resetAuthAttempt,
   getClientIp,
-  isNewVisit
+  hitWindow
 };

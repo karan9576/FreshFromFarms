@@ -1,6 +1,7 @@
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const User = require('../models/User');
 const Stat = require('../models/Stat');
+const { dayKey } = require('../utils/day');
 
 module.exports = function (passport) {
   passport.use(
@@ -43,7 +44,7 @@ module.exports = function (passport) {
             emailService.sendInBackground(emailService.sendSignupEmail(user.email, user.displayName), 'Welcome email');
             
             // Track signup
-            const today = new Date().toISOString().split('T')[0];
+            const today = dayKey();
             await Stat.findOneAndUpdate(
               { date: today },
               { $inc: { signups: 1 } },

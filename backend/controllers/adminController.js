@@ -4,23 +4,28 @@ const Media = require('../models/Media');
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const Order = require('../models/Order');
+const visits = require('../services/visits');
+const { dayKey } = require('../utils/day');
 
 const OPEN_STATUSES = ['Paid', 'Pending (COD)', 'Pending', 'Processing', 'Packed', 'Shipped', 'Out for Delivery'];
-const dayKey = (d) => new Date(d).toISOString().split('T')[0];
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 exports.getStats = async (req, res, next) => {
   try {
     const days = Math.min(Math.max(parseInt(req.query.days, 10) || 30, 7), 90);
-    const since = new Date();
-    since.setUTCHours(0, 0, 0, 0);
-    since.setUTCDate(since.getUTCDate() - (days - 1));
+    const since = new Date(new Date(`${dayKey()}T00:00:00+05:30`).getTime() - (days - 1) * DAY_MS);
+    const sinceKey = dayKey(since);
 
-    const [stats, totalUsers, newUsers, orders] = await Promise.all([
-      Stat.find({ date: { $gte: dayKey(since) } }).sort({ date: 1 }),
+    const [allStats, totalUsers, newUsers, orders] = await Promise.all([
+      // this period and the one before it, to compare visits
+      Stat.find({ date: { $gte: dayKey(since.getTime() - days * DAY_MS) } }).sort({ date: 1 }).lean(),
       User.countDocuments(),
       User.countDocuments({ createdAt: { $gte: since } }),
       Order.find({}, { items: 1, totalAmount: 1, status: 1, createdAt: 1 }).lean()
     ]);
+
+    const stats = allStats.filter(s => s.date >= sinceKey);
+    const traffic = await visits.summarize(stats);
 
     const counted = orders.filter(o => o.status !== 'Cancelled');
     const totalRevenue = counted.reduce((sum, o) => sum + (o.totalAmount || 0), 0);
@@ -32,9 +37,7 @@ exports.getStats = async (req, res, next) => {
     const series = [];
     const byDay = {};
     for (let i = 0; i < days; i++) {
-      const d = new Date(since);
-      d.setUTCDate(since.getUTCDate() + i);
-      const key = dayKey(d);
+      const key = dayKey(since.getTime() + i * DAY_MS);
       byDay[key] = { date: key, visits: 0, signups: 0, orders: 0, revenue: 0 };
       series.push(byDay[key]);
     }
@@ -67,7 +70,18 @@ exports.getStats = async (req, res, next) => {
         newUsers,
         rangeRevenue,
         rangeOrders,
-        rangeVisits: series.reduce((s, d) => s + d.visits, 0)
+        rangeVisits: traffic.visits
+      },
+      traffic: {
+        visits: traffic.visits,
+        visitors: traffic.visitors,
+        pageViews: traffic.pageViews,
+        previousVisits: allStats.filter(s => s.date < sinceKey).reduce((n, s) => n + (s.visits || 0), 0),
+        // orders per 100 visits
+        conversion: traffic.visits ? Math.round((rangeOrders / traffic.visits) * 1000) / 10 : null,
+        sources: traffic.sources,
+        devices: traffic.devices,
+        pages: traffic.pages
       },
       statusCounts,
       series,

@@ -39,7 +39,7 @@ export default function PolicyPage({ title, path, intro, sections }) {
       </section>
       <p className="policy-foot">See also: {POLICIES.filter((p) => p.href !== path).map((p, i) => (
         <React.Fragment key={p.href}>{i > 0 && ' · '}<Link href={p.href}>{p.label}</Link></React.Fragment>
-      ))}<br />Last updated 26 December 2026.</p>
+      ))}<br />Last updated 28 December 2026.</p>
     </div>
   );
 }

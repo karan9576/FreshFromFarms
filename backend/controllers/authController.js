@@ -309,7 +309,7 @@ exports.verifyEmail = async (req, res) => {
     // Track signup stat
     try {
       const Stat = require('../models/Stat');
-      const today = new Date().toISOString().split('T')[0];
+      const today = require('../utils/day').dayKey();
       await Stat.findOneAndUpdate(
         { date: today },
         { $inc: { signups: 1 } },

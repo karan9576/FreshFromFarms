@@ -29,6 +29,7 @@ export default function Page() {
             'Messages: what you send through the contact form, a call back request or the newsletter form.',
             'Chat and voice assistant: what you type or say to it.',
             'Technical information: your IP address, which we use to block misuse and count visits, and usage information from Google Analytics, such as the pages you open and your device type.',
+            'Visit counts: the pages opened, the type of device and the kind of website visitors came from, such as Google. We keep these only as daily totals, without your name or IP address.',
           ],
         },
         {
