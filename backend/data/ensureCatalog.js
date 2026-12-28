@@ -4,13 +4,26 @@ const defaults = require('./defaultProducts');
 
 const slugify = (s) => String(s || 'product').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'product';
 
-// Runs at startup. Never overwrites a product the admin already manages (one with a slug).
+// Old launch wording that is not true of the product (no organic certificate, no own farms, no
+// calcium or glycemic claim on the pack). Each line is replaced only while it is exactly this text.
+const OLD_RAW_TEXT = {
+  tagline: 'Our first harvest',
+  description: 'Premium, unprocessed organic fox nuts straight from our water farms.',
+  highlights: 'High protein, rich in calcium, low glycemic index',
+};
+
+// Runs at startup. Apart from the old wording above, never overwrites a product the admin already manages (one with a slug).
 // 1. Old products without a slug are upgraded to the matching launch product (new images, pack sizes).
 // 2. Launch products that are missing are created.
 // 3. Any other old product gets a slug and is hidden, so the shop shows no duplicates; the admin can show it again.
 module.exports = async function ensureCatalog() {
   if (mongoose.connection.readyState !== 1) return;
   try {
+    const raw = defaults.find((d) => d.slug === 'raw-makhana');
+    for (const [field, old] of Object.entries(OLD_RAW_TEXT)) {
+      const { modifiedCount } = await Product.updateOne({ slug: raw.slug, [field]: old }, { $set: { [field]: raw[field] } });
+      if (modifiedCount) console.log(`[catalog] corrected the ${field} of ${raw.slug}`);
+    }
     const legacy = await Product.find({ $or: [{ slug: { $exists: false } }, { slug: null }, { slug: '' }] });
     const used = new Set();
     for (const def of defaults) {
