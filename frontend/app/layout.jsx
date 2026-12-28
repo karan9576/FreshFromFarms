@@ -19,7 +19,7 @@ export const metadata = {
     default: 'FreshFromFarms | Premium Raw Makhana & Water Lily Seeds',
     template: '%s | FreshFromFarms'
   },
-  description: 'Buy 100% natural, water-cultivated Makhana (Indian Foxnuts / Water Lily Seeds) directly from pristine farms of Bihar. Raw, preservative-free fox nuts with nothing added.',
+  description: 'Buy 100% natural, water-cultivated Makhana (Indian Foxnuts / Water Lily Seeds) from Manihari, Bihar. Raw, preservative-free fox nuts with nothing added.',
   keywords: [
     'Makhana',
     'Raw Makhana',
@@ -47,7 +47,7 @@ export const metadata = {
   },
   openGraph: {
     title: 'FreshFromFarms | Premium Raw Makhana & Water Lily Seeds',
-    description: '100% Natural, Water-cultivated Makhana (Foxnuts) direct from Bihar water farms. Raw and preservative-free.',
+    description: '100% Natural, Water-cultivated Makhana (Foxnuts) from Manihari, Bihar. Raw and preservative-free.',
     siteName: 'FreshFromFarms',
     images: [
       {
@@ -63,7 +63,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'FreshFromFarms | Premium Raw Makhana',
-    description: '100% Natural water-cultivated Makhana (Foxnuts) direct from Bihar farms.',
+    description: '100% Natural water-cultivated Makhana (Foxnuts) from Manihari, Bihar.',
     images: ['/og-image.jpg'],
   },
   robots: {

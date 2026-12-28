@@ -8,7 +8,7 @@ export const revalidate = 60;
 
 export const metadata = {
   title: 'FreshFromFarms | Buy Raw Makhana, Fox Nuts & Healthy Snacks Online India',
-  description: 'Buy raw Makhana (phool makhana, Indian fox nuts) online, direct from Bihar farms. 100% natural with nothing added. Free delivery on orders of ₹499 or more.',
+  description: 'Buy raw Makhana (phool makhana, Indian fox nuts) online, from Manihari, Bihar. 100% natural with nothing added. Free delivery on orders of ₹499 or more.',
   keywords: [
     'buy makhana',
     'buy makhana online',

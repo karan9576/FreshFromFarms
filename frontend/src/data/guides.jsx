@@ -4,6 +4,8 @@
 // A section holds any of: p (paragraphs), steps (numbered), points (bullets), img, video, table.
 // Facts about our own product come from the printed pack; the rest is linked under `sources`.
 
+import { MAKHANA_SIZE } from './company';
+
 const NIFTEM = { label: 'NIFTEM: Detailed project report on fox nut (makhana) processing', href: 'https://niftem.ac.in/newsite/pmfme/wp-content/uploads/2022/08/makhanadpr.pdf' };
 const LIFECYCLE = { label: 'makhana.org: Makhana lifecycle', href: 'https://www.makhana.org/know-makhana/makhana-lifecycle' };
 const NIN = { label: 'ICMR-NIN: Dietary Guidelines for Indians, 2024', href: 'https://nin.res.in/dietaryguidelines/pdfjs/locale/DGI_2024.pdf' };
@@ -15,9 +17,9 @@ export const GUIDES = [
     pair: 'makhana-kaise-banta-hai',
     title: 'How makhana is made',
     seoTitle: 'How Makhana Is Made: From Pond Seed to White Puff',
-    description: 'How makhana is made, step by step: harvested from ponds, dried in the sun, graded, heated twice and popped by hand. With photos from Bhagalpur, Bihar.',
+    description: 'How makhana is made, step by step: harvested from ponds, dried in the sun, graded, heated twice and popped by hand. With real photos from Bihar.',
     image: '/farm/popped.webp',
-    imageAlt: 'A worker popping makhana by hand in a shed in Bhagalpur, Bihar',
+    imageAlt: 'A worker popping makhana by hand in a shed in Bihar',
     date: '2026-12-28',
     intro: 'Makhana is the seed of a water lily, Euryale ferox. The black seeds are collected from ponds, dried in the sun, sorted by size, heated twice in iron pans, and then struck with a wooden mallet while hot. The hard shell cracks and the inside puffs up into the white makhana you eat.',
     sections: [
@@ -28,7 +30,7 @@ export const GUIDES = [
       {
         title: '2. They dry in the sun',
         p: ['The clean seeds are small, round and black. They are spread in thin layers on an open yard and turned so that every one dries evenly. Two to three hours of bright sun is enough to make them ready to store or grade.'],
-        img: { src: '/farm/drying-2.webp', alt: 'Rows of black makhana seeds drying on an open yard', caption: 'Foxnut seeds drying in the open yard, Bhagalpur.' },
+        img: { src: '/farm/drying-2.webp', alt: 'Rows of black makhana seeds drying on an open yard', caption: 'Foxnut seeds drying in an open yard in Bihar.' },
       },
       {
         title: '3. They are graded by size',
@@ -67,9 +69,9 @@ export const GUIDES = [
     pair: 'how-makhana-is-made',
     title: 'मखाना कैसे बनता है',
     seoTitle: 'मखाना कैसे बनता है? तालाब से पैकेट तक पूरी प्रक्रिया',
-    description: 'मखाना कैसे बनता है, आसान भाषा में: तालाब से बीज निकालना, धूप में सुखाना, छँटाई, दो बार भूनना और हाथ से फोड़ना। भागलपुर, बिहार की असली तस्वीरों के साथ।',
+    description: 'मखाना कैसे बनता है, आसान भाषा में: तालाब से बीज निकालना, धूप में सुखाना, छँटाई, दो बार भूनना और हाथ से फोड़ना। बिहार की असली तस्वीरों के साथ।',
     image: '/farm/drying-4.webp',
-    imageAlt: 'भागलपुर, बिहार में धूप में सूखते मखाने के बीज',
+    imageAlt: 'बिहार में धूप में सूखते मखाने के बीज',
     date: '2026-12-28',
     intro: 'मखाना एक जलीय पौधे (Euryale ferox) का बीज है। इसके काले बीज तालाब से निकाले जाते हैं, धूप में सुखाए जाते हैं, आकार के हिसाब से छाँटे जाते हैं और लोहे की कड़ाही में दो बार भूने जाते हैं। फिर गरम बीज पर लकड़ी के हथौड़े से चोट की जाती है। सख्त छिलका टूटता है और अंदर का हिस्सा फूलकर सफेद मखाना बन जाता है।',
     sections: [
@@ -80,7 +82,7 @@ export const GUIDES = [
       {
         title: '2. धूप में सुखाना',
         p: ['साफ बीज छोटे, गोल और काले होते हैं। इन्हें खुले आँगन में पतली परत में फैलाया जाता है और बीच-बीच में पलटा जाता है, ताकि सब बराबर सूखें। तेज़ धूप में दो से तीन घंटे काफी होते हैं।'],
-        img: { src: '/farm/drying-2.webp', alt: 'खुले आँगन में सूखते मखाने के काले बीज', caption: 'भागलपुर के आँगन में सूखते मखाने के बीज।' },
+        img: { src: '/farm/drying-2.webp', alt: 'खुले आँगन में सूखते मखाने के काले बीज', caption: 'बिहार के एक आँगन में सूखते मखाने के बीज।' },
       },
       {
         title: '3. आकार के हिसाब से छँटाई',
@@ -176,7 +178,7 @@ export const GUIDES = [
     seoTitle: 'Makhana Size Guide: 4, 5 and 6 Suta in mm',
     description: 'Suta is the traditional size of makhana. 1 suta is about 3.175 mm (1/8 inch), so 4 suta is about 12.7 mm, 5 suta 15.9 mm and 6 suta 19 mm. Size chart and buying tips.',
     image: '/farm/store.webp',
-    imageAlt: 'Sacks outside a makhana processing shed in Bhagalpur, Bihar',
+    imageAlt: 'Sacks outside a makhana processing shed in Bihar',
     date: '2026-12-28',
     intro: 'Suta is the unit traders use for the width of a popped makhana. One suta is about 3.175 mm, or one-eighth of an inch. A 4 suta makhana is therefore about 12.7 mm across, a 5 suta about 15.9 mm and a 6 suta about 19 mm.',
     sections: [
@@ -218,7 +220,7 @@ export const GUIDES = [
     faqs: [
       { q: 'What is 5 suta in mm?', a: 'About 15.9 mm. Traders usually sell pieces from about 15.9 to 19 mm as 5 suta.' },
       { q: 'What does 6+ suta mean?', a: 'It usually means pieces of about 19 mm or more. Sellers use it differently, so ask for the smallest size in millimetres.' },
-      { q: 'What size is FreshFromFarms makhana?', a: 'Pieces vary a little from pack to pack. Message us on WhatsApp before you order and we will tell you about the current batch.' },
+      { q: 'What size is FreshFromFarms makhana?', a: `${MAKHANA_SIZE}. Pieces vary a little within a pack.` },
     ],
     sources: [
       { label: 'Makhana Udyog: Suta size chart', href: 'https://makhanaudyog.com/blog/makhana-grading-standards-understanding-suta-sizes-quality-and-wholesale-pricing-36' },

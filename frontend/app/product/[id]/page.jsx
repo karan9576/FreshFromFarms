@@ -5,7 +5,7 @@ import { BadgeCheck, Clock, Plus, ShieldCheck, Sprout, Truck } from 'lucide-reac
 import { fetchCatalog, fetchProduct } from '../../../src/lib/catalog';
 import { PRODUCT_INFO } from '../../../src/data/productInfo';
 import { RETURNS_SHORT } from '../../../src/data/returns';
-import { FREE_DELIVERY_FROM, deliveryCharge } from '../../../src/data/delivery';
+import { FREE_DELIVERY_FROM, deliveryCharge, DISPATCH_DAYS, TRANSIT_DAYS } from '../../../src/data/delivery';
 import { GUIDES } from '../../../src/data/guides';
 import { pic } from '../../../src/lib/img';
 import ProductBuy from './ProductBuy';
@@ -70,8 +70,8 @@ export async function generateMetadata(props) {
   const packs = product.variants.map((v) => v.weight);
   const title = info ? `${info.fullName} ${packs.join(' & ')} | FreshFromFarms` : `${product.name} | FreshFromFarms Makhana`;
   const description = info
-    ? `${product.available ? `Buy ${info.fullName.toLowerCase()}` : info.fullName} from Bihar: ${product.variants.map((v) => `${v.weight} ₹${v.price}`).join(', ')}. Nutrition facts, storage and how to roast.${product.available ? ' Delivery in 2 to 5 business days.' : ''}`
-    : `${product.desc} Order online directly from FreshFromFarms Bihar water farms.`;
+    ? `${product.available ? `Buy ${info.fullName.toLowerCase()}` : info.fullName} from Bihar: ${product.variants.map((v) => `${v.weight} ₹${v.price}`).join(', ')}. Nutrition facts, storage and how to roast.${product.available ? ' Dispatched in 1 to 2 business days.' : ''}`
+    : `${product.desc} Order online directly from FreshFromFarms, Bihar.`;
   const canonicalUrl = `${SITE}/product/${product.slug}`;
   return {
     title: { absolute: title },
@@ -120,7 +120,8 @@ export default async function ProductDetailPage(props) {
         shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
         deliveryTime: {
           '@type': 'ShippingDeliveryTime',
-          transitTime: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 5, unitCode: 'DAY' },
+          handlingTime: { '@type': 'QuantitativeValue', minValue: DISPATCH_DAYS[0], maxValue: DISPATCH_DAYS[1], unitCode: 'DAY' },
+          transitTime: { '@type': 'QuantitativeValue', minValue: TRANSIT_DAYS[0], maxValue: TRANSIT_DAYS[1], unitCode: 'DAY' },
         },
       },
     })),
@@ -205,7 +206,7 @@ export default async function ProductDetailPage(props) {
 
             <div className="pp-perks">
               <div className="pp-perk"><Truck size={18} /> Free delivery from ₹{FREE_DELIVERY_FROM}</div>
-              <div className="pp-perk"><BadgeCheck size={18} /> Sourced from Bihar farms</div>
+              <div className="pp-perk"><BadgeCheck size={18} /> From Manihari, Bihar</div>
               <div className="pp-perk"><ShieldCheck size={18} /> FSSAI registered</div>
             </div>
             <p className="pp-policy">{RETURNS_SHORT} Damaged or wrong packs are replaced. <Link href="/returns">Returns policy</Link> · <Link href="/shipping">Shipping policy</Link></p>

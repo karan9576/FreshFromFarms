@@ -1,7 +1,7 @@
 import PolicyPage from '../../src/components/PolicyPage';
 import { pageSocial } from '../../src/lib/seo';
 import { GRIEVANCE_SECTION } from '../../src/data/policies';
-import { DELIVERY_TEXT } from '../../src/data/delivery';
+import { DELIVERY_TEXT, DELIVERY_TIME_TEXT } from '../../src/data/delivery';
 import { RETURNS_TEXT } from '../../src/data/returns';
 
 const title = 'Terms of Use';
@@ -52,7 +52,7 @@ export default function Page() {
             'Only one coupon can be used on an order. Coupons cannot be exchanged for cash.',
           ],
         },
-        { title: 'Delivery', points: [`${DELIVERY_TEXT} Standard delivery takes 2 to 5 business days, depending on your location.`] },
+        { title: 'Delivery', points: [`${DELIVERY_TEXT} ${DELIVERY_TIME_TEXT}`] },
         { title: 'Returns and cancellations', points: [RETURNS_TEXT] },
         {
           title: 'Product and health information',

@@ -13,7 +13,7 @@ export default function SiteFooter({ products = [] }) {
         <div className="ff-footer-grid">
           <div className="ff-footer-brand">
             <Link href="/" className="ff-footer-logo" aria-label="FreshFromFarms home"><img src="/brand/logo-white.webp" alt="FreshFromFarms — Nature's Finest" width="596" height="471" loading="lazy" /></Link>
-            <p>Direct-to-consumer premium raw Makhana (Fox Nuts), sourced straight from the farms of Bihar.</p>
+            <p>Raw makhana (fox nuts) from Manihari, Bihar, delivered across India.</p>
             <Link href="/#shop" className="ff-btn ff-btn-lime">Shop the range <ArrowRight size={16} /></Link>
           </div>
           <div className="ff-footer-col">

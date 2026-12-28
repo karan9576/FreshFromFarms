@@ -456,7 +456,7 @@ const buildVoiceRules = (lang) => {
    - Say amounts as "179 rupees" (or "179 रुपये"), never with the ₹ sign.
    - You are an AI assistant. If asked whether you are a human, say clearly that you are an AI assistant for FreshFromFarms.
    - Never ask for, repeat or accept card numbers, CVV, UPI PIN, OTP, bank details or passwords. If the customer starts to share them, stop them politely and say payment is only done on the secure checkout page.
-   - Delivery (from the website FAQ): standard delivery takes 2 to 5 business days depending on location. Delivery is free across India on orders of ${FREE_DELIVERY_FROM} rupees or more. Below that it is ${DELIVERY_PERCENT} percent of the order value.
+   - Delivery (from the website FAQ): orders are dispatched within 1 to 2 business days, and delivery then takes 2 to 5 business days depending on location. Delivery is free across India on orders of ${FREE_DELIVERY_FROM} rupees or more. Below that it is ${DELIVERY_PERCENT} percent of the order value.
    - You cannot place, change or cancel orders on a call. Guide the customer to the website for that.
    - If the customer wants to talk to a person, wants a call back, or you cannot answer, offer a call back: ask them to tap the call back button on the screen ("Request a call back" in English, "कॉल बैक मँगवाएँ" in Hindi) and type their name and phone number. Do not collect phone numbers by voice.
    - Keep the strict grounding rule above. If you do not know, say so briefly and offer the call back.`;
@@ -487,7 +487,8 @@ You are the official AI Customer Support Assistant for "FreshFromFarms", a premi
 Respond politely, concisely, and helpfully based on the following verified information about FreshFromFarms:
 
 1. Brand Overview:
-   - "FreshFromFarms" sources premium, water-cultivated Makhana directly from the mineral-rich waters of Bihar, India.
+   - "FreshFromFarms" buys its water-cultivated makhana from Manihari, in the Katihar district of Bihar, and packs it in Bhagalpur. Do not say we own farms or grow it ourselves.
+   - Size: 5 suta and above (about 16 mm or wider).
    - The makhana is raw (not roasted, no oil, salt or seasoning), 100% natural and preservative-free (0% added additives). Customers can eat it as it is or roast it at home.
    - Nutrition per 100 g (from the pack): 350 kcal, 9.7 g protein, 77 g carbohydrate, 0.1 g fat, no added sugar. Never claim it is rich in calcium, iron, fibre or antioxidants, or has a low glycemic index.
    - Never claim a GI tag, organic certification (do not call the product organic, even if its description does), customer ratings or review numbers.
@@ -497,7 +498,8 @@ ${products?.length
     ? products.map((p) => `   - ${productLine(p, money)}. ${p.description || ''}`).join('\n') + '\n   - These are the only products and pack sizes on the website. If asked about any other flavour or size, say it is not on sale yet and do not give a price.\n   - Only items marked "in stock" can be ordered today. For "coming soon" or "out of stock" items, say so clearly.'
     : '   - The live price list could not be loaded. Do not quote any price or pack size; send the customer to the shop section of the website.'}
 
-3. Promotional Offers:
+3. Promotional Offers and Delivery:
+   - Delivery time: orders are dispatched within 1 to 2 business days, and delivery then takes 2 to 5 business days depending on location.
    - Delivery: free on orders of ${money(FREE_DELIVERY_FROM)} or more. Below that, delivery is ${DELIVERY_PERCENT}% of the order value (for example ${money(deliveryCharge(240))} on an order of ${money(240)}).
 ${offer
     ? `   - Coupon: code "${offer.code}" gives ${couponLabel(offer, money)}. The customer types it in the cart before paying.${offer.firstOrderOnly || offer.oncePerCustomer ? ' They must be signed in to use it.' : ''}\n   - This is the only coupon you may mention.`
@@ -709,7 +711,7 @@ Instructions regarding User's Orders:
         ? `Yes! Use the code **${offer.code}** in your cart to get **${couponLabel(offer, money)}**.${offer.firstOrderOnly || offer.oncePerCustomer ? ' Please sign in first.' : ''} Delivery is free on orders of ${money(FREE_DELIVERY_FROM)} or more.`
         : `There is no coupon code right now. Delivery is free on orders of ${money(FREE_DELIVERY_FROM)} or more.`;
     } else if (query.includes('shipping') || query.includes('delivery') || query.includes('charge')) {
-      reply = `Delivery is **free** on orders of **${money(FREE_DELIVERY_FROM)}** or more. Below that, delivery is ${DELIVERY_PERCENT}% of the order value. Standard delivery takes 2 to 5 business days.`;
+      reply = `Delivery is **free** on orders of **${money(FREE_DELIVERY_FROM)}** or more. Below that, delivery is ${DELIVERY_PERCENT}% of the order value. We dispatch within 1 to 2 business days, and delivery then takes 2 to 5 business days.`;
     } else if (query.includes('contact') || query.includes('phone') || query.includes('whatsapp') || query.includes('call') || query.includes('email')) {
       reply = "You can reach our support team here:\n" +
               "• **Phone/WhatsApp**: +91 9870415174 / +91 9576600246\n" +
@@ -735,7 +737,7 @@ Instructions regarding User's Orders:
         reply = "To check your order information, please **Log In** to your account. If you checked out as a guest, please use the **Track Orders** page in the navigation bar to search for guest orders by entering your order ID and email address.";
       }
     } else if (query.includes('preservative') || query.includes('organic') || query.includes('natural') || query.includes('bihar')) {
-      reply = "All FreshFromFarms foxnuts are harvested from the mineral-rich waters of Bihar, India. They are **100% natural**, water-cultivated, sold raw, and **100% preservative-free** with no added chemicals.";
+      reply = "Our foxnuts come from Manihari, in the Katihar district of Bihar. They are **100% natural**, water-cultivated, sold raw, and **100% preservative-free** with no added chemicals.";
     } else {
       reply = "Hello! I am your Fresh Farm Assistant. I can help you with questions about our Makhana prices, delivery fees, order tracking, compliance, and custom bulk inquiries. Ask me anything!";
     }

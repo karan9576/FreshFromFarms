@@ -14,7 +14,7 @@ const Product = require('../models/Product');
 const seedProducts = [
   {
     name: 'Raw Makhana',
-    description: 'Premium, unprocessed organic fox nuts straight from our water farms.',
+    description: 'Premium, unprocessed fox nuts from the ponds of Bihar.',
     price: 139,
     flavour: 'Raw',
     imageUrl: '/raw.png',

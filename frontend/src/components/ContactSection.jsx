@@ -38,7 +38,7 @@ export default function ContactSection({ page = false }) {
         <div className="ff-contact-info">
           <span className="ff-eyebrow is-dark">Get in touch</span>
           <Heading className="ff-h2">We&apos;d love to <em>hear from you.</em></Heading>
-          <p className="ff-lead">Questions about our harvest, bulk orders or the range? Sourced straight from the farms of India, we&apos;re here to help.</p>
+          <p className="ff-lead">Questions about our makhana, an order or bulk buying? We&apos;re here to help.</p>
 
           <div className="ff-contact-cards">
             <div className="ff-ccard">

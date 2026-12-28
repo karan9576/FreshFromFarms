@@ -153,9 +153,9 @@ function ProductCard({ product }) {
   );
 }
 
-const marqueeItems = ['100% Natural', 'Raw Bihar Makhana', 'Water Grown', 'No Preservatives', 'Hand Picked', '9.7 g Protein per 100 g', 'Nothing Added', 'Direct From Farmers'];
+const marqueeItems = ['100% Natural', 'Raw Bihar Makhana', 'Water Grown', 'No Preservatives', 'Hand Picked', '9.7 g Protein per 100 g', 'Nothing Added', 'From Manihari, Bihar'];
 
-// Real photos from our farm partners in Bhagalpur, Bihar (public/farm)
+// Real photos from Bihar (public/farm)
 const farmSlides = [
   { src: '/farm/drying-1.webp', caption: 'Seeds laid out to sun-dry at first light' },
   { src: '/farm/drying-2.webp', caption: 'Rows of foxnut seeds drying in the open yard' },
@@ -163,7 +163,7 @@ const farmSlides = [
   { src: '/farm/grading.webp', caption: 'Sieves and baskets used to grade seeds by size' },
   { src: '/farm/drying-3.webp', caption: 'A whole morning of harvest, drying in the sun' },
   { src: '/farm/popped.webp', caption: 'Freshly popped makhana, still warm' },
-  { src: '/farm/drying-5.webp', caption: 'The drying yard, Bhagalpur, Bihar' },
+  { src: '/farm/drying-5.webp', caption: 'The drying yard, Bihar' },
   { src: '/farm/store.webp', caption: 'Where the dried seeds rest' }
 ];
 
@@ -417,7 +417,7 @@ export default function Home({ initialProducts }) {
         <div className="ff-hero-foot">
           <div className="ff-hero-copy">
             <h1>Bring the nature <em>close to you.</em></h1>
-            <p>India&apos;s own superfood, raw and pure. Sourced directly from pristine farms and delivered fresh to your doorstep.</p>
+            <p>India&apos;s own superfood, raw and pure. From Manihari in Bihar, delivered fresh to your doorstep.</p>
           </div>
           <div className="ff-hero-cta">
             <button className="ff-btn ff-btn-primary" onClick={() => scrollTo('shop')}>
@@ -454,9 +454,9 @@ export default function Home({ initialProducts }) {
           </div>
 
           <div className="ff-feature-copy">
-            <span className="ff-eyebrow is-dark">Our first harvest</span>
+            <span className="ff-eyebrow is-dark">Our first product</span>
             <h2 className="ff-h2">Foxnuts Makhana. <em>Nature&apos;s finest.</em></h2>
-            <p className="ff-lead">Carefully sourced from trusted farms where quality meets tradition. Naturally grown and minimally processed to retain their purity, crunch and nutrition: a wholesome snack for a healthy lifestyle.</p>
+            <p className="ff-lead">From Manihari, in the Katihar district of Bihar. Naturally grown and minimally processed to retain their purity, crunch and nutrition: a wholesome snack for a healthy lifestyle.</p>
 
             <ul className="ff-claims">
               <li><span><LeafIcon size={18} /></span>Plant protein</li>
@@ -556,7 +556,7 @@ export default function Home({ initialProducts }) {
               <div>
                 <span className="ff-tile-icon is-light"><BadgeCheck size={22} /></span>
                 <h3>Straight from Bihar</h3>
-                <p>Grown in the ponds of Bihar and packed in Bhagalpur, close to where it is harvested.</p>
+                <p>Bought in Manihari, in the Katihar district, and packed in Bhagalpur.</p>
               </div>
               <SpinBadge id="ffTileCircle" className="ff-tile-badge" text="Grown in Bihar • Packed in Bihar • " />
             </div>
@@ -574,8 +574,8 @@ export default function Home({ initialProducts }) {
         <div className="ff-wrap">
           <div className="ff-farm-head">
             <span className="ff-eyebrow">Raw from the farm</span>
-            <h2 className="ff-h2 is-light">This is where your makhana <em>comes from.</em></h2>
-            <p>No studio, no filters. Real photos from the drying yards and popping sheds of our farm partners in Bhagalpur, Bihar.</p>
+            <h2 className="ff-h2 is-light">This is how makhana <em>is made.</em></h2>
+            <p>No studio, no filters. Real photos from drying yards and popping sheds in Bihar.</p>
           </div>
 
           <div className="ff-farm-media is-photos-only">

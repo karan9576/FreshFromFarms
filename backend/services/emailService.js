@@ -67,10 +67,10 @@ exports.sendSignupEmail = async (userEmail, displayName) => {
         <div style="background-color: #ffffff; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(12, 56, 35, 0.04); border: 1px solid #edf2ed;">
           <h2 style="color: #0c3823; font-size: 20px; font-weight: 700; margin-top: 0;">Welcome, ${esc(displayName)}!</h2>
           <p style="color: #2c3e50; font-size: 16px; line-height: 1.6; margin: 0 0 20px;">
-            Thank you for signing up to FreshFromFarms! We source water-cultivated makhana (fox nuts) straight from the farms of Bihar.
+            Thank you for signing up to FreshFromFarms! We buy our water-cultivated makhana (fox nuts) from Manihari, Bihar.
           </p>
           <p style="color: #2c3e50; font-size: 16px; line-height: 1.6; margin: 0 0 25px;">
-            Our first harvest is <strong>Raw Makhana</strong>: 100% foxnuts with nothing added. Eat it as it is, or roast it at home your way. Seasoned flavours are on their way.
+            Our first product is <strong>Raw Makhana</strong>: 100% foxnuts with nothing added. Eat it as it is, or roast it at home your way. Seasoned flavours are on their way.
           </p>
 
           <!-- Button -->

@@ -7,4 +7,7 @@ export const PHONES = [
   { tel: '+919870415174', label: '+91 98704 15174' },
   { tel: '+919576600246', label: '+91 95766 00246' },
 ];
+// Where we buy our makhana, and its size (1 suta is about 3.175 mm).
+export const SOURCE_PLACE = 'Manihari, in the Katihar district of Bihar';
+export const MAKHANA_SIZE = '5 suta and above (about 16 mm or wider)';
 export const ADDRESS = 'Sabour Road, Ranitalab, Bhagalpur, Bihar 813210';

@@ -27,7 +27,7 @@ export default function Page() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb) }} />
       <nav className="pp-crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><span>{title}</span></nav>
       <h1>Makhana guides</h1>
-      <p className="gd-intro">Short, plain answers about makhana, with photos from our farm partners in Bhagalpur, Bihar.</p>
+      <p className="gd-intro">Short, plain answers about makhana, with real photos from Bihar.</p>
       <div className="gd-list">
         {GUIDES.map((g) => (
           <Link key={g.slug} href={`/guides/${g.slug}`} className="gd-card" prefetch={false} lang={g.lang}>
