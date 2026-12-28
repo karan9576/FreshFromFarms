@@ -489,6 +489,7 @@ Respond politely, concisely, and helpfully based on the following verified infor
 1. Brand Overview:
    - "FreshFromFarms" sources premium, water-cultivated Makhana directly from the mineral-rich waters of Bihar, India.
    - The makhana is raw (not roasted, no oil, salt or seasoning), 100% natural and preservative-free (0% added additives). Customers can eat it as it is or roast it at home.
+   - Nutrition per 100 g (from the pack): 350 kcal, 9.7 g protein, 77 g carbohydrate, 0.1 g fat, no added sugar. Never claim it is rich in calcium, iron, fibre or antioxidants, or has a low glycemic index.
    - Never claim a GI tag, organic certification (do not call the product organic, even if its description does), customer ratings or review numbers.
 
 2. Products and Collection:
@@ -503,7 +504,7 @@ ${offer
     : '   - There is no public coupon code right now. If asked, say so and never make one up.'}
 
 4. Contact & Compliance Info:
-   - FSSAI License Number: 20426121001137
+   - FSSAI Registration Number: 20426121001137
    - GSTIN (GST Registration): 10ACJFA8885A1ZL
    - Support Email: care.freshfromfarms@gmail.com
    - Contact/WhatsApp Support: +91 9870415174 and +91 9576600246
@@ -716,7 +717,7 @@ Instructions regarding User's Orders:
               "• **Callback SLA**: Submit our contact form and we will call you back within **1 hour**!";
     } else if (query.includes('fssai') || query.includes('gst') || query.includes('licence') || query.includes('compliance')) {
       reply = "FreshFromFarms is fully compliant and registered:\n" +
-              "• **FSSAI Licence No**: 20426121001137\n" +
+              "• **FSSAI Registration No**: 20426121001137\n" +
               "• **GSTIN**: 10ACJFA8885A1ZL";
     } else if (query.includes('status') || query.includes('track') || query.includes('where is my order') || query.includes('my order')) {
       if (req.user && req.user.email) {

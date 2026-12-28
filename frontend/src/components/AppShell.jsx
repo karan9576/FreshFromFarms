@@ -4,16 +4,20 @@ import Link from 'next/link';
 import React, { useState, useEffect, createContext, useContext } from 'react';
 import Navbar from './Navbar';
 import AnnouncementBar from './AnnouncementBar';
-import Chatbot from './Chatbot';
-import VoiceCall from './VoiceCall';
+import SiteFooter from './SiteFooter';
 import VisitTracker from './VisitTracker';
 import { X, Plus, Minus, ShoppingBag, Trash2, Truck, Lock, ShieldCheck, TicketPercent } from 'lucide-react';
 import axios from 'axios';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 
 import { getApiUrl } from '../utils/api';
 import { deliveryCharge, FREE_DELIVERY_FROM } from '../data/delivery';
 import { RETURNS_SHORT } from '../data/returns';
+
+// The help buttons load once the page is ready, so they don't slow its first view.
+const Chatbot = dynamic(() => import('./Chatbot'), { ssr: false });
+const VoiceCall = dynamic(() => import('./VoiceCall'), { ssr: false });
 
 const AppContext = createContext();
 
@@ -43,7 +47,7 @@ if (typeof window !== 'undefined') {
   );
 }
 
-export default function AppShell({ children, offer = null }) {
+export default function AppShell({ children, offer = null, products = [] }) {
   const [cart, setCart] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [checkoutStep, setCheckoutStep] = useState('idle'); // 'idle' | 'processing' | 'success'
@@ -65,6 +69,13 @@ export default function AppShell({ children, offer = null }) {
 
   const apiURL = getApiUrl();
   const pathname = usePathname();
+  const [helpReady, setHelpReady] = useState(false);
+  useEffect(() => {
+    const show = () => setHelpReady(true);
+    if (!window.requestIdleCallback) { const t = setTimeout(show, 1500); return () => clearTimeout(t); }
+    const id = window.requestIdleCallback(show, { timeout: 4000 });
+    return () => window.cancelIdleCallback(id);
+  }, []);
   const isAdminRoute = pathname === '/admin' || pathname?.startsWith('/admin/');
   const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
 
@@ -400,6 +411,7 @@ export default function AppShell({ children, offer = null }) {
       <Navbar cartCount={cartCount} onCartClick={() => setIsCartOpen(true)} user={user} setUser={setUser} authLoading={authLoading} />
       
       {children}
+      {pathname !== '/login-success' && <SiteFooter products={products} />}
 
       {/* Slide-out Cart Drawer */}
       <aside className={`cart-drawer ffc ${isCartOpen ? 'open' : ''}`} aria-label="Your cart" aria-hidden={!isCartOpen}>
@@ -430,7 +442,7 @@ export default function AppShell({ children, offer = null }) {
                 {cart.map(item => (
                   <li key={`${item.id}-${item.weight}`} className="ffc-item">
                     <div className="ffc-thumb">
-                      <img src={item.image || '/makhana.png'} alt="" loading="lazy" />
+                      <img src={item.image || '/makhana.webp'} alt="" loading="lazy" />
                     </div>
                     <div className="ffc-info">
                       <div className="ffc-info-top">
@@ -590,8 +602,7 @@ export default function AppShell({ children, offer = null }) {
       {/* Overlay background for open cart */}
       {isCartOpen && <div className="cart-backdrop ffc-backdrop" onClick={() => setIsCartOpen(false)}></div>}
 
-      <VoiceCall />
-      <Chatbot />
+      {helpReady && <><VoiceCall /><Chatbot /></>}
     </AppContext.Provider>
   );
 }

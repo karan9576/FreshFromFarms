@@ -25,7 +25,7 @@ export default function Page() {
           title: 'Who we are',
           points: [
             'FreshFromFarms products are manufactured and packed by Fresh From Farms and marketed by Ask E Mart, both at the address at the end of this page.',
-            'FSSAI licence: 20426121001137. GSTIN: 10ACJFA8885A1ZL.',
+            'FSSAI registration: 20426121001137. GSTIN: 10ACJFA8885A1ZL.',
           ],
         },
         {

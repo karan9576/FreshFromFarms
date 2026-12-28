@@ -17,7 +17,7 @@ const productSchema = new mongoose.Schema({
   tagline: { type: String, trim: true, default: '' },          // small badge on the card, e.g. "Classic"
   description: { type: String, required: true, trim: true },  // short text for the shop card
   details: { type: String, trim: true, default: '' },         // longer text for the product page
-  highlights: { type: String, trim: true, default: '' },      // e.g. "High protein, rich in calcium"
+  highlights: { type: String, trim: true, default: '' },      // e.g. "9.7 g protein per 100 g"
   variants: { type: [variantSchema], default: [] },
   defaultWeight: { type: String, default: '' },
   price: { type: Number, required: true },                    // price of the default pack (kept for old clients)

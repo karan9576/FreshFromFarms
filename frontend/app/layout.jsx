@@ -1,10 +1,17 @@
 import Script from 'next/script';
+import { Anton, Instrument_Serif, Plus_Jakarta_Sans } from 'next/font/google';
 import '../src/styles/index.css';
 import '../src/App.css';
 import '../src/styles/theme.css';
 
 import AppShell from '../src/components/AppShell';
+import { fetchCatalog } from '../src/lib/catalog';
 import { fetchOffer } from '../src/lib/offer';
+
+// Served from the shop's own address, so the page doesn't wait for Google's font server.
+const sans = Plus_Jakarta_Sans({ subsets: ['latin'], display: 'swap', variable: '--font-sans' });
+const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], display: 'swap', preload: false, variable: '--font-serif' });
+const poster = Anton({ subsets: ['latin'], weight: '400', display: 'swap', variable: '--font-poster' });
 
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://www.freshfromfarms.shop'),
@@ -44,10 +51,10 @@ export const metadata = {
     siteName: 'FreshFromFarms',
     images: [
       {
-        url: '/hero_image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'FreshFromFarms Raw Makhana Collection',
+        alt: 'FreshFromFarms raw makhana pack',
       },
     ],
     locale: 'en_IN',
@@ -57,7 +64,7 @@ export const metadata = {
     card: 'summary_large_image',
     title: 'FreshFromFarms | Premium Raw Makhana',
     description: '100% Natural water-cultivated Makhana (Foxnuts) direct from Bihar farms.',
-    images: ['/hero_image.png'],
+    images: ['/og-image.jpg'],
   },
   robots: {
     index: true,
@@ -79,13 +86,10 @@ export const viewport = {
 };
 
 export default async function RootLayout({ children }) {
-  const offer = await fetchOffer();
+  const [offer, products] = await Promise.all([fetchOffer(), fetchCatalog()]);
   return (
-    <html lang="en">
+    <html lang="en" className={`${sans.variable} ${serif.variable} ${poster.variable}`}>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
         <Script
           src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA_ID || 'G-RJD0MW8LK9'}`}
           strategy="afterInteractive"
@@ -102,7 +106,7 @@ export default async function RootLayout({ children }) {
         </Script>
       </head>
       <body>
-        <AppShell offer={offer}>
+        <AppShell offer={offer} products={products}>
           {children}
         </AppShell>
       </body>

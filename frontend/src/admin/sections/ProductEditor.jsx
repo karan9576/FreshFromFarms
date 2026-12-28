@@ -119,7 +119,7 @@ export default function ProductEditor({ open, product, onClose, onSave, notify }
             </label>
             <label className="adm-field">
               <span>Key nutrition <small>(optional)</small></span>
-              <input {...field('highlights')} placeholder="High protein, rich in calcium" maxLength={300} />
+              <input {...field('highlights')} placeholder="9.7 g protein per 100 g, no added sugar" maxLength={300} />
             </label>
           </fieldset>
 

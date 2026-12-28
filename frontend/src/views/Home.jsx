@@ -5,11 +5,11 @@ import Link from 'next/link';
 import axios from 'axios';
 import { getApiUrl } from '../utils/api';
 import { faqs } from '../data/faq';
-import { POLICIES } from '../data/policies';
+import { pic } from '../lib/img';
+import ContactSection from '../components/ContactSection';
 import {
-  ArrowRight, ArrowUpRight, Clock, Sprout, Dumbbell, Wheat, BadgeCheck,
-  Phone, Mail, ShieldCheck, Check, X, Plus, MapPin, Hand, Flame, Sparkles,
-  Leaf as LeafIcon, HeartPulse, DropletOff, FlaskConicalOff, RotateCcw, CalendarClock, Package, Sun, Play, Pause, Camera, ShoppingBag
+  ArrowRight, ArrowUpRight, Clock, Sprout, Dumbbell, BadgeCheck, Check, X, Plus, MapPin, Hand,
+  Flame, Sparkles, Leaf as LeafIcon, HeartPulse, DropletOff, FlaskConicalOff, RotateCcw, CalendarClock, Package, Sun, Play, Pause, Camera, ShoppingBag
 } from 'lucide-react';
 import { useApp } from '../components/AppShell';
 import { fallbackCatalog, normalizeProduct } from '../lib/catalog';
@@ -96,7 +96,7 @@ function ProductCard({ product }) {
         {product.status === 'coming_soon' && <span className="ff-card-soon"><Clock size={12} /> Coming soon</span>}
         {soldOut && <span className="ff-card-soon"><Clock size={12} /> Out of stock</span>}
         {product.tagline && <span className="ff-card-tag">{product.tagline}</span>}
-        <img src={product.image} alt={product.name} className="ff-card-img" loading="lazy" />
+        <img {...pic(product.image, '(max-width: 640px) 60vw, 260px')} alt={product.name} className="ff-card-img" loading="lazy" />
       </Link>
 
       <div className="ff-card-body">
@@ -153,7 +153,7 @@ function ProductCard({ product }) {
   );
 }
 
-const marqueeItems = ['100% Natural', 'Raw Bihar Makhana', 'Water Grown', 'No Preservatives', 'Hand Picked', 'Rich in Protein', 'Nothing Added', 'Direct From Farmers'];
+const marqueeItems = ['100% Natural', 'Raw Bihar Makhana', 'Water Grown', 'No Preservatives', 'Hand Picked', '9.7 g Protein per 100 g', 'Nothing Added', 'Direct From Farmers'];
 
 // Real photos from our farm partners in Bhagalpur, Bihar (public/farm)
 const farmSlides = [
@@ -177,7 +177,7 @@ const steps = [
 const compareRows = [
   ['Never deep-fried', true, false],
   ['No artificial preservatives', true, false],
-  ['Naturally rich in protein & fibre', true, false],
+  ['Made from one ingredient', true, false],
   ['Single-origin, traceable crop', true, false],
   ['Seriously satisfying crunch', true, true]
 ];
@@ -216,10 +216,10 @@ function FarmSlideshow({ slides }) {
       {slides.map((s, i) => (
         <img
           key={s.src}
-          src={s.src}
+          {...pic(s.src, '(max-width: 1280px) 94vw, 1200px')}
           alt={s.caption}
           className={i === index ? 'is-active' : ''}
-          loading={i < 2 ? 'eager' : 'lazy'}
+          loading="lazy"
           aria-hidden={i !== index}
         />
       ))}
@@ -290,11 +290,6 @@ export default function Home({ initialProducts }) {
   const [products, setProducts] = useState(() => (initialProducts?.length ? initialProducts : fallbackCatalog()));
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterLoading, setNewsletterLoading] = useState(false);
-  const [contactName, setContactName] = useState('');
-  const [contactEmail, setContactEmail] = useState('');
-  const [contactPhone, setContactPhone] = useState('');
-  const [contactMessage, setContactMessage] = useState('');
-  const [contactLoading, setContactLoading] = useState(false);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [packSide, setPackSide] = useState('front');
 
@@ -310,23 +305,6 @@ export default function Home({ initialProducts }) {
       alert(err.response?.data?.message || 'Failed to subscribe to newsletter. Please try again.');
     } finally {
       setNewsletterLoading(false);
-    }
-  };
-
-  const handleContactSubmit = async (e) => {
-    e.preventDefault();
-    if (!contactName || !contactEmail || !contactMessage) return;
-    setContactLoading(true);
-    try {
-      const res = await axios.post(`${getApiUrl()}/auth/contact`, {
-        name: contactName, email: contactEmail, phone: contactPhone, message: contactMessage
-      });
-      alert(res.data.message || 'Thank you! Your message has been sent successfully. We will get back to you shortly.');
-      setContactName(''); setContactEmail(''); setContactPhone(''); setContactMessage('');
-    } catch (err) {
-      alert(err.response?.data?.message || 'Failed to send message. Please try again.');
-    } finally {
-      setContactLoading(false);
     }
   };
 
@@ -424,7 +402,7 @@ export default function Home({ initialProducts }) {
 
           <div className="ff-hero-pouches" style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)` }}>
             {heroPacks.map(({ cls, img, alt, label, onClick }) => (
-              <button key={cls} className={`ff-pouch ${cls}`} onClick={onClick} aria-label={label}><img src={img} alt={alt} /></button>
+              <button key={cls} className={`ff-pouch ${cls}`} onClick={onClick} aria-label={label}><img {...pic(img, '(max-width: 960px) 32vw, 320px')} alt={alt} fetchPriority={cls === 'p-raw' ? 'high' : undefined} /></button>
             ))}
           </div>
 
@@ -466,8 +444,8 @@ export default function Home({ initialProducts }) {
         <div className="ff-wrap ff-feature-grid">
           <div className="ff-feature-media">
             <div className={`ff-flip ${packSide === 'back' ? 'is-back' : ''}`}>
-              <img className="ff-flip-front" src="/packs/raw.webp" alt="FreshFromFarms Foxnuts Makhana pack, front" />
-              <img className="ff-flip-back" src="/packs/raw-back.webp" alt="FreshFromFarms Foxnuts Makhana pack, back with nutrition facts" />
+              <img className="ff-flip-front" {...pic('/packs/raw.webp', '(max-width: 640px) 70vw, 420px')} loading="lazy" alt="FreshFromFarms Foxnuts Makhana pack, front" />
+              <img className="ff-flip-back" {...pic('/packs/raw-back.webp', '(max-width: 640px) 70vw, 420px')} loading="lazy" alt="FreshFromFarms Foxnuts Makhana pack, back with nutrition facts" />
             </div>
             <div className="ff-flip-toggle" role="group" aria-label="Pack side">
               <button className={packSide === 'front' ? 'is-active' : ''} onClick={() => setPackSide('front')}>Front</button>
@@ -557,7 +535,7 @@ export default function Home({ initialProducts }) {
 
           <div className="ff-bento">
             <div className="ff-tile t-photo">
-              <img src="/makhana.png" alt="Makhana fox nuts" loading="lazy" />
+              <img src="/makhana.webp" alt="Makhana fox nuts" loading="lazy" />
               <div className="ff-tile-overlay">
                 <span className="ff-eyebrow">Superfood</span>
                 <h3>A snack that grows in water.</h3>
@@ -566,13 +544,13 @@ export default function Home({ initialProducts }) {
             </div>
             <div className="ff-tile t-lime">
               <span className="ff-tile-icon"><Dumbbell size={22} /></span>
-              <h3>Protein-packed</h3>
-              <p>Rich in protein, calcium and iron to keep you going between meals.</p>
+              <h3>Plant protein</h3>
+              <p>9.7 g of protein in every 100 g of our raw makhana, about 2.4 g in a 25 g serving.</p>
             </div>
             <div className="ff-tile t-cream">
-              <span className="ff-tile-icon"><Wheat size={22} /></span>
-              <h3>Fibre for fullness</h3>
-              <p>Naturally rich in dietary fibre, with a low glycemic index.</p>
+              <span className="ff-tile-icon"><DropletOff size={22} /></span>
+              <h3>Almost no fat</h3>
+              <p>Just 0.1 g of fat per 100 g and no added sugar, as printed on our pack.</p>
             </div>
             <div className="ff-tile t-forest">
               <div>
@@ -609,13 +587,14 @@ export default function Home({ initialProducts }) {
             <ol className="ff-making-steps">
               {steps.map(({ icon: Icon, title, text, img }, i) => (
                 <li key={title} className="ff-making-step">
-                  <div className="ff-making-img"><img src={img} alt={title} loading="lazy" /></div>
+                  <div className="ff-making-img"><img {...pic(img, '(max-width: 640px) 92vw, 300px')} alt={title} loading="lazy" /></div>
                   <span className="ff-step-num">0{i + 1}</span>
                   <h4><Icon size={18} /> {title}</h4>
                   <p>{text}</p>
                 </li>
               ))}
             </ol>
+            <p className="ff-making-more"><Link href="/guides/how-makhana-is-made" prefetch={false}>Read the full story of how makhana is made <ArrowRight size={16} /></Link></p>
           </div>
         </div>
       </section>
@@ -675,8 +654,8 @@ export default function Home({ initialProducts }) {
       <section className="ff-section ff-cta-wrap">
         <div className="ff-wrap">
           <div className="ff-cta">
-            <img src="/packs/salted.webp" alt="" className="ff-cta-pouch c1" aria-hidden="true" />
-            <img src="/packs/raw.webp" alt="" className="ff-cta-pouch c2" aria-hidden="true" />
+            <img {...pic('/packs/salted.webp', '240px')} loading="lazy" alt="" className="ff-cta-pouch c1" aria-hidden="true" />
+            <img {...pic('/packs/raw.webp', '240px')} loading="lazy" alt="" className="ff-cta-pouch c2" aria-hidden="true" />
             <div className="ff-cta-copy">
               <span className="ff-eyebrow">Join the fresh farm</span>
               <h2>Taste the crunch of nature. <em>{offer ? `Get ${offer.short}.` : 'Stay in the loop.'}</em></h2>
@@ -701,113 +680,7 @@ export default function Home({ initialProducts }) {
         </div>
       </section>
 
-      {/* ================= CONTACT ================= */}
-      <section className="ff-section ff-contact" id="contact">
-        <div className="ff-wrap ff-contact-grid">
-          <div className="ff-contact-info">
-            <span className="ff-eyebrow is-dark">Get in touch</span>
-            <h2 className="ff-h2">We&apos;d love to <em>hear from you.</em></h2>
-            <p className="ff-lead">Questions about our harvest, bulk orders or the range? Sourced straight from the farms of India, we&apos;re here to help.</p>
-
-            <div className="ff-contact-cards">
-              <div className="ff-ccard">
-                <span className="ff-ccard-icon"><Phone size={18} /></span>
-                <div>
-                  <h4>Call / WhatsApp</h4>
-                  <a href="tel:+919870415174">+91 98704 15174</a>
-                  <a href="tel:+919576600246">+91 95766 00246</a>
-                </div>
-              </div>
-              <div className="ff-ccard">
-                <span className="ff-ccard-icon"><Mail size={18} /></span>
-                <div>
-                  <h4>Email support</h4>
-                  <a href="mailto:care.freshfromfarms@gmail.com">care.freshfromfarms@gmail.com</a>
-                </div>
-              </div>
-              <div className="ff-ccard is-wide">
-                <span className="ff-ccard-icon"><ShieldCheck size={18} /></span>
-                <div>
-                  <h4>Compliance & registrations</h4>
-                  <div className="ff-reg"><img src="/fssai.png" alt="FSSAI" /> <span><strong>FSSAI Licence No:</strong> 20426121001137</span></div>
-                  <div className="ff-reg"><img src="/gst.png" alt="GST" /> <span><strong>GST Registration No:</strong> 10ACJFA8885A1ZL</span></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="ff-form-card">
-            <h3>Send a message</h3>
-            <form onSubmit={handleContactSubmit}>
-              <div className="ff-field-row">
-                <div className="ff-field">
-                  <label htmlFor="contact-name">Full name</label>
-                  <input type="text" id="contact-name" placeholder="Your name" value={contactName} onChange={(e) => setContactName(e.target.value)} required disabled={contactLoading} />
-                </div>
-                <div className="ff-field">
-                  <label htmlFor="contact-email">Email</label>
-                  <input type="email" id="contact-email" placeholder="you@example.com" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} required disabled={contactLoading} />
-                </div>
-              </div>
-              <div className="ff-field">
-                <label htmlFor="contact-phone">Phone (for a call back)</label>
-                <input type="tel" id="contact-phone" placeholder="+91 99999 99999" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} disabled={contactLoading} />
-                <span className="ff-hint"><Clock size={13} /> We respond to call back requests within 1 hour!</span>
-              </div>
-              <div className="ff-field">
-                <label htmlFor="contact-message">Message</label>
-                <textarea id="contact-message" rows="4" placeholder="How can we help you?" value={contactMessage} onChange={(e) => setContactMessage(e.target.value)} required disabled={contactLoading}></textarea>
-              </div>
-              <button type="submit" className="ff-btn ff-btn-primary ff-btn-block" disabled={contactLoading}>
-                {contactLoading ? 'Sending…' : <>Send message <ArrowRight size={18} /></>}
-              </button>
-            </form>
-          </div>
-        </div>
-      </section>
-
-      {/* ================= FOOTER ================= */}
-      <footer className="ff-footer">
-        <div className="ff-wrap">
-          <div className="ff-footer-grid">
-            <div className="ff-footer-brand">
-              <Link href="/" className="ff-footer-logo" aria-label="FreshFromFarms home"><img src="/brand/logo-white.webp" alt="FreshFromFarms — Nature's Finest" /></Link>
-              <p>Direct-to-consumer premium raw Makhana (Fox Nuts), sourced straight from the farms of Bihar.</p>
-              <button className="ff-btn ff-btn-lime" onClick={() => scrollTo('shop')}>Shop the range <ArrowRight size={16} /></button>
-            </div>
-            <div className="ff-footer-col">
-              <h4>Explore</h4>
-              <a href="#shop">Shop</a>
-              <a href="#story">Our story</a>
-              <a href="#why">Why makhana</a>
-              <a href="#faq">FAQ</a>
-              <Link href="/my-orders">Track orders</Link>
-              {POLICIES.map((p) => <Link key={p.href} href={p.href}>{p.label}</Link>)}
-            </div>
-            <div className="ff-footer-col">
-              <h4>Flavours</h4>
-              {products.map(p => (
-                <Link key={p.slug} href={`/product/${p.slug}`}>{p.name}</Link>
-              ))}
-            </div>
-            <div className="ff-footer-col">
-              <h4>Contact</h4>
-              <a href="tel:+919870415174">+91 98704 15174</a>
-              <a href="tel:+919576600246">+91 95766 00246</a>
-              <a href="mailto:care.freshfromfarms@gmail.com">care.freshfromfarms@gmail.com</a>
-              <span className="ff-footer-reg"><img src="/fssai.png" alt="FSSAI" /> 20426121001137</span>
-              <span className="ff-footer-reg"><img src="/gst.png" alt="GST" /> 10ACJFA8885A1ZL</span>
-            </div>
-          </div>
-
-          <div className="ff-wordmark" aria-hidden="true">FreshFromFarms</div>
-
-          <div className="ff-footer-bottom">
-            <span>© 2026 FreshFromFarms. All rights reserved.</span>
-            <span>Sourced in Bihar, India.</span>
-          </div>
-        </div>
-      </footer>
+      <ContactSection />
     </div>
   );
 }

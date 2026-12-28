@@ -16,8 +16,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_VIEWS = 120; // per address in 15 minutes; anything above is not a shopper
 
 const BOT = /bot\b|bot[/;]|crawl|spider|slurp|headless|lighthouse|pagespeed|externalhit|^whatsapp|telegram|preview|monitor|uptime|scrap|curl|wget|python|axios|okhttp|java\/|go-http|^node|vercel/i;
-const PAGES = { '/': 'home', '/login': 'login', '/my-orders': 'my-orders', '/shipping': 'shipping', '/returns': 'returns', '/terms': 'terms', '/privacy': 'privacy' };
-const PAGE_NAMES = { home: 'Home', login: 'Sign in', 'my-orders': 'My orders', shipping: 'Shipping policy', returns: 'Returns policy', terms: 'Terms', privacy: 'Privacy policy' };
+const PAGES = { '/': 'home', '/login': 'login', '/my-orders': 'my-orders', '/shipping': 'shipping', '/returns': 'returns', '/terms': 'terms', '/privacy': 'privacy',
+  '/about': 'about', '/contact': 'contact', '/guides': 'guides',
+  // One line per guide in frontend/src/data/guides.jsx.
+  '/guides/how-makhana-is-made': 'guide-made', '/guides/makhana-kaise-banta-hai': 'guide-made-hi', '/guides/how-to-roast-makhana': 'guide-roast',
+  '/guides/makhana-sizes-suta': 'guide-sizes', '/guides/makhana-protein-per-100g': 'guide-protein' };
+const PAGE_NAMES = { home: 'Home', login: 'Sign in', 'my-orders': 'My orders', shipping: 'Shipping policy', returns: 'Returns policy', terms: 'Terms', privacy: 'Privacy policy',
+  about: 'About us', contact: 'Contact', guides: 'Guides', 'guide-made': 'Guide: how it is made', 'guide-made-hi': 'Guide: how it is made (Hindi)', 'guide-roast': 'Guide: roasting',
+  'guide-sizes': 'Guide: sizes', 'guide-protein': 'Guide: protein' };
 const SOURCES = [
   ['AI assistants', /chatgpt|openai|perplexity|gemini\.google|claude\.ai|copilot/],
   ['Google', /google|^gclid$/],

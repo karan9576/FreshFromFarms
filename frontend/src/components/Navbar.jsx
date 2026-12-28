@@ -45,7 +45,7 @@ export default function Navbar({ cartCount, onCartClick, user, setUser, authLoad
   return (
     <nav className="navbar">
       <Link href="/" className="nav-brand" aria-label="FreshFromFarms home">
-        <img src="/brand/logo-color.webp" alt="FreshFromFarms — Nature's Finest" className="nav-logo" />
+        <img src="/brand/logo-color-300.webp" width="300" height="240" alt="FreshFromFarms — Nature's Finest" className="nav-logo" />
       </Link>
       
       {/* Mobile action buttons (Cart + Hamburger) */}
@@ -73,12 +73,15 @@ export default function Navbar({ cartCount, onCartClick, user, setUser, authLoad
           <Link href="/my-orders" className={pathname === '/my-orders' ? 'active-link' : ''}>Track Orders</Link>
         </li>
         <li>
-          <a href="/#contact" onClick={(e) => {
+          <Link href="/guides" prefetch={false} className={pathname?.startsWith('/guides') ? 'active-link' : ''}>Guides</Link>
+        </li>
+        <li>
+          <Link href="/contact" className={pathname === '/contact' ? 'active-link' : ''} onClick={(e) => {
             if (pathname === '/') {
               e.preventDefault();
               document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
             }
-          }}>Contact Us</a>
+          }}>Contact Us</Link>
         </li>
 
         {/* Profile / Login */}

@@ -1,5 +1,6 @@
 import HomeClientWrapper from '../src/components/HomeClientWrapper';
 import { fetchCatalog } from '../src/lib/catalog';
+import { EMAIL } from '../src/data/company';
 import { faqs } from '../src/data/faq';
 
 // Re-check the product list at most once a minute so admin changes reach the page.
@@ -54,7 +55,7 @@ export const metadata = {
     description: 'Buy raw Makhana (Indian fox nuts) online, direct from Bihar. 100% natural with nothing added.',
     url: 'https://www.freshfromfarms.shop',
     siteName: 'FreshFromFarms',
-    images: [{ url: '/hero_image.png', width: 1200, height: 630, alt: 'FreshFromFarms Raw Makhana Superfood Range' }],
+    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'FreshFromFarms raw makhana pack' }],
   },
   verification: {
     google: 'googleaaa2a88a8a24932c'
@@ -70,11 +71,19 @@ export default async function HomePage() {
     name: 'FreshFromFarms',
     url: 'https://www.freshfromfarms.shop',
     logo: 'https://www.freshfromfarms.shop/makhana_favicon.png',
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: 'Sabour Road, Ranitalab',
+      addressLocality: 'Bhagalpur',
+      addressRegion: 'Bihar',
+      postalCode: '813210',
+      addressCountry: 'IN'
+    },
     contactPoint: {
       '@type': 'ContactPoint',
       telephone: '+91-9870415174',
       contactType: 'customer service',
-      email: 'care@freshfromfarms.shop',
+      email: EMAIL,
       availableLanguage: ['English', 'Hindi']
     }
   };

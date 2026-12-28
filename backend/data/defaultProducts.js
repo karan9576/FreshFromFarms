@@ -9,7 +9,7 @@ module.exports = [
     slug: 'raw-makhana', name: 'Raw Makhana', flavour: 'Raw', tagline: 'Our first harvest', sortOrder: 1,
     description: 'Premium, unprocessed fox nuts straight from our water farms.',
     details: '100% natural, unroasted water-cultivated raw makhana harvested directly from the water bodies of Bihar. Ideal for home roasting, kheer and traditional fasting recipes.',
-    highlights: 'High protein, rich in calcium, low glycemic index',
+    highlights: '9.7 g protein per 100 g, 0.1 g fat, no added sugar',
     variants: RAW, defaultWeight: '100g', imageUrl: '/packs/raw.webp', backImageUrl: '/packs/raw-back.webp',
     tint: '#e2ebc4', accent: '#14532d'
   },
@@ -25,7 +25,7 @@ module.exports = [
     slug: 'peri-peri-makhana', name: 'Peri Peri Makhana', flavour: 'Peri Peri', tagline: 'Spicy', sortOrder: 3,
     description: "Spiced with fiery African bird's eye chilli and premium herbs.",
     details: "Zesty bird's eye chilli seasoning on roasted, crunchy water-grown foxnuts. Spicy, bold and nutrient-packed.",
-    highlights: 'Antioxidant rich, roasted not fried, spicy and bold',
+    highlights: 'Roasted not fried, spicy and bold',
     variants: FLAV, defaultWeight: '100g', imageUrl: '/packs/periperi.webp',
     tint: '#f5dccb', accent: '#a8361a'
   },
@@ -33,7 +33,7 @@ module.exports = [
     slug: 'cheese-makhana', name: 'Cheese & Herbs Makhana', flavour: 'Cheese & Herbs', tagline: 'Cheesy', sortOrder: 4,
     description: 'Rich cheese dusting mixed with natural Italian oregano.',
     details: 'Creamy cheese seasoning over slow-roasted water lily seeds. A kid-friendly party snack and a better alternative to fried chips.',
-    highlights: 'Calcium boosted, gourmet cheese seasoning, kid favourite',
+    highlights: 'Gourmet cheese seasoning, kid favourite',
     variants: FLAV, defaultWeight: '100g', imageUrl: '/packs/cheese.webp',
     tint: '#f3e8c2', accent: '#8a5d08'
   },

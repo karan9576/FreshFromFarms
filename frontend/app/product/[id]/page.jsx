@@ -5,7 +5,9 @@ import { BadgeCheck, Clock, Plus, ShieldCheck, Sprout, Truck } from 'lucide-reac
 import { fetchCatalog, fetchProduct } from '../../../src/lib/catalog';
 import { PRODUCT_INFO } from '../../../src/data/productInfo';
 import { RETURNS_SHORT } from '../../../src/data/returns';
-import { FREE_DELIVERY_FROM } from '../../../src/data/delivery';
+import { FREE_DELIVERY_FROM, deliveryCharge } from '../../../src/data/delivery';
+import { GUIDES } from '../../../src/data/guides';
+import { pic } from '../../../src/lib/img';
 import ProductBuy from './ProductBuy';
 
 // Product pages are built from the database and refreshed at most once a minute,
@@ -112,6 +114,15 @@ export default async function ProductDetailPage(props) {
         returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
         merchantReturnLink: `${SITE}/returns`,
       },
+      shippingDetails: {
+        '@type': 'OfferShippingDetails',
+        shippingRate: { '@type': 'MonetaryAmount', value: deliveryCharge(v.price), currency: 'INR' },
+        shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          transitTime: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 5, unitCode: 'DAY' },
+        },
+      },
     })),
   };
   const breadcrumbJsonLd = {
@@ -141,11 +152,11 @@ export default async function ProductDetailPage(props) {
 
         <div className="pp-grid">
           <div className="pp-media">
-            <img src={product.image} alt={`${product.name} - 100% Natural Water-Cultivated Bihar Makhana Foxnuts`} />
+            <img {...pic(product.image, '(max-width: 900px) 55vw, 340px')} fetchPriority="high" alt={`${product.name} - 100% Natural Water-Cultivated Bihar Makhana Foxnuts`} />
             {product.backImage && (
               <div className="pp-gallery">
-                <a href={product.image} target="_blank" rel="noreferrer" aria-label="Pack front"><img src={product.image} alt="" /></a>
-                <a href={product.backImage} target="_blank" rel="noreferrer" aria-label="Pack back"><img src={product.backImage} alt="" /></a>
+                <a href={product.image} target="_blank" rel="noreferrer" aria-label="Pack front"><img {...pic(product.image, '90px')} alt="" /></a>
+                <a href={product.backImage} target="_blank" rel="noreferrer" aria-label="Pack back"><img {...pic(product.backImage, '90px')} alt="" /></a>
               </div>
             )}
           </div>
@@ -167,7 +178,7 @@ export default async function ProductDetailPage(props) {
             <div className="pp-specs">
               <div className="pp-spec"><span>Pack sizes</span><span>{product.variants.map((v) => `${v.weight}: ₹${v.price}`).join(' · ')}</span></div>
               <div className="pp-spec"><span>Flavour</span><span>{product.flavour}</span></div>
-              {product.highlights && <div className="pp-spec"><span>Key nutrition</span><span>{product.highlights}</span></div>}
+              {product.highlights && product.category !== 'raw' && <div className="pp-spec"><span>Key nutrition</span><span>{product.highlights}</span></div>}
             </div>
 
             {product.category === 'raw' && (
@@ -195,7 +206,7 @@ export default async function ProductDetailPage(props) {
             <div className="pp-perks">
               <div className="pp-perk"><Truck size={18} /> Free delivery from ₹{FREE_DELIVERY_FROM}</div>
               <div className="pp-perk"><BadgeCheck size={18} /> Sourced from Bihar farms</div>
-              <div className="pp-perk"><ShieldCheck size={18} /> FSSAI licensed</div>
+              <div className="pp-perk"><ShieldCheck size={18} /> FSSAI registered</div>
             </div>
             <p className="pp-policy">{RETURNS_SHORT} Damaged or wrong packs are replaced. <Link href="/returns">Returns policy</Link> · <Link href="/shipping">Shipping policy</Link></p>
           </div>
@@ -223,6 +234,12 @@ export default async function ProductDetailPage(props) {
               </div>
             </section>
           </div>
+        )}
+        {product.category === 'raw' && (
+          <section className="pp-guides">
+            <h2>Learn more about makhana</h2>
+            <ul>{GUIDES.map((g) => <li key={g.slug}><Link href={`/guides/${g.slug}`} prefetch={false} lang={g.lang}>{g.title}</Link></li>)}</ul>
+          </section>
         )}
       </div>
     </>
