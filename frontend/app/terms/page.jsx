@@ -1,12 +1,14 @@
 import PolicyPage from '../../src/components/PolicyPage';
 import { pageSocial } from '../../src/lib/seo';
+import { fetchMinOrder } from '../../src/lib/settings';
 import { GRIEVANCE_SECTION } from '../../src/data/policies';
-import { DELIVERY_TEXT, DELIVERY_TIME_TEXT, MIN_ORDER_TEXT } from '../../src/data/delivery';
+import { DELIVERY_TEXT, DELIVERY_TIME_TEXT, minOrderText } from '../../src/data/delivery';
 import { RETURNS_TEXT } from '../../src/data/returns';
 
 const title = 'Terms of Use';
 const description = 'The terms for buying from FreshFromFarms: orders, prices, payment, delivery, coupons, returns and complaints.';
 
+export const revalidate = 60; // the minimum order follows the admin panel
 export const metadata = {
   title,
   description,
@@ -14,7 +16,8 @@ export const metadata = {
   alternates: { canonical: '/terms' },
 };
 
-export default function Page() {
+export default async function Page() {
+  const minOrder = await fetchMinOrder();
   return (
     <PolicyPage
       title={title}
@@ -41,7 +44,7 @@ export default function Page() {
         {
           title: 'Prices and payment',
           points: [
-            `${MIN_ORDER_TEXT} This applies to orders on this website.`,
+            ...(minOrder > 1 ? [`${minOrderText(minOrder)} This applies to orders on this website.`] : []),
             'Prices are in Indian rupees. The cart shows the item price, any discount, the delivery charge and the total before you pay.',
             'We may change prices at any time. A change does not affect an order you have already paid for.',
             'Payments are handled by Razorpay. If money leaves your account but you get no order confirmation, contact us with the payment reference and we will check it.',

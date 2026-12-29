@@ -4,8 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import axios from 'axios';
 import { getApiUrl } from '../utils/api';
-import { faqs } from '../data/faq';
-import { MIN_ORDER_PACKS } from '../data/delivery';
+import { getFaqs } from '../data/faq';
 import { pic } from '../lib/img';
 import ContactSection from '../components/ContactSection';
 import {
@@ -76,7 +75,7 @@ function MktChip({ href, className, title, children }) {
 }
 
 function ProductCard({ product }) {
-  const { addToCart } = useApp() || {};
+  const { addToCart, minOrder } = useApp() || {};
   const [weight, setWeight] = useState(product.defaultWeight || product.variants[0]?.weight);
   const [added, setAdded] = useState(false);
   const variant = product.variants.find((v) => v.weight === weight) || product.variants[0];
@@ -140,7 +139,7 @@ function ProductCard({ product }) {
             <ArrowUpRight size={18} />
           </Link>
         </div>
-        {product.available && <p className="ff-card-min">Minimum order: {MIN_ORDER_PACKS} packs, any mix of sizes</p>}
+        {product.available && minOrder > 1 && <p className="ff-card-min">Minimum order: {minOrder} packs, any mix of sizes</p>}
         <div className="ff-mkt">
           <span className="ff-mkt-label">{Object.values(product.links || {}).some(Boolean) ? 'Also on' : 'Coming soon on'}</span>
           <div className="ff-mkt-row">
@@ -287,7 +286,7 @@ function FarmVideo() {
 }
 
 export default function Home({ initialProducts }) {
-  const { offer } = useApp() || {};
+  const { offer, minOrder } = useApp() || {};
   const [activeCategory, setActiveCategory] = useState('all');
   const [products, setProducts] = useState(() => (initialProducts?.length ? initialProducts : fallbackCatalog()));
   const [newsletterEmail, setNewsletterEmail] = useState('');
@@ -652,7 +651,7 @@ export default function Home({ initialProducts }) {
             <p className="ff-lead">Can&apos;t find what you&apos;re looking for? <a href="#contact" onClick={(e) => { e.preventDefault(); scrollTo('contact'); }}>Get in touch</a> and we&apos;ll reply fast.</p>
           </div>
           <div className="ff-faq-list">
-            {faqs.map((f, i) => (
+            {getFaqs(minOrder).map((f, i) => (
               <details key={f.q} className="ff-faq-item" open={i === 0}>
                 <summary>
                   <span>{f.q}</span>

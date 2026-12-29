@@ -5,7 +5,8 @@ const { dayKey } = require('../utils/day');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const Checkout = require('../models/Checkout');
-const { MIN_ORDER_PACKS, buildBill } = require('../services/pricing');
+const { buildBill } = require('../services/pricing');
+const { getMinOrderPacks } = require('../services/settings');
 const couponHold = require('../services/couponHold');
 
 const CHECKOUT_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
@@ -68,10 +69,11 @@ const shippingIsValid = (s) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email) && s.phone.length >= 10 && s.addressLine1 &&
   s.city && s.state && /^\d{6}$/.test(s.pincode);
 
-// The message for an order that is too small, or null. Only checked before paying, so a paid order is never refused.
-const tooFewPacks = (items) => {
-  const missing = MIN_ORDER_PACKS - items.reduce((sum, i) => sum + i.quantity, 0);
-  return missing > 0 ? `The minimum order is ${MIN_ORDER_PACKS} packs. Please add ${missing} more.` : null;
+// The refusal for an order that is too small (with the number, so an open cart can update), or null. Only checked before paying, so a paid order is never refused.
+const tooFewPacks = async (items) => {
+  const minimum = await getMinOrderPacks();
+  const missing = minimum - items.reduce((sum, i) => sum + i.quantity, 0);
+  return missing > 0 ? { message: `The minimum order is ${minimum} packs. Please add ${missing} more.`, minOrderPacks: minimum } : null;
 };
 
 // What the cart shows: item total, coupon discount, delivery and the amount to pay.
@@ -79,8 +81,11 @@ exports.quoteCart = async (req, res) => {
   try {
     const priced = await priceCart(req.body.cartItems);
     if (priced.error) return res.status(400).json({ message: priced.error });
-    const { rules, ...bill } = await buildBill(priced.total, { couponCode: req.body.couponCode, user: req.user });
-    res.json(bill);
+    const [{ rules, ...bill }, minOrderPacks] = await Promise.all([
+      buildBill(priced.total, { couponCode: req.body.couponCode, user: req.user }),
+      getMinOrderPacks()
+    ]);
+    res.json({ ...bill, minOrderPacks });
   } catch (error) {
     console.error('Error pricing cart:', error.message);
     res.status(500).json({ message: 'Could not work out your total. Please try again.' });
@@ -94,8 +99,6 @@ exports.createOrder = async (req, res) => {
     if (priced.error) {
       return res.status(400).json({ message: priced.error });
     }
-    const tooFew = tooFewPacks(priced.items);
-    if (tooFew) return res.status(400).json({ message: tooFew });
     // Checked before paying: the same details are required to record the order afterwards.
     const shipping = req.body.shippingInfo ? cleanShipping(req.body.shippingInfo) : undefined;
     if (shipping && !shippingIsValid(shipping)) {
@@ -128,11 +131,19 @@ exports.createOrder = async (req, res) => {
         }
         return res.status(400).json({ message: 'You have already paid for this cart. Please contact support so we can confirm your order.' });
       }
+      const tooFew = await tooFewPacks(priced.items);
+      if (tooFew) return res.status(400).json(tooFew);
       await couponHold.extend(open.id);
       if (shipping) await Checkout.updateOne({ _id: open.id }, { $set: { shipping } });
       return reply(open);
     }
     holdToken = hold.token || null;
+    // After the already-paid check above: the minimum may have gone up since the customer paid.
+    const tooFew = await tooFewPacks(priced.items);
+    if (tooFew) {
+      if (holdToken) await couponHold.release({ token: holdToken });
+      return res.status(400).json(tooFew);
+    }
     if (holdToken) {
       // An order saved while we were reserving counts too (it is saved before its hold is freed).
       const again = await buildBill(priced.total, { couponCode: req.body.couponCode, user: req.user });
@@ -381,8 +392,8 @@ exports.createCodOrder = async (req, res) => {
     if (priced.error) {
       return res.status(400).json({ message: priced.error });
     }
-    const tooFew = tooFewPacks(priced.items);
-    if (tooFew) return res.status(400).json({ message: tooFew });
+    const tooFew = await tooFewPacks(priced.items);
+    if (tooFew) return res.status(400).json(tooFew);
     if (!shippingIsValid(shipping)) {
       return res.status(400).json({ message: 'Please fill in all delivery details.' });
     }

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  LayoutDashboard, ShoppingBag, Package, Users, RefreshCw, ExternalLink, LogOut, Menu, X, ShieldAlert, Star, TicketPercent,
+  LayoutDashboard, ShoppingBag, Package, Users, RefreshCw, ExternalLink, LogOut, Menu, X, Settings2, ShieldAlert, Star, TicketPercent,
 } from 'lucide-react';
 import './admin.css';
 import { ToastProvider, useToast } from './ui/Toast';
@@ -16,6 +16,7 @@ import Products from './sections/Products';
 import Coupons from './sections/Coupons';
 import Reviews from './sections/Reviews';
 import Customers from './sections/Customers';
+import Settings from './sections/Settings';
 import OrderDrawer from './sections/OrderDrawer';
 
 const NAV = [
@@ -25,6 +26,7 @@ const NAV = [
   { id: 'coupons', label: 'Coupons', hint: 'Discount codes', icon: TicketPercent },
   { id: 'reviews', label: 'Reviews', hint: 'Approve or hide', icon: Star },
   { id: 'customers', label: 'Customers', hint: 'Accounts & spend', icon: Users },
+  { id: 'settings', label: 'Settings', hint: 'Minimum order', icon: Settings2 },
 ];
 
 const readHash = () => {
@@ -171,6 +173,7 @@ function Console({ me }) {
           {section === 'coupons' && <Coupons />}
           {section === 'reviews' && <Reviews reviews={reviews} setReviews={setReviews} error={reviewsError} />}
           {section === 'customers' && <Customers />}
+          {section === 'settings' && <Settings products={products} />}
         </main>
       </div>
 

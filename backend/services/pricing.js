@@ -1,10 +1,6 @@
 const Coupon = require('../models/Coupon');
 const Order = require('../models/Order');
 
-// The smallest order the website accepts, counted in packs of any size or product.
-// The website shows the same number from frontend/src/data/delivery.js. Keep both in step.
-const MIN_ORDER_PACKS = 4;
-
 // Delivery: free from this order value, otherwise a share of the item total.
 // The cart shows the same rule from frontend/src/data/delivery.js. Keep both in step.
 const FREE_DELIVERY_FROM = 499;
@@ -81,6 +77,6 @@ const getSiteOffer = async () => {
 };
 
 module.exports = {
-  MIN_ORDER_PACKS, FREE_DELIVERY_FROM, DELIVERY_PERCENT, deliveryCharge, couponDiscount, amountOff, couponLabel,
+  FREE_DELIVERY_FROM, DELIVERY_PERCENT, deliveryCharge, couponDiscount, amountOff, couponLabel,
   cleanCode, isExpired, checkCoupon, buildBill, getSiteOffer
 };

@@ -2,11 +2,10 @@
 // product page and the sitemap. When you add one, add its address to PAGES in
 // backend/services/visits.js too, or its visits are not counted.
 // A section holds any of: p (paragraphs), steps (numbered), points (bullets), img, video, table,
-// ourPrices (a table of our current pack prices).
+// ourPrices (a table of our current pack prices, and the minimum order).
 // Facts about our own product come from the printed pack; the rest is linked under `sources`.
 
 import { MAKHANA_SIZE } from './company';
-import { MIN_ORDER_TEXT } from './delivery';
 
 const NIFTEM = { label: 'NIFTEM: Detailed project report on fox nut (makhana) processing', href: 'https://niftem.ac.in/newsite/pmfme/wp-content/uploads/2022/08/makhanadpr.pdf' };
 const LIFECYCLE = { label: 'makhana.org: Makhana lifecycle', href: 'https://www.makhana.org/know-makhana/makhana-lifecycle' };
@@ -312,7 +311,7 @@ export const GUIDES = [
       {
         title: 'Our price per kg today',
         ourPrices: true,
-        p: [`These are our current prices for raw makhana, before delivery. ${MIN_ORDER_TEXT} Compare the total you pay, not only the pack price.`],
+        p: ['These are our current prices for raw makhana, before delivery. Compare the total you pay, not only the pack price.'],
       },
       {
         title: 'How to compare two packs',

@@ -584,3 +584,7 @@
 .adm-review-stars { display: inline-flex; align-items: center; gap: 5px; }
 .adm-review-stars svg { color: #b77900; fill: currentColor; }
 .adm-review-text { margin: 2px 0 6px; font-size: .9rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+
+.adm-settings { max-width: 460px; gap: 12px; }
+.adm-settings .adm-field input { max-width: 140px; }
+.adm-settings .adm-btn { align-self: flex-start; }

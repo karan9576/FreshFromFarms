@@ -112,6 +112,7 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/products', require('./routes/product'));
 app.post('/api/reviews', require('./middleware/rateLimiter').publicRateLimiter, require('./controllers/reviewController').createReview);
 app.use('/api/coupons', require('./routes/coupon'));
+app.use('/api/settings', require('./routes/settings'));
 app.use('/api/media', require('./routes/media'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/payment', require('./routes/payment'));

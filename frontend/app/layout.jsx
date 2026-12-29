@@ -7,6 +7,7 @@ import '../src/styles/theme.css';
 import AppShell from '../src/components/AppShell';
 import { fetchCatalog } from '../src/lib/catalog';
 import { fetchOffer } from '../src/lib/offer';
+import { fetchMinOrder } from '../src/lib/settings';
 
 // Served from the shop's own address, so the page doesn't wait for Google's font server.
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], display: 'swap', variable: '--font-sans' });
@@ -86,7 +87,7 @@ export const viewport = {
 };
 
 export default async function RootLayout({ children }) {
-  const [offer, products] = await Promise.all([fetchOffer(), fetchCatalog()]);
+  const [offer, products, minOrder] = await Promise.all([fetchOffer(), fetchCatalog(), fetchMinOrder()]);
   return (
     <html lang="en" className={`${sans.variable} ${serif.variable} ${poster.variable}`}>
       <head>
@@ -106,7 +107,7 @@ export default async function RootLayout({ children }) {
         </Script>
       </head>
       <body>
-        <AppShell offer={offer} products={products}>
+        <AppShell offer={offer} products={products} minOrder={minOrder}>
           {children}
         </AppShell>
       </body>

@@ -12,7 +12,7 @@ import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 
 import { getApiUrl } from '../utils/api';
-import { deliveryCharge, FREE_DELIVERY_FROM, MIN_ORDER_PACKS } from '../data/delivery';
+import { deliveryCharge, FREE_DELIVERY_FROM } from '../data/delivery';
 import { RETURNS_SHORT } from '../data/returns';
 
 // The help buttons load once the page is ready, so they don't slow its first view.
@@ -47,9 +47,12 @@ if (typeof window !== 'undefined') {
   );
 }
 
-export default function AppShell({ children, offer = null, products = [] }) {
+export default function AppShell({ children, offer = null, products = [], minOrder: pageMinOrder = null }) {
   const [cart, setCart] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  // The page can be a minute old, so the number the server sends with the bill wins.
+  const [liveMinOrder, setLiveMinOrder] = useState(null);
+  const minOrder = liveMinOrder || pageMinOrder;
   const [checkoutStep, setCheckoutStep] = useState('idle'); // 'idle' | 'processing' | 'success'
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -189,7 +192,7 @@ export default function AppShell({ children, offer = null, products = [] }) {
   };
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const missingPacks = Math.max(0, MIN_ORDER_PACKS - cartCount);
+  const missingPacks = minOrder > 1 ? Math.max(0, minOrder - cartCount) : 0;
   const cartTotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   const orderLines = cart.map(({ slug, name, weight, quantity }) => ({ slug, name, weight, quantity }));
@@ -215,6 +218,7 @@ export default function AppShell({ children, offer = null, products = [] }) {
           setCouponError(data.couponError);
           setCouponCode('');
         }
+        setLiveMinOrder(data.minOrderPacks || null);
         setQuote({ key: quoteKey, bill: data });
       } catch (err) {
         if (stale) return;
@@ -387,6 +391,7 @@ export default function AppShell({ children, offer = null, products = [] }) {
         setIsCartOpen(false);
         window.location.href = '/login';
       } else {
+        if (err.response?.data?.minOrderPacks) setLiveMinOrder(err.response.data.minOrderPacks);
         if (err.response?.data?.couponError) {
           setCouponError(err.response.data.message);
           setCouponCode('');
@@ -398,7 +403,7 @@ export default function AppShell({ children, offer = null, products = [] }) {
     }
   };
 
-  const ctx = { cart, addToCart, updateQuantity, removeFromCart, user, setUser, authLoading, offer };
+  const ctx = { cart, addToCart, updateQuantity, removeFromCart, user, setUser, authLoading, offer, minOrder };
 
   // The admin console has its own layout: no store header, cart or chat there.
   if (isAdminRoute) {
@@ -547,7 +552,7 @@ export default function AppShell({ children, offer = null, products = [] }) {
             {cartError && <p className="ffc-error" role="alert">{cartError}</p>}
             {missingPacks > 0 && (
               <div className="ffc-min" role="status">
-                <span>Minimum order is {MIN_ORDER_PACKS} packs. Add {missingPacks} more to check out.</span>
+                <span>Minimum order is {minOrder} packs. Add {missingPacks} more to check out.</span>
                 <button type="button" onClick={() => updateQuantity(cart[cart.length - 1].id, cart[cart.length - 1].weight, missingPacks)}>Add {missingPacks}</button>
               </div>
             )}

@@ -25,6 +25,8 @@ export const adminApi = {
   reviews: () => data(axios.get(url('/admin/reviews'), cfg)),
   updateReview: (id, status) => data(axios.put(url(`/admin/reviews/${id}`), { status }, cfg)),
   deleteReview: (id) => data(axios.delete(url(`/admin/reviews/${id}`), cfg)),
+  settings: () => data(axios.get(url('/admin/settings'), cfg)),
+  updateSettings: (body) => data(axios.put(url('/admin/settings'), body, cfg)),
   users: () => data(axios.get(url('/admin/users'), cfg)),
 };
 

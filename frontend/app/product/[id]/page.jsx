@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BadgeCheck, Clock, Plus, ShieldCheck, Sprout, Truck } from 'lucide-react';
 import { fetchCatalog, fetchProduct } from '../../../src/lib/catalog';
+import { fetchMinOrder } from '../../../src/lib/settings';
 import { PRODUCT_INFO } from '../../../src/data/productInfo';
 import { RETURNS_SHORT } from '../../../src/data/returns';
-import { FREE_DELIVERY_FROM, MIN_ORDER_PACKS, deliveryCharge, DISPATCH_DAYS, TRANSIT_DAYS } from '../../../src/data/delivery';
+import { FREE_DELIVERY_FROM, deliveryCharge, minOrderText, DISPATCH_DAYS, TRANSIT_DAYS } from '../../../src/data/delivery';
 import { GUIDES } from '../../../src/data/guides';
 import { pic } from '../../../src/lib/img';
 import { jsonLd } from '../../../src/lib/jsonLd';
@@ -87,7 +88,7 @@ export async function generateMetadata(props) {
 
 export default async function ProductDetailPage(props) {
   const { id } = await props.params;
-  const product = await fetchProduct(id);
+  const [product, minOrder] = await Promise.all([fetchProduct(id), fetchMinOrder()]);
   if (!product) notFound();
 
   const info = PRODUCT_INFO[product.slug];
@@ -120,7 +121,7 @@ export default async function ProductDetailPage(props) {
       url: `${SITE}/product/${product.slug}`,
       priceCurrency: 'INR',
       price: v.price,
-      eligibleQuantity: { '@type': 'QuantitativeValue', minValue: MIN_ORDER_PACKS, unitText: 'packs' },
+      ...(minOrder > 1 && { eligibleQuantity: { '@type': 'QuantitativeValue', minValue: minOrder, unitText: 'packs' } }),
       availability: `https://schema.org/${availability}`,
       itemCondition: 'https://schema.org/NewCondition',
       hasMerchantReturnPolicy: {
@@ -131,7 +132,7 @@ export default async function ProductDetailPage(props) {
       },
       shippingDetails: {
         '@type': 'OfferShippingDetails',
-        shippingRate: { '@type': 'MonetaryAmount', value: deliveryCharge(v.price * MIN_ORDER_PACKS), currency: 'INR' },
+        shippingRate: { '@type': 'MonetaryAmount', value: deliveryCharge(v.price * (minOrder || 1)), currency: 'INR' },
         shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
         deliveryTime: {
           '@type': 'ShippingDeliveryTime',
@@ -242,7 +243,7 @@ export default async function ProductDetailPage(props) {
             <section>
               <h2>Questions about {product.name.toLowerCase()}</h2>
               <div className="ff-faq-list">
-                {info.faqs.map((f, i) => (
+                {[...info.faqs, ...(minOrder > 1 ? [{ q: 'Is there a minimum order?', a: `Yes. ${minOrderText(minOrder)}` }] : [])].map((f, i) => (
                   <details key={f.q} className="ff-faq-item" open={i === 0}>
                     <summary><span>{f.q}</span><span className="ff-faq-icon"><Plus size={18} /></span></summary>
                     <p>{f.a}</p>

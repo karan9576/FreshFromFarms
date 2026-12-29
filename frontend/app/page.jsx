@@ -1,7 +1,8 @@
 import HomeClientWrapper from '../src/components/HomeClientWrapper';
 import { fetchCatalog } from '../src/lib/catalog';
 import { EMAIL } from '../src/data/company';
-import { faqs } from '../src/data/faq';
+import { fetchMinOrder } from '../src/lib/settings';
+import { getFaqs } from '../src/data/faq';
 
 // Re-check the product list at most once a minute so admin changes reach the page.
 export const revalidate = 60;
@@ -63,7 +64,7 @@ export const metadata = {
 };
 
 export default async function HomePage() {
-  const products = await fetchCatalog();
+  const [products, minOrder] = await Promise.all([fetchCatalog(), fetchMinOrder()]);
   // JSON-LD Structured Data for Google Rich Snippets
   const organizationSchema = {
     '@context': 'https://schema.org',
@@ -103,7 +104,7 @@ export default async function HomePage() {
   const faqSchema = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: faqs.map((f) => ({
+    mainEntity: getFaqs(minOrder).map((f) => ({
       '@type': 'Question',
       name: f.q,
       acceptedAnswer: { '@type': 'Answer', text: f.a }

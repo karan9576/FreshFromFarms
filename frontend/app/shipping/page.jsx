@@ -1,10 +1,12 @@
 import PolicyPage from '../../src/components/PolicyPage';
 import { pageSocial } from '../../src/lib/seo';
-import { DELIVERY_PERCENT, FREE_DELIVERY_FROM, deliveryCharge, DELIVERY_TIME_TEXT, MIN_ORDER_TEXT } from '../../src/data/delivery';
+import { fetchMinOrder } from '../../src/lib/settings';
+import { DELIVERY_PERCENT, FREE_DELIVERY_FROM, deliveryCharge, DELIVERY_TIME_TEXT, minOrderText } from '../../src/data/delivery';
 
 const title = 'Shipping Policy';
 const description = `FreshFromFarms delivers across India. Dispatch in 1 to 2 business days, then 2 to 5 to reach you. Free on orders of ₹${FREE_DELIVERY_FROM} or more, and ${DELIVERY_PERCENT}% of the order value below that.`;
 
+export const revalidate = 60; // the minimum order follows the admin panel
 export const metadata = {
   title,
   description,
@@ -12,7 +14,8 @@ export const metadata = {
   alternates: { canonical: '/shipping' },
 };
 
-export default function Page() {
+export default async function Page() {
+  const minOrder = await fetchMinOrder();
   return (
     <PolicyPage
       title={title}
@@ -20,7 +23,7 @@ export default function Page() {
       updated="29 December 2026"
       intro="We deliver across India."
       sections={[
-        { title: 'Minimum order', points: [MIN_ORDER_TEXT] },
+        ...(minOrder > 1 ? [{ title: 'Minimum order', points: [minOrderText(minOrder)] }] : []),
         {
           title: 'Delivery charge',
           points: [

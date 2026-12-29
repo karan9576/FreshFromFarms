@@ -6,7 +6,8 @@ import { pic } from '../../src/lib/img';
 import { jsonLd } from '../../src/lib/jsonLd';
 import { SITE_URL, pageSocial } from '../../src/lib/seo';
 import { FSSAI_NO, GSTIN, MAKHANA_SIZE, SOURCE_PLACE, WHATSAPP, whatsappUrl } from '../../src/data/company';
-import { DELIVERY_TIME_TEXT, MIN_ORDER_PACKS } from '../../src/data/delivery';
+import { fetchMinOrder } from '../../src/lib/settings';
+import { DELIVERY_TIME_TEXT } from '../../src/data/delivery';
 
 const title = 'Bulk Makhana and Gifting';
 const description = 'Order raw makhana in bulk from Bihar for shops, offices, weddings and gifts. Tell us the quantity and city, and we will reply with a price.';
@@ -20,7 +21,7 @@ export const metadata = {
 };
 
 export default async function Page() {
-  const product = await fetchProduct('raw-makhana');
+  const [product, minOrder] = await Promise.all([fetchProduct('raw-makhana'), fetchMinOrder()]);
   const breadcrumb = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -61,7 +62,7 @@ export default async function Page() {
           <li>We reply with the total price and a delivery date for your quantity.</li>
           <li>You confirm, and we pack your order.</li>
         </ol>
-        <p>For a smaller order, from {MIN_ORDER_PACKS} packs, you can <Link href="/#shop">buy in the shop</Link>. {DELIVERY_TIME_TEXT} Large orders can take longer, so for a wedding or festival please write to us early.</p>
+        <p>For a smaller order{minOrder > 1 && `, from ${minOrder} packs`}, you can <Link href="/#shop">buy in the shop</Link>. {DELIVERY_TIME_TEXT} Large orders can take longer, so for a wedding or festival please write to us early.</p>
       </section>
     </div>
   );

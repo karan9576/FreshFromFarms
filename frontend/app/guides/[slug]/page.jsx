@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { ArrowRight, Plus } from 'lucide-react';
 import { GUIDES, guideBySlug } from '../../../src/data/guides';
 import { fetchProduct } from '../../../src/lib/catalog';
+import { fetchMinOrder } from '../../../src/lib/settings';
+import { minOrderText } from '../../../src/data/delivery';
 import { pic } from '../../../src/lib/img';
 import { SITE_URL, pageSocial } from '../../../src/lib/seo';
 
@@ -41,7 +43,7 @@ export default async function GuidePage({ params }) {
   const g = guideBySlug((await params).slug);
   if (!g) notFound();
   const t = WORDS[g.lang];
-  const product = await fetchProduct('raw-makhana');
+  const [product, minOrder] = await Promise.all([fetchProduct('raw-makhana'), fetchMinOrder()]);
   const updated = new Date(g.date).toLocaleDateString(t.locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   // Our own prices are never typed into a guide: they come from the admin panel.
   const priceTable = product && {
@@ -103,6 +105,7 @@ export default async function GuidePage({ params }) {
             </div>
           )}
           {s.p?.map((p) => <p key={p}>{p}</p>)}
+          {s.ourPrices && minOrder > 1 && <p>{minOrderText(minOrder)}</p>}
           {s.steps && <ol>{s.steps.map((x) => <li key={x}>{x}</li>)}</ol>}
           {s.points && <ul>{s.points.map((x) => <li key={x}>{x}</li>)}</ul>}
           {s.img && (
