@@ -35,11 +35,11 @@ export default async function Page() {
       <nav className="pp-crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><span>{title}</span></nav>
       <h1>Bulk makhana and gifting</h1>
       <p className="gd-intro">Need makhana for a shop, an office, a wedding or festival gifts? Tell us how much you need and where, and we will reply with a price.</p>
-      <p><a href={whatsappUrl('Hi FreshFromFarms, I would like a price for a bulk or gifting order.\nQuantity:\nCity:')} target="_blank" rel="noopener noreferrer" className="ff-btn ff-btn-wa"><MessageCircle size={18} /> Ask on WhatsApp</a></p>
 
       <div className="ff-form-card bulk-card">
         <h2>Ask for a price</h2>
         <BulkForm />
+        <p className="wa-alt">Prefer WhatsApp? <a href={whatsappUrl('Hi FreshFromFarms, I would like a price for a bulk or gifting order.\nQuantity:\nCity:')} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} aria-hidden="true" /> Ask there</a></p>
       </div>
 
       <section>

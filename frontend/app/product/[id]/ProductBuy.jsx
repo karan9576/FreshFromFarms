@@ -75,15 +75,13 @@ export default function ProductBuy({ product }) {
             <Clock size={18} /> {product.status === 'out_of_stock' ? 'Out of stock' : 'Launching soon'}
           </button>
         )}
-        {product.available && (
-          <a href={whatsappUrl(`Hi FreshFromFarms, I would like to order:\n${product.name} ${v.weight} (₹${v.price} per pack)\nNumber of packs: 1\nDelivery PIN code: `)} target="_blank" rel="noopener noreferrer" className="ff-btn ff-btn-wa">
-            <MessageCircle size={18} /> Order on WhatsApp
-          </a>
-        )}
         <Link href="/#shop" className="ff-btn ff-btn-ghost">
           Shop full collection <ArrowRight size={18} />
         </Link>
       </div>
+      {product.available && (
+        <p className="wa-alt">Prefer WhatsApp? <a href={whatsappUrl(`Hi FreshFromFarms, I would like to order:\n${product.name} ${v.weight} (₹${v.price} per pack)\nNumber of packs: 1\nDelivery PIN code: `)} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} aria-hidden="true" /> Order there</a></p>
+      )}
       </div>
     </>
   );

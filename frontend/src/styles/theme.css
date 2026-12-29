@@ -1784,9 +1784,9 @@ body {
 /* ---------------------------------------------------------------------
    Reviews, WhatsApp orders, bulk page
    --------------------------------------------------------------------- */
-.ff-btn-wa { background: #0b6e4f; color: #fff; }
-.ff-btn-wa:hover { background: #085a40; }
-.gd p a.ff-btn { color: #fff; }
+.wa-alt { margin: 0.9rem 0 0; font-size: 0.9rem; color: var(--ff-muted); }
+.pp-actions + .wa-alt { margin: -0.9rem 0 1.5rem; }
+.wa-alt a { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0; font-weight: 600; color: var(--ff-forest); text-decoration: underline; text-underline-offset: 3px; }
 .pp-two { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; flex-wrap: wrap; margin-bottom: 1rem; padding: 0.8rem 1rem; border-radius: var(--ff-r-md); background: var(--ff-paper); font-size: 0.92rem; color: var(--ff-ink); }
 .pp-two button { padding: 0.55rem 1rem; border: 1.5px solid var(--ff-forest); border-radius: 999px; background: transparent; color: var(--ff-forest); font: inherit; font-weight: 800; cursor: pointer; }
 .pp-two button:hover { background: var(--ff-forest); color: #fff; }
