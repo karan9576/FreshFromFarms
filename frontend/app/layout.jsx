@@ -11,7 +11,7 @@ import { fetchMinOrder } from '../src/lib/settings';
 
 // Served from the shop's own address, so the page doesn't wait for Google's font server.
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], display: 'swap', variable: '--font-sans' });
-const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], display: 'swap', preload: false, variable: '--font-serif' });
+const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], display: 'swap', variable: '--font-serif' });
 const poster = Anton({ subsets: ['latin'], weight: '400', display: 'swap', variable: '--font-poster' });
 
 export const metadata = {
@@ -80,6 +80,22 @@ export const metadata = {
   },
 };
 
+// Refreshing a shop page starts it at the top. Browsers otherwise go back down to the old position, or to the
+// #section left in the address (Chrome does so even with scrollRestoration 'manual', hence the hold until the page
+// has loaded or the visitor touches it). Runs before the page is drawn. Back and forward keep their position, and the
+// admin panel is left alone (it keeps the open tab after the #).
+const REFRESH_AT_TOP = `(function(){try{
+var n=performance.getEntriesByType('navigation')[0];
+if(!n||n.type!=='reload'||/^\\/(admin|login)/.test(location.pathname))return;
+history.scrollRestoration='manual';
+if(location.hash)history.replaceState(history.state,'',location.pathname+location.search);
+var held=true,free=function(){held=false};
+var top=function(){if(held&&scrollY>0)scrollTo({top:0,behavior:'instant'})};
+addEventListener('scroll',top);
+['pointerdown','touchstart','wheel','keydown'].forEach(function(e){addEventListener(e,free,{once:true,passive:true})});
+addEventListener('load',function(){top();setTimeout(function(){free();removeEventListener('scroll',top);history.scrollRestoration='auto'},500)});
+}catch(e){}})()`;
+
 export const viewport = {
   themeColor: '#e9efcf',
   width: 'device-width',
@@ -91,6 +107,7 @@ export default async function RootLayout({ children }) {
   return (
     <html lang="en" className={`${sans.variable} ${serif.variable} ${poster.variable}`}>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: REFRESH_AT_TOP }} />
         <Script
           src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA_ID || 'G-RJD0MW8LK9'}`}
           strategy="afterInteractive"
