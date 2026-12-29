@@ -1,7 +1,8 @@
 // The makhana guides at /guides. One entry per page, used by the page itself, the list, the
 // product page and the sitemap. When you add one, add its address to PAGES in
 // backend/services/visits.js too, or its visits are not counted.
-// A section holds any of: p (paragraphs), steps (numbered), points (bullets), img, video, table.
+// A section holds any of: p (paragraphs), steps (numbered), points (bullets), img, video, table,
+// ourPrices (a table of our current pack prices).
 // Facts about our own product come from the printed pack; the rest is linked under `sources`.
 
 import { MAKHANA_SIZE } from './company';
@@ -281,6 +282,186 @@ export const GUIDES = [
       { q: 'Does roasting change the protein?', a: 'Not in a way that matters for a snack. What changes most is the fat and calories, if you add ghee or oil.' },
     ],
     sources: [NIN],
+  },
+  {
+    slug: 'makhana-price-per-kg',
+    lang: 'en',
+    title: 'Makhana price per kg: what to expect',
+    seoTitle: 'Makhana Price per kg in India (2026)',
+    description: 'What 1 kg of makhana costs in India: wholesale rates in Bihar and Delhi in October 2026, our own pack prices per kg, and how to compare packs fairly.',
+    image: '/farm/drying-5.webp',
+    imageAlt: 'Makhana seeds drying in an open yard in Bihar',
+    date: '2026-12-29',
+    intro: 'At the start of October 2026, makhana sold for about ₹530 to ₹565 per kg in the wholesale markets of Bihar where it is produced, and for about ₹700 to ₹1,250 per kg wholesale in Delhi. Small sealed packs cost more per kg, because sorting, packing and delivery are added.',
+    sections: [
+      {
+        title: 'Wholesale prices, October 2026',
+        table: {
+          head: ['Market', 'Price per kg'],
+          rows: [
+            ['Bihar producing markets, such as Purnia and Gulabbagh', '₹530 to ₹565'],
+            ['Delhi wholesale, all grades', '₹700 to ₹1,250'],
+          ],
+        },
+        p: [
+          'These are trade prices for large sacks, reported on 1 October 2026. The new crop had opened at about ₹1,050 per kg in Bihar and then fell by almost half in six weeks, because more ponds were planted and the harvest was large.',
+          'Prices move quickly, so ask for the rate on the day you buy.',
+        ],
+      },
+      {
+        title: 'Our price per kg today',
+        ourPrices: true,
+        p: ['These are our current prices for raw makhana, before delivery. Delivery is free on larger orders, so compare the total you pay, not only the pack price.'],
+      },
+      {
+        title: 'How to compare two packs',
+        p: ['Divide the price by the weight in grams, then multiply by 1,000. For example, a 100 g pack at ₹150 costs ₹1,500 per kg, and a 250 g pack at ₹350 costs ₹1,400 per kg. The second pack is cheaper, even though you pay more for it.'],
+      },
+      {
+        title: 'Why one makhana costs more than another',
+        points: [
+          'Size. Bigger pieces cost more, because fewer seeds pop to that size.',
+          'Sorting. Packs with few broken or hard pieces take more hand work.',
+          'Dryness. Damp makhana weighs more, so you pay for water.',
+          'Season. Prices are often lower just after the harvest, when supply is high.',
+          'Pack size. Small packs often cost more per kg than large ones, but not always. Compare the price per kg.',
+          'Flavour. Roasting and seasoning add to the price.',
+        ],
+      },
+      {
+        title: 'When a low price is a warning',
+        points: [
+          'The size is not stated, or the seller will not tell you in millimetres.',
+          'There is no packing date or FSSAI number on the pack.',
+          'The pieces feel soft or smell stale.',
+        ],
+      },
+    ],
+    faqs: [
+      { q: 'How much does 1 kg of makhana cost?', a: 'In October 2026, about ₹530 to ₹565 wholesale in Bihar and ₹700 to ₹1,250 wholesale in Delhi, depending on grade. Small retail packs usually cost more per kg.' },
+      { q: 'Why is makhana so expensive?', a: 'The seeds are collected from ponds, then sorted, heated and popped mostly by hand. It is also very light, so 1 kg is a very large bag.' },
+      { q: 'Can I buy makhana in bulk from you?', a: 'Yes. Send us the quantity and your city from our Bulk and gifting page, and we will reply with a price.' },
+    ],
+    sources: [{ label: 'CMB News: Makhana price report, 1 October 2026', href: 'https://commodity-board.com/makhana-crash-reshapes-nut-market-sentiment-as-growers-resist-further-selling' }],
+  },
+  {
+    slug: 'makhana-for-vrat',
+    lang: 'en',
+    title: 'Can you eat makhana in a vrat?',
+    seoTitle: 'Makhana for Vrat: Can You Eat It While Fasting?',
+    description: 'Yes, makhana is widely eaten in Navratri and Ekadashi fasts, because it is a seed and not a grain. What to check on the pack, and four easy vrat recipes.',
+    image: '/makhana.webp',
+    imageAlt: 'Roasted makhana on a dark stone plate',
+    date: '2026-12-29',
+    intro: 'Yes. Makhana is widely eaten during Navratri, Ekadashi and other Hindu fasts. It is the seed of a water lily, not a grain such as wheat or rice. Use plain makhana, ghee and rock salt (sendha namak) in place of ordinary salt.',
+    sections: [
+      {
+        title: 'Why makhana is used for fasting',
+        points: [
+          'It is a seed, not a cereal or a dal, and those are what many fasts leave out.',
+          'It is quick to make: 8 to 10 minutes in a pan with a little ghee.',
+          'It works both salty and sweet.',
+        ],
+        p: ['Fasting rules differ between families, regions and temples. Some fasts allow only fruit or water. If you are not sure, follow what your family does.'],
+      },
+      {
+        title: 'What to check on the pack',
+        points: [
+          'The ingredients list should say only makhana (fox nuts).',
+          'Ready-flavoured makhana may contain ordinary salt, onion, garlic or other ingredients that your fast does not allow.',
+          'Our raw makhana has one ingredient and no salt, so you can season it yourself.',
+        ],
+      },
+      {
+        title: '1. Roasted makhana with sendha namak',
+        steps: [
+          'Warm 2 teaspoons of ghee in a wide, heavy pan on low heat.',
+          'Add 50 g of makhana and stir for 8 to 10 minutes, until a piece snaps when pressed.',
+          'Turn off the heat. Add a pinch of sendha namak and some black pepper, and toss.',
+        ],
+      },
+      {
+        title: '2. Makhana chaat',
+        p: ['Mix roasted makhana with boiled potato, curd, roasted cumin powder, sendha namak and a little green chilli. Eat it straight away, because the makhana turns soft in curd.'],
+      },
+      {
+        title: '3. Sweet makhana with jaggery',
+        p: ['Melt 50 g of jaggery with 1 teaspoon of ghee and 1 tablespoon of water on low heat. When it is thick and sticky, add 50 g of roasted makhana and coat it quickly. Spread the pieces on a greased plate to cool.'],
+      },
+      {
+        title: '4. Makhana kheer',
+        p: ['Milk, makhana, sugar and cardamom are all you need. The full recipe is in our kheer guide, linked below.'],
+      },
+      {
+        title: 'Will it keep you full?',
+        p: ['Only for a while. A 25 g serving of plain makhana has about 88 kcal and 2.4 g of protein. On a long fast, have it with milk, curd, fruit or nuts if your fast allows them, and drink enough water. If you are pregnant, have diabetes or take medicine, ask your doctor before you fast.'],
+      },
+    ],
+    faqs: [
+      { q: 'Can we eat makhana in Ekadashi?', a: 'Many people do, because makhana is not a grain. Customs differ, so follow your own family or temple.' },
+      { q: 'Can we eat makhana in Navratri?', a: 'Yes, it is a common Navratri snack, usually roasted in ghee with sendha namak or cooked as kheer.' },
+      { q: 'Which salt should I use?', a: 'Sendha namak (rock salt) is the usual choice in a vrat, in place of ordinary table salt.' },
+      { q: 'Is flavoured makhana allowed in a vrat?', a: 'Check the ingredients. Many flavoured packs contain ordinary salt, onion or garlic. Plain makhana is the safe choice.' },
+    ],
+    sources: [{ label: 'Dassana’s Veg Recipes: Foods and recipes for Ekadashi fasting', href: 'https://www.vegrecipesofindia.com/ekadashi-recipes/' }],
+  },
+  {
+    slug: 'makhana-kheer-recipe',
+    lang: 'en',
+    title: 'Makhana kheer recipe',
+    seoTitle: 'Makhana Kheer Recipe: 1 Litre Milk, 4 Bowls',
+    description: 'A simple makhana kheer recipe with exact amounts: 1 litre milk, 2 cups makhana and ¼ cup sugar for 4 bowls. Steps, tips and a version for fasting.',
+    image: '/packs/raw.webp',
+    imageAlt: 'FreshFromFarms raw makhana pack',
+    contain: true,
+    date: '2026-12-29',
+    intro: 'For 4 bowls of makhana kheer you need 1 litre of milk, 2 cups of makhana and ¼ cup of sugar. Simmer the milk until it thickens, add roasted and crushed makhana, and cook for 5 to 7 minutes more. It takes about 45 minutes, most of it slow simmering.',
+    sections: [
+      {
+        title: 'Ingredients for 4 bowls',
+        points: [
+          '1 litre full-cream milk',
+          '2 cups raw makhana',
+          '¼ cup sugar, or to taste',
+          '1 tablespoon ghee',
+          '3 or 4 green cardamom pods, crushed',
+          '2 tablespoons chopped cashews and almonds, and a few raisins',
+          'A few strands of saffron (optional)',
+        ],
+      },
+      {
+        title: 'Steps',
+        steps: [
+          'Bring the milk to a boil in a heavy pan. Turn the heat to low and simmer for 25 to 30 minutes, stirring often, until it is clearly thicker.',
+          'While it simmers, warm the ghee in another pan. Fry the nuts for a minute until golden, and take them out.',
+          'In the same pan, roast the makhana on low heat for 6 to 8 minutes, until a piece snaps when pressed.',
+          'Let it cool a little. Crush most of it roughly with your hands or a mortar, and keep a handful whole.',
+          'Add the sugar, cardamom and saffron to the milk, and stir until the sugar melts.',
+          'Add all the makhana and simmer for 5 to 7 minutes, until it is soft and the kheer is thick.',
+          'Add the nuts and raisins. Serve warm or cold.',
+        ],
+      },
+      {
+        title: 'Tips',
+        points: [
+          'Kheer gets thicker as it cools. Stop cooking while it is still a little thinner than you want, or add warm milk later.',
+          'Do not grind all the makhana into powder. It can make the kheer pasty.',
+          'Scrape the bottom and sides of the pan as you stir, so the milk does not burn.',
+          'To use jaggery in place of sugar, take the pan off the heat and let it cool for a few minutes first. Jaggery can split boiling milk.',
+          'Small makhana works as well as large here, because it goes soft in the milk.',
+        ],
+      },
+      {
+        title: 'For a vrat',
+        p: ['This recipe has no grain. Milk, makhana, sugar, ghee and nuts are used in many fasts, but check what your own fast allows.'],
+      },
+    ],
+    faqs: [
+      { q: 'Do I have to roast makhana before making kheer?', a: 'It is better to. Roasting makes it easy to crush and gives the kheer a nutty taste. Without roasting it can turn chewy.' },
+      { q: 'How long does makhana kheer keep?', a: 'Keep it covered in the fridge and eat it within 2 days. Add a little milk when you warm it.' },
+      { q: 'Why is my kheer too thick?', a: 'Makhana keeps soaking up milk as it stands. Stir in some warm milk until it is as thin as you like.' },
+    ],
+    sources: [{ label: 'Goya: A classic makhana kheer recipe from Mithila', href: 'https://www.goya.in/blog/a-classic-makhana-kheer-from-mithila' }],
   },
 ];
 

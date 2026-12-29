@@ -19,6 +19,7 @@ export default function SiteFooter({ products = [] }) {
           <div className="ff-footer-col">
             <h2>Explore</h2>
             <Link href="/#shop">Shop</Link>
+            <Link href="/bulk" prefetch={false}>Bulk &amp; gifting</Link>
             <Link href="/about" prefetch={false}>About us</Link>
             <Link href="/guides" prefetch={false}>Makhana guides</Link>
             <Link href="/#faq">FAQ</Link>

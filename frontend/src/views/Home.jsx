@@ -178,7 +178,7 @@ const compareRows = [
   ['Never deep-fried', true, false],
   ['No artificial preservatives', true, false],
   ['Made from one ingredient', true, false],
-  ['Single-origin, traceable crop', true, false],
+  ['Bought from one place: Manihari, Bihar', true, false],
   ['Seriously satisfying crunch', true, true]
 ];
 

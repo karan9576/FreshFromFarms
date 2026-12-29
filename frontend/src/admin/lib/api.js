@@ -22,6 +22,9 @@ export const adminApi = {
   createCoupon: (body) => data(axios.post(url('/admin/coupons'), body, cfg)),
   updateCoupon: (id, body) => data(axios.put(url(`/admin/coupons/${id}`), body, cfg)),
   deleteCoupon: (id) => data(axios.delete(url(`/admin/coupons/${id}`), cfg)),
+  reviews: () => data(axios.get(url('/admin/reviews'), cfg)),
+  updateReview: (id, status) => data(axios.put(url(`/admin/reviews/${id}`), { status }, cfg)),
+  deleteReview: (id) => data(axios.delete(url(`/admin/reviews/${id}`), cfg)),
   users: () => data(axios.get(url('/admin/users'), cfg)),
 };
 

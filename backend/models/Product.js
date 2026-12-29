@@ -29,8 +29,6 @@ const productSchema = new mongoose.Schema({
   inStock: { type: Boolean, default: false },                 // mirrors status === 'available'
   visible: { type: Boolean, default: true },
   sortOrder: { type: Number, default: 100 },
-  rating: { type: Number, min: 0, max: 5 },
-  reviewsCount: { type: Number, min: 0 },
   links: {
     amazon: { type: String, default: '' },
     flipkart: { type: String, default: '' },

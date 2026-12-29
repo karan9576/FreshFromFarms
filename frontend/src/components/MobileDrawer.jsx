@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
-  X, BookOpen, Store, Package, MessageCircle, Shield, ShoppingBag, LogIn, LogOut, User, Phone, ChevronRight,
+  X, BookOpen, Gift, Store, Package, MessageCircle, Shield, ShoppingBag, LogIn, LogOut, User, Phone, ChevronRight,
 } from 'lucide-react';
 
 /** Mobile slide-out menu (≤850px). Desktop keeps the inline nav links. */
@@ -41,7 +41,8 @@ export default function MobileDrawer({
     { href: '/', label: 'Shop', hint: 'Makhana flavours & packs', icon: Store, active: pathname === '/' },
     { href: '/my-orders', label: 'Track orders', hint: 'See where your order is', icon: Package, active: pathname === '/my-orders' },
     { href: '/guides', label: 'Makhana guides', hint: 'How it is made, roasted and sized', icon: BookOpen, active: pathname?.startsWith('/guides') },
-    { href: '/contact', label: 'Contact us', hint: 'Questions, bulk & gifting', icon: MessageCircle, active: pathname === '/contact', onClick: goContact },
+    { href: '/bulk', label: 'Bulk & gifting', hint: 'Shops, offices, weddings', icon: Gift, active: pathname === '/bulk' },
+    { href: '/contact', label: 'Contact us', hint: 'Questions about an order', icon: MessageCircle, active: pathname === '/contact', onClick: goContact },
   ];
   if (user?.isAdmin) {
     items.push({ href: '/admin', label: 'Admin dashboard', hint: 'Orders, products, customers', icon: Shield, active: pathname === '/admin' });
@@ -92,7 +93,7 @@ export default function MobileDrawer({
               <Link
                 key={it.href}
                 href={it.href}
-                prefetch={it.href === '/guides' ? false : undefined}
+                prefetch={it.href === '/guides' || it.href === '/bulk' ? false : undefined}
                 className={it.active ? 'is-active' : ''}
                 aria-current={it.active ? 'page' : undefined}
                 onClick={it.onClick || onClose}

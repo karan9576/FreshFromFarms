@@ -4,8 +4,11 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 
 import { getApiUrl } from '../utils/api';
+import { useApp } from '../components/AppShell';
+import ReviewForm from '../components/ReviewForm';
 
 export default function MyOrders() {
+  const { user } = useApp() || {};
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isGuest, setIsGuest] = useState(false);
@@ -14,6 +17,7 @@ export default function MyOrders() {
   const [searchOrderId, setSearchOrderId] = useState('');
   const [searchEmail, setSearchEmail] = useState('');
   const [guestOrders, setGuestOrders] = useState([]);
+  const [guestEmail, setGuestEmail] = useState(''); // the email the shown guest order was found with
   const [guestSearchLoading, setGuestSearchLoading] = useState(false);
   const [guestError, setGuestError] = useState('');
 
@@ -50,6 +54,7 @@ export default function MyOrders() {
         orderId: searchOrderId.trim(),
         email: searchEmail.trim()
       });
+      setGuestEmail(searchEmail.trim());
       setGuestOrders(res.data);
     } catch (err) {
       console.error(err);
@@ -184,6 +189,12 @@ export default function MyOrders() {
           </div>
 
         </div>
+
+        {order.status === 'Delivered' && [...new Set(order.items.map((i) => i.name))].map((name) => (
+          order.reviewed?.includes(name)
+            ? <p key={name} className="rv-done">Thank you for reviewing {name}.</p>
+            : <ReviewForm key={name} orderId={order._id} item={name} email={isGuest ? guestEmail : undefined} defaultName={isGuest ? '' : user?.displayName?.split(' ')[0] || ''} />
+        ))}
 
       </div>
     );

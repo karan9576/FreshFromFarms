@@ -8,6 +8,9 @@ const PINCODE_REGEX = /^\d{6}$/;
 const PHONE_REGEX = /^[+]*[(]{0,1}[0-9]{1,4}[)]{0,1}[-\s./0-9]{7,15}$/;
 const URL_OR_PATH_REGEX = /^(https:\/\/[^\s/$.?#<>\"']+[^\s<>\"']*|\/(?!\/)[a-zA-Z0-9_.\/-]+)$/i;
 
+exports.EMAIL_REGEX = EMAIL_REGEX;
+exports.OBJECT_ID_REGEX = OBJECT_ID_REGEX;
+
 const sanitizeString = (str) => {
   if (typeof str !== 'string') return '';
   return str.replace(/<script\b[^<]*>(?:[\s\S]*?)<\/script>/gi, '').replace(/<[^>]*>?/gm, '').trim();
@@ -114,7 +117,7 @@ exports.validateContact = (req, res, next) => {
   req.body.name = sanitizeString(name);
   req.body.email = email.trim().toLowerCase();
   if (phone) req.body.phone = sanitizeString(phone);
-  req.body.message = sanitizeString(message);
+  req.body.message = message.trim(); // kept as typed ("<50 kg"): the email escapes it
   next();
 };
 

@@ -1780,3 +1780,49 @@ body {
     opacity: 0 !important; visibility: hidden; pointer-events: none; transform: translateX(120%) !important;
   }
 }
+
+/* ---------------------------------------------------------------------
+   Reviews, WhatsApp orders, bulk page
+   --------------------------------------------------------------------- */
+.ff-btn-wa { background: #0b6e4f; color: #fff; }
+.ff-btn-wa:hover { background: #085a40; }
+.gd p a.ff-btn { color: #fff; }
+.pp-two { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; flex-wrap: wrap; margin-bottom: 1rem; padding: 0.8rem 1rem; border-radius: var(--ff-r-md); background: var(--ff-paper); font-size: 0.92rem; color: var(--ff-ink); }
+.pp-two button { padding: 0.55rem 1rem; border: 1.5px solid var(--ff-forest); border-radius: 999px; background: transparent; color: var(--ff-forest); font: inherit; font-weight: 800; cursor: pointer; }
+.pp-two button:hover { background: var(--ff-forest); color: #fff; }
+.pp-rating a { color: var(--ff-forest); font-weight: 700; }
+.rv { margin-top: 3rem; }
+.rv h2 { margin-bottom: 0.7rem; font-size: clamp(1.25rem, 2.4vw, 1.55rem); font-weight: 800; letter-spacing: -0.02em; color: var(--ff-forest); }
+.rv-stars { position: relative; display: inline-block; line-height: 0; vertical-align: -2px; color: #c9c5b8; }
+.rv-stars > span { display: flex; }
+.rv-stars svg { flex: none; }
+.rv-stars .is-on { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: #b77900; }
+.rv-stars .is-on svg { fill: currentColor; }
+.rv-sum { margin-bottom: 1rem; color: var(--ff-ink); }
+.rv-sum strong { font-size: 1.3rem; }
+.rv ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 1rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.rv li { padding: 1.1rem 1.2rem; border: 1px solid var(--ff-line); border-radius: var(--ff-r-md); background: #fff; }
+.rv li p { margin: 0.5rem 0 0.7rem; line-height: 1.6; color: var(--ff-ink); white-space: pre-line; overflow-wrap: anywhere; }
+.rv li small { color: var(--ff-muted); }
+.rv li small svg { vertical-align: -2px; color: var(--ff-forest); }
+.rv-note { font-size: 0.85rem; color: var(--ff-muted); }
+.rv-note a { color: var(--ff-forest); font-weight: 700; }
+.rv-form { margin-top: 1rem; border: 1px solid var(--ff-line); border-radius: var(--ff-r-md); background: #fff; }
+.rv-form summary { display: flex; align-items: center; gap: 0.5rem; padding: 0.9rem 1.1rem; font-weight: 700; color: var(--ff-forest); cursor: pointer; }
+.rv-form form { padding: 0.2rem 1.1rem 1.1rem; }
+.rv-form .rv-note { margin-top: 0.8rem; }
+.rv-pick { display: flex; align-items: center; margin: 0 0 1rem; padding: 0; border: 0; }
+.rv-pick legend { margin-bottom: 0.3rem; font-size: 0.82rem; font-weight: 700; color: var(--ff-ink); }
+.rv-pick label { position: relative; display: grid; place-items: center; width: 44px; height: 44px; color: #b9b5a8; cursor: pointer; }
+.rv-pick label.is-on { color: #b77900; }
+.rv-pick label.is-on svg { fill: currentColor; }
+.rv-pick input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.rv-pick label:focus-within { outline: 2px solid var(--ff-forest); border-radius: 8px; }
+.rv-pick > span { margin-left: 0.5rem; font-size: 0.9rem; font-weight: 700; color: var(--ff-ink); }
+.rv-done { margin-top: 1rem; padding: 0.9rem 1.1rem; border-radius: var(--ff-r-md); background: rgba(200, 226, 124, 0.35); font-weight: 600; color: var(--ff-forest); }
+.rv-error { margin: 0.8rem 0; font-weight: 600; color: #b42318; }
+.bulk-card { margin-top: 1.5rem; }
+.bulk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.9rem; }
+.bulk-pack { width: 200px; height: auto; margin-top: 1rem; }
+.ff-field select { width: 100%; padding: 0.9rem 1rem; border: 1px solid var(--ff-line); border-radius: var(--ff-r-sm); background: var(--ff-cream); font: inherit; font-size: 0.95rem; color: var(--ff-ink); }
+@media (max-width: 640px) { .bulk-grid { grid-template-columns: 1fr; } }

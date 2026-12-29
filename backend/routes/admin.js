@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const adminController = require('../controllers/adminController');
 const couponController = require('../controllers/couponController');
+const reviewController = require('../controllers/reviewController');
 const { authedRateLimiter } = require('../middleware/rateLimiter');
 const { validateUpdateOrderStatus, validateParamObjectId } = require('../middleware/inputValidator');
 const { validateCreateProduct, validateUpdateProduct } = require('../middleware/productValidator');
@@ -29,6 +30,10 @@ router.get('/coupons', couponController.listCoupons);
 router.post('/coupons', validateCreateCoupon, couponController.createCoupon);
 router.put('/coupons/:id', validateParamObjectId, validateUpdateCoupon, couponController.updateCoupon);
 router.delete('/coupons/:id', validateParamObjectId, couponController.deleteCoupon);
+
+router.get('/reviews', reviewController.listReviews);
+router.put('/reviews/:id', reviewController.checkReviewId, reviewController.updateReview);
+router.delete('/reviews/:id', reviewController.checkReviewId, reviewController.deleteReview);
 
 router.get('/media', adminController.listMedia);
 router.post('/media', adminController.uploadMedia);

@@ -11,9 +11,12 @@ export const dynamicParams = false;
 export const generateStaticParams = () => GUIDES.map(({ slug }) => ({ slug }));
 
 const WORDS = {
-  en: { home: 'Home', guides: 'Guides', faqs: 'Common questions', sources: 'Sources', more: 'More guides', shop: 'Our raw makhana', text: 'Plain fox nuts from Bihar, with nothing added.', buy: (p) => `Buy from ₹${p}`, see: 'See details', other: 'हिंदी में पढ़ें', by: 'By FreshFromFarms, Bhagalpur', on: 'Updated 28 December 2026' },
-  hi: { home: 'होम', guides: 'गाइड', faqs: 'आम सवाल', sources: 'स्रोत', more: 'और गाइड', shop: 'हमारा कच्चा मखाना', text: 'बिहार का सादा मखाना, बिना कुछ मिलाए।', buy: (p) => `₹${p} से खरीदें`, see: 'पूरी जानकारी', other: 'Read in English', by: 'FreshFromFarms, भागलपुर', on: '28 दिसंबर 2026 को अपडेट किया गया' },
+  en: { home: 'Home', guides: 'Guides', faqs: 'Common questions', sources: 'Sources', more: 'More guides', shop: 'Our raw makhana', text: 'Plain fox nuts from Bihar, with nothing added.', buy: (p) => `Buy from ₹${p}`, see: 'See details', other: 'हिंदी में पढ़ें', by: 'By FreshFromFarms, Bhagalpur', on: (d) => `Updated ${d}`, locale: 'en-GB', pack: 'Pack', price: 'Price', per100: 'Per 100 g', perKg: 'Per kg' },
+  hi: { home: 'होम', guides: 'गाइड', faqs: 'आम सवाल', sources: 'स्रोत', more: 'और गाइड', shop: 'हमारा कच्चा मखाना', text: 'बिहार का सादा मखाना, बिना कुछ मिलाए।', buy: (p) => `₹${p} से खरीदें`, see: 'पूरी जानकारी', other: 'Read in English', by: 'FreshFromFarms, भागलपुर', on: (d) => `${d} को अपडेट किया गया`, locale: 'hi-IN', pack: 'पैक', price: 'कीमत', per100: 'प्रति 100 ग्राम', perKg: 'प्रति किलो' },
 };
+
+const grams = (weight) => parseFloat(weight) * (/kg$/i.test(weight) ? 1000 : 1);
+const rupees = (n) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 
 export async function generateMetadata({ params }) {
   const g = guideBySlug((await params).slug);
@@ -39,6 +42,12 @@ export default async function GuidePage({ params }) {
   if (!g) notFound();
   const t = WORDS[g.lang];
   const product = await fetchProduct('raw-makhana');
+  const updated = new Date(g.date).toLocaleDateString(t.locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  // Our own prices are never typed into a guide: they come from the admin panel.
+  const priceTable = product && {
+    head: [t.pack, t.price, t.per100, t.perKg],
+    rows: product.variants.map((v) => [v.weight, rupees(v.price), rupees(v.price / grams(v.weight) * 100), rupees(v.price / grams(v.weight) * 1000)]),
+  };
   const url = `${SITE_URL}/guides/${g.slug}`;
   const org = { '@type': 'Organization', name: 'FreshFromFarms', url: SITE_URL, logo: { '@type': 'ImageObject', url: `${SITE_URL}/makhana_favicon.png` } };
   const jsonLd = [
@@ -74,20 +83,22 @@ export default async function GuidePage({ params }) {
       </nav>
       <h1>{g.title}</h1>
       <p className="gd-meta">
-        {t.by} · <time dateTime={g.date}>{t.on}</time>
+        {t.by} · <time dateTime={g.date}>{t.on(updated)}</time>
         {g.pair && <> · <Link href={`/guides/${g.pair}`} prefetch={false} lang={g.lang === 'hi' ? 'en' : 'hi'}>{t.other}</Link></>}
       </p>
       <p className="gd-intro">{g.intro}</p>
       <img {...pic(g.image, '(max-width: 800px) 92vw, 760px')} alt={g.imageAlt} className={`gd-hero ${g.contain ? 'is-contain' : ''}`} fetchPriority="high" />
 
-      {g.sections.map((s) => (
+      {g.sections.map((s) => {
+        const table = s.ourPrices ? priceTable : s.table;
+        return (
         <section key={s.title}>
           <h2>{s.title}</h2>
-          {s.table && (
+          {table && (
             <div className="gd-table">
               <table>
-                <thead><tr>{s.table.head.map((c, i) => <th key={i} scope="col">{c}</th>)}</tr></thead>
-                <tbody>{s.table.rows.map((r) => <tr key={r[0]}>{r.map((c, i) => (i ? <td key={i}>{c}</td> : <th key={i} scope="row">{c}</th>))}</tr>)}</tbody>
+                <thead><tr>{table.head.map((c, i) => <th key={i} scope="col">{c}</th>)}</tr></thead>
+                <tbody>{table.rows.map((r) => <tr key={r[0]}>{r.map((c, i) => (i ? <td key={i}>{c}</td> : <th key={i} scope="row">{c}</th>))}</tr>)}</tbody>
               </table>
             </div>
           )}
@@ -102,7 +113,8 @@ export default async function GuidePage({ params }) {
           )}
           {s.video && <video src={s.video.src} poster={s.video.poster} aria-label={s.video.label} width="576" height="1024" controls muted playsInline loop preload="none" />}
         </section>
-      ))}
+        );
+      })}
 
       {product && (
         <aside className="gd-shop">

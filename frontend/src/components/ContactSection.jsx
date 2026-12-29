@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import axios from 'axios';
 import { ArrowRight, Clock, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
 import { getApiUrl } from '../utils/api';
@@ -38,7 +39,7 @@ export default function ContactSection({ page = false }) {
         <div className="ff-contact-info">
           <span className="ff-eyebrow is-dark">Get in touch</span>
           <Heading className="ff-h2">We&apos;d love to <em>hear from you.</em></Heading>
-          <p className="ff-lead">Questions about our makhana, an order or bulk buying? We&apos;re here to help.</p>
+          <p className="ff-lead">Questions about our makhana or an order? We&apos;re here to help. For large orders, use our <Link href="/bulk" prefetch={false}>bulk and gifting page</Link>.</p>
 
           <div className="ff-contact-cards">
             <div className="ff-ccard">

@@ -8,6 +8,8 @@ import { RETURNS_SHORT } from '../../../src/data/returns';
 import { FREE_DELIVERY_FROM, deliveryCharge, DISPATCH_DAYS, TRANSIT_DAYS } from '../../../src/data/delivery';
 import { GUIDES } from '../../../src/data/guides';
 import { pic } from '../../../src/lib/img';
+import { jsonLd } from '../../../src/lib/jsonLd';
+import Reviews, { Stars } from '../../../src/components/Reviews';
 import ProductBuy from './ProductBuy';
 
 // Product pages are built from the database and refreshed at most once a minute,
@@ -89,6 +91,7 @@ export default async function ProductDetailPage(props) {
   if (!product) notFound();
 
   const info = PRODUCT_INFO[product.slug];
+  const { reviews } = product;
   const availability = product.available ? 'InStock' : product.status === 'out_of_stock' ? 'OutOfStock' : 'PreOrder';
   const productJsonLd = {
     '@context': 'https://schema.org',
@@ -98,6 +101,17 @@ export default async function ProductDetailPage(props) {
     description: product.details,
     sku: product.slug,
     brand: { '@type': 'Brand', name: 'FreshFromFarms' },
+    // Only real, approved reviews that are also visible on the page.
+    ...(reviews?.count > 0 && {
+      aggregateRating: { '@type': 'AggregateRating', ratingValue: reviews.average, reviewCount: reviews.count },
+      review: reviews.list.slice(0, 10).map((r) => ({
+        '@type': 'Review',
+        author: { '@type': 'Person', name: r.name },
+        datePublished: r.date.slice(0, 10),
+        reviewRating: { '@type': 'Rating', ratingValue: r.rating },
+        reviewBody: r.text,
+      })),
+    }),
     // One offer per pack, so each size carries its own exact price.
     offers: product.variants.map((v) => ({
       '@type': 'Offer',
@@ -139,8 +153,8 @@ export default async function ProductDetailPage(props) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(productJsonLd)} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(breadcrumbJsonLd)} />
 
       <div className="pp" style={{ '--tint': product.tint, '--accent': product.accent }}>
         <nav className="pp-crumbs" aria-label="Breadcrumb">
@@ -170,6 +184,7 @@ export default async function ProductDetailPage(props) {
             </div>
 
             <h1>{product.name}</h1>
+            {reviews?.count > 0 && <p className="pp-rating"><Stars value={reviews.average} /> {reviews.average} <a href="#reviews">{reviews.count} {reviews.count === 1 ? 'review' : 'reviews'}</a></p>}
 
             <ProductBuy product={product} />
 
@@ -209,7 +224,7 @@ export default async function ProductDetailPage(props) {
               <div className="pp-perk"><BadgeCheck size={18} /> From Manihari, Bihar</div>
               <div className="pp-perk"><ShieldCheck size={18} /> FSSAI registered</div>
             </div>
-            <p className="pp-policy">{RETURNS_SHORT} Damaged or wrong packs are replaced. <Link href="/returns">Returns policy</Link> · <Link href="/shipping">Shipping policy</Link></p>
+            <p className="pp-policy">{RETURNS_SHORT} Damaged or wrong packs are replaced. <Link href="/returns">Returns policy</Link> · <Link href="/shipping">Shipping policy</Link> · <Link href="/bulk" prefetch={false}>Bulk &amp; gifting</Link></p>
           </div>
         </div>
 
@@ -236,6 +251,7 @@ export default async function ProductDetailPage(props) {
             </section>
           </div>
         )}
+        <Reviews data={reviews} />
         {product.category === 'raw' && (
           <section className="pp-guides">
             <h2>Learn more about makhana</h2>

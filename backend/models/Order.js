@@ -5,6 +5,8 @@ const orderSchema = new mongoose.Schema({
   email: { type: String, required: true },
   items: [
     {
+      // Finds the product again after a rename. Orders from before 29 December 2026 have only the name.
+      product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
       name: { type: String, required: true },
       weight: { type: String, required: true },
       price: { type: Number, required: true },

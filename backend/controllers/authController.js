@@ -9,6 +9,7 @@ const TtsUsage = require('../models/TtsUsage');
 const emailService = require('../services/emailService');
 const { FREE_DELIVERY_FROM, DELIVERY_PERCENT, deliveryCharge, couponLabel, amountOff, getSiteOffer } = require('../services/pricing');
 const { RETURN_POLICY } = require('../data/returnPolicy');
+const { withReviewed } = require('./reviewController');
 const { resetAuthAttempt } = require('../middleware/rateLimiter');
 
 const { JWT_SECRET } = require('../config/secrets');
@@ -77,7 +78,7 @@ exports.getCurrentUser = (req, res) => {
 exports.getMyOrders = async (req, res) => {
   try {
     const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 });
-    res.json(orders);
+    res.json(await withReviewed(orders));
   } catch (error) {
     res.status(500).json({ message: 'Error retrieving your orders' });
   }
@@ -102,7 +103,7 @@ exports.trackGuestOrder = async (req, res) => {
       return res.status(404).json({ message: 'No matching order found for this Order ID and email.' });
     }
 
-    return res.json([publicOrder(order)]);
+    return res.json(await withReviewed([publicOrder(order)]));
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Error tracking orders' });
@@ -491,7 +492,7 @@ Respond politely, concisely, and helpfully based on the following verified infor
    - Size: 5 suta and above (about 16 mm or wider).
    - The makhana is raw (not roasted, no oil, salt or seasoning), 100% natural and preservative-free (0% added additives). Customers can eat it as it is or roast it at home.
    - Nutrition per 100 g (from the pack): 350 kcal, 9.7 g protein, 77 g carbohydrate, 0.1 g fat, no added sugar. Never claim it is rich in calcium, iron, fibre or antioxidants, or has a low glycemic index.
-   - Never claim a GI tag, organic certification (do not call the product organic, even if its description does), customer ratings or review numbers.
+   - Never claim a GI tag, organic certification (do not call the product organic, even if its description does), customer ratings or review numbers. Customer reviews, when there are any, are on the product page.
 
 2. Products and Collection:
 ${products?.length
@@ -513,6 +514,9 @@ ${offer
    - Call Back SLA: We guarantee to respond to callback requests within 1 hour!
 
 5. Checkout & Tracking:
+   - Customers can order on the website, or on WhatsApp at +91 95766 00246 (there is a WhatsApp button on the product page). You cannot take an order yourself.
+   - Bulk, office, wedding and gifting orders: the customer sends the form on the "Bulk & gifting" page (freshfromfarms.shop/bulk) or a WhatsApp message to +91 95766 00246, and our team replies with a price. Never quote or promise a bulk price, discount or minimum quantity.
+   - After a website order is delivered, the customer can review the product from the "Track Orders" page. WhatsApp orders are not on that page.
    - Registered users can track orders in their customer dashboard.
    - Guest users can track orders on the "Track Orders" page by entering their order ID and email address.
    - Payment is securely handled online via Razorpay.
@@ -521,7 +525,7 @@ ${offer
 Guidelines:
 - Keep answers under 3-4 sentences when possible.
 - **Strict Grounding Rule**: You must ONLY answer questions using the verified facts provided above. Do not hallucinate, speculate, or use external knowledge to make assumptions about FreshFromFarms products, stock availability, shipping policies, returns, or operations.
-- If the customer asks about something NOT explicitly detailed in the verified facts (e.g. customized bulk deals, product details not listed), you MUST respond exactly: *"I apologize, but I do not have verified information regarding that query. Please submit a request on our Contact form or reach out to our team at care.freshfromfarms@gmail.com, and we will call you back within 1 hour."*
+- If the customer asks about something NOT explicitly detailed in the verified facts (e.g. product details not listed), you MUST respond exactly: *"I apologize, but I do not have verified information regarding that query. Please submit a request on our Contact form or reach out to our team at care.freshfromfarms@gmail.com, and we will call you back within 1 hour."*
 - If a user asks about something unrelated to the brand, gently redirect them back to FreshFromFarms.
 - Use formatting (bullet points, bold text) to make your answers easy to scan.
 `;
@@ -702,6 +706,8 @@ Instructions regarding User's Orders:
 
     if (/return|refund|cancel|replace|damag|broken|expired|wrong (item|product|pack|order)/.test(query)) {
       reply = RETURN_POLICY;
+    } else if (/bulk|wholesale|gift|wedding|corporate/.test(query)) {
+      reply = "For bulk, office, wedding or gifting orders, please fill in the form on our **Bulk & gifting** page (freshfromfarms.shop/bulk) or WhatsApp us on **+91 95766 00246**. We will reply with a price.";
     } else if (query.includes('price') || query.includes('cost') || query.includes('rate') || query.includes('collect')) {
       reply = products?.length
         ? `Our products and prices:\n${products.map((p) => `• **${p.name}** (${STOCK_LABEL[p.status] || 'coming soon'}): ${packPrices(p, money)}`).join('\n')}`
@@ -715,6 +721,7 @@ Instructions regarding User's Orders:
     } else if (query.includes('contact') || query.includes('phone') || query.includes('whatsapp') || query.includes('call') || query.includes('email')) {
       reply = "You can reach our support team here:\n" +
               "• **Phone/WhatsApp**: +91 9870415174 / +91 9576600246\n" +
+              "• **Order on WhatsApp**: +91 95766 00246\n" +
               "• **Email**: care.freshfromfarms@gmail.com\n" +
               "• **Callback SLA**: Submit our contact form and we will call you back within **1 hour**!";
     } else if (query.includes('fssai') || query.includes('gst') || query.includes('licence') || query.includes('compliance')) {

@@ -67,8 +67,6 @@ function clean(body = {}, partial) {
   if (has('inStock') && !has('status')) { if (typeof body.inStock !== 'boolean') return err('inStock must be true or false.'); out.status = body.inStock ? 'available' : 'out_of_stock'; }
   if (has('visible')) { if (typeof body.visible !== 'boolean') return err('visible must be true or false.'); out.visible = body.visible; }
   if (has('sortOrder')) { const n = Number(body.sortOrder); if (!Number.isInteger(n) || n < 0 || n > 9999) return err('Order must be a whole number.'); out.sortOrder = n; }
-  if (has('rating')) { const n = body.rating === '' || body.rating == null ? undefined : Number(body.rating); if (n !== undefined && !(n >= 0 && n <= 5)) return err('Rating must be 0 to 5.'); out.rating = n; }
-  if (has('reviewsCount')) { const n = body.reviewsCount === '' || body.reviewsCount == null ? undefined : Number(body.reviewsCount); if (n !== undefined && !(Number.isInteger(n) && n >= 0)) return err('Review count must be a whole number.'); out.reviewsCount = n; }
   if (has('links')) {
     out.links = {};
     for (const k of ['amazon', 'flipkart', 'blinkit', 'flipkartMinutes']) {

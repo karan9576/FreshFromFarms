@@ -19,6 +19,7 @@ export default function Page() {
     <PolicyPage
       title={title}
       path="/privacy"
+      updated="29 December 2026"
       intro="This page explains what information we collect when you use our website, why we need it, and the choices you have. We do not sell your personal information."
       sections={[
         {
@@ -27,6 +28,8 @@ export default function Page() {
             'Orders: your email address, phone number, delivery address, the items you bought and the payment reference.',
             'Account: your name, email address and password. The password is stored in a scrambled (hashed) form that we cannot read. If you sign in with Google, we receive your name, email address and profile picture from Google.',
             'Messages: what you send through the contact form, a call back request or the newsletter form.',
+            'Reviews: the stars, words and name you give when you review a product. If we approve the review, these are shown on the product page to everyone, with the date. Your email address and order are not shown.',
+            'WhatsApp: if you order or ask a question there, your phone number and what you send us.',
             'Chat and voice assistant: what you type or say to it.',
             'Technical information: your IP address, which we use to block misuse and count visits, and usage information from Google Analytics, such as the pages you open and your device type.',
             'Visit counts: the pages opened, the type of device and the kind of website visitors came from, such as Google. We keep these only as daily totals, without your name or IP address.',
@@ -55,6 +58,7 @@ export default function Page() {
             'Delivery partners, who need your name or order details, phone number and address to deliver.',
             'Brevo, which sends our emails.',
             'Google, for sign-in, website analytics, fonts and the chat and voice assistant.',
+            'WhatsApp (Meta), if you choose to message us there.',
             'Vercel and MongoDB, which host our website and database.',
             'A postal PIN code service, which receives only the PIN code you type so we can fill in your city and state.',
             'Government authorities, where the law requires it.',
@@ -85,6 +89,7 @@ export default function Page() {
             'Order records are kept for as long as tax and other laws require.',
             'Account details are kept until you ask us to delete your account.',
             'Messages are kept for as long as we need them to help you.',
+            'Reviews are kept until you ask us to remove them, or we take them down.',
           ],
         },
         {

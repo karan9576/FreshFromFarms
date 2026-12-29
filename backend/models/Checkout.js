@@ -7,7 +7,7 @@ const checkoutSchema = new mongoose.Schema({
   _id: { type: String }, // Razorpay order id
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   userEmail: { type: String },
-  items: [{ _id: false, name: String, weight: String, price: Number, quantity: Number }],
+  items: [{ _id: false, product: mongoose.Schema.Types.ObjectId, name: String, weight: String, price: Number, quantity: Number }],
   // Lets the webhook save the order when the customer's browser never comes back
   shipping: { _id: false, email: String, phone: String, addressLine1: String, addressLine2: String, city: String, state: String, pincode: String },
   discount: { type: Number, default: 0 },

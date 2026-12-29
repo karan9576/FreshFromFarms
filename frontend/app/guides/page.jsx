@@ -4,7 +4,7 @@ import { pic } from '../../src/lib/img';
 import { SITE_URL, pageSocial } from '../../src/lib/seo';
 
 const title = 'Makhana Guides';
-const description = 'Simple guides to makhana (fox nuts): how it is made, how to roast it, what the suta sizes mean and how much protein it has. In English and Hindi.';
+const description = 'Simple guides to makhana (fox nuts): how it is made, how to roast it, sizes, protein, price per kg, fasting and kheer. In English and Hindi.';
 
 export const metadata = {
   title,

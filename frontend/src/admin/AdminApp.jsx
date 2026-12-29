@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  LayoutDashboard, ShoppingBag, Package, Users, RefreshCw, ExternalLink, LogOut, Menu, X, ShieldAlert, TicketPercent,
+  LayoutDashboard, ShoppingBag, Package, Users, RefreshCw, ExternalLink, LogOut, Menu, X, ShieldAlert, Star, TicketPercent,
 } from 'lucide-react';
 import './admin.css';
 import { ToastProvider, useToast } from './ui/Toast';
@@ -14,6 +14,7 @@ import Overview from './sections/Overview';
 import Orders from './sections/Orders';
 import Products from './sections/Products';
 import Coupons from './sections/Coupons';
+import Reviews from './sections/Reviews';
 import Customers from './sections/Customers';
 import OrderDrawer from './sections/OrderDrawer';
 
@@ -22,6 +23,7 @@ const NAV = [
   { id: 'orders', label: 'Orders', hint: 'Pack & ship', icon: ShoppingBag },
   { id: 'products', label: 'Products', hint: 'Prices, stock, photos', icon: Package },
   { id: 'coupons', label: 'Coupons', hint: 'Discount codes', icon: TicketPercent },
+  { id: 'reviews', label: 'Reviews', hint: 'Approve or hide', icon: Star },
   { id: 'customers', label: 'Customers', hint: 'Accounts & spend', icon: Users },
 ];
 
@@ -37,6 +39,8 @@ function Console({ me }) {
   const [navOpen, setNavOpen] = useState(false);
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
+  const [reviews, setReviews] = useState(null);
+  const [reviewsError, setReviewsError] = useState('');
   const [loading, setLoading] = useState(true);
   const [openOrder, setOpenOrder] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -57,11 +61,13 @@ function Console({ me }) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [o, p] = await Promise.allSettled([adminApi.orders(), adminApi.products()]);
+    const [o, p, r] = await Promise.allSettled([adminApi.orders(), adminApi.products(), adminApi.reviews()]);
     if (o.status === 'fulfilled') setOrders(Array.isArray(o.value) ? o.value : []);
     else notify(`Orders: ${errorMessage(o.reason)}`, 'error');
     if (p.status === 'fulfilled') setProducts(Array.isArray(p.value) ? p.value : []);
     else notify(`Products: ${errorMessage(p.reason)}`, 'error');
+    if (r.status === 'fulfilled') setReviews(r.value);
+    setReviewsError(r.status === 'rejected' ? errorMessage(r.reason) : '');
     setLoading(false);
   }, [notify]);
 
@@ -90,6 +96,7 @@ function Console({ me }) {
   };
 
   const openCount = orders.filter((o) => OPEN_STATUSES.includes(o.status)).length;
+  const waiting = (reviews || []).filter((r) => r.status === 'pending').length;
   const current = NAV.find((n) => n.id === section) || NAV[0];
 
   return (
@@ -119,6 +126,7 @@ function Console({ me }) {
                   <span>{n.label}</span>
                   <small>{n.hint}</small>
                 </span>
+                {n.id === 'reviews' && waiting > 0 && <em className="adm-nav-count" aria-label={`${waiting} need approval`}>{waiting}</em>}
                 {n.id === 'orders' && openCount > 0 && <em className="adm-nav-count" aria-label={`${openCount} need action`}>{openCount}</em>}
               </a>
             );
@@ -161,6 +169,7 @@ function Console({ me }) {
           {section === 'orders' && <Orders orders={orders} loading={loading} onOpenOrder={setOpenOrder} onStatusChange={changeStatus} />}
           {section === 'products' && <Products products={products} setProducts={setProducts} loading={loading} />}
           {section === 'coupons' && <Coupons />}
+          {section === 'reviews' && <Reviews reviews={reviews} setReviews={setReviews} error={reviewsError} />}
           {section === 'customers' && <Customers />}
         </main>
       </div>

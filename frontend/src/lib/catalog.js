@@ -51,6 +51,7 @@ export function normalizeProduct(p) {
     status,
     available: status === 'available',
     links: p.links || {},
+    reviews: p.reviews || null, // only on the product page; null = could not be loaded
   };
 }
 

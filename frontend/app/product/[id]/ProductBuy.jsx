@@ -2,8 +2,10 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, Clock, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Check, Clock, MessageCircle, ShoppingBag } from 'lucide-react';
 import { useApp } from '../../../src/components/AppShell';
+import { whatsappUrl } from '../../../src/data/company';
+import { FREE_DELIVERY_FROM, deliveryCharge } from '../../../src/data/delivery';
 
 // Price, pack size and add-to-cart for the product page.
 export default function ProductBuy({ product }) {
@@ -23,8 +25,12 @@ export default function ProductBuy({ product }) {
   }, []);
   const v = product.variants.find((x) => x.weight === weight) || product.variants[0];
 
-  const add = () => {
-    addToCart?.({ id: product.id, slug: product.slug, name: product.name, image: product.image }, v.weight, v.price);
+  // The number of packs of this size that reaches free delivery, if it is a sensible one.
+  const packs = Math.ceil(FREE_DELIVERY_FROM / v.price);
+  const showPacks = product.available && packs > 1 && packs <= 3;
+
+  const add = (count = 1) => {
+    for (let i = 0; i < count; i += 1) addToCart?.({ id: product.id, slug: product.slug, name: product.name, image: product.image }, v.weight, v.price);
     setAdded(true);
     setTimeout(() => setAdded(false), 1600);
   };
@@ -52,15 +58,27 @@ export default function ProductBuy({ product }) {
         </div>
       )}
 
+      {showPacks && (
+        <div className="pp-two">
+          <span><strong>{packs} packs for ₹{packs * v.price}, free delivery.</strong> Delivery on one pack is ₹{deliveryCharge(v.price)}.</span>
+          <button type="button" onClick={() => add(packs)}>Add {packs} packs</button>
+        </div>
+      )}
+
       <div className="pp-actions">
         {product.available ? (
-          <button type="button" className="ff-btn ff-btn-primary" onClick={add}>
+          <button type="button" className="ff-btn ff-btn-primary" onClick={() => add()}>
             {added ? <><Check size={18} /> Added to cart</> : <><ShoppingBag size={18} /> Add to cart</>}
           </button>
         ) : (
           <button type="button" className="ff-btn ff-btn-soon" disabled>
             <Clock size={18} /> {product.status === 'out_of_stock' ? 'Out of stock' : 'Launching soon'}
           </button>
+        )}
+        {product.available && (
+          <a href={whatsappUrl(`Hi FreshFromFarms, I would like to order:\n${product.name} ${v.weight} (₹${v.price} per pack)\nNumber of packs: 1\nDelivery PIN code: `)} target="_blank" rel="noopener noreferrer" className="ff-btn ff-btn-wa">
+            <MessageCircle size={18} /> Order on WhatsApp
+          </a>
         )}
         <Link href="/#shop" className="ff-btn ff-btn-ghost">
           Shop full collection <ArrowRight size={18} />

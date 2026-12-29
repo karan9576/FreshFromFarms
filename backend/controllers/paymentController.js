@@ -46,7 +46,7 @@ const priceCart = async (cartItems, { paid = false } = {}) => {
     const variant = (product.variants || []).find((v) => v.weight.toLowerCase() === w.weight.toLowerCase());
     if (!variant) return { error: `${product.name} is not sold in ${w.weight || 'that size'}.` };
     if (!Number.isInteger(w.quantity) || w.quantity < 1 || w.quantity > 100) return { error: 'Invalid quantity.' };
-    items.push({ name: product.name, weight: variant.weight, price: variant.price, quantity: w.quantity });
+    items.push({ product: product._id, name: product.name, weight: variant.weight, price: variant.price, quantity: w.quantity });
   }
   return { items, total: items.reduce((sum, i) => sum + i.price * i.quantity, 0) };
 };

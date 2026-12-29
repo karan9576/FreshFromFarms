@@ -343,3 +343,8 @@ API ENDPOINTS & CONTROLLERS (`backend/routes/` & `backend/controllers/`):
 - 2026-12-18: Popping video zoomed to the hands and mallet (new cropped file popping-hands.mp4), so no legs or feet on the makhana show at any point.
 - 2026-12-18: Popping video removed from the home page (Karan's call); farm photo slideshow now sits alone, centred, max 900px. FarmVideo component and video files kept in the repo, unused.
 - 2026-12-18: Cart drawer redesigned (AppShell.jsx + theme.css ffc-* styles): pouch thumbnails, quantity stepper, line totals, labelled delivery form, summary and secure checkout button. Cart, pricing and Razorpay logic unchanged.
+- 2026-12-29: Customer reviews. A customer (signed in, or a guest with order ID and email) can review each product once per order, only after the order is marked Delivered. New reviews wait in Admin > Reviews for approval. Approved reviews show on the product page, with star-rating data for Google only when there is at least one. The old made-up rating and review count were removed from products.
+- 2026-12-29: "Order on WhatsApp" button on the product page (+91 95766 00246) with the pack and price filled in, and a "2 packs, free delivery" offer worked out from the current price and the free-delivery limit.
+- 2026-12-29: New Bulk and gifting page (/bulk) with an enquiry form that is sent to the shop's inbox. Linked from the footer, mobile menu, contact page and product page.
+- 2026-12-29: New guides: makhana price per kg (our own prices are read live), makhana for vrat, and makhana kheer recipe. Guides now show their own update date.
+- 2026-12-29: Privacy policy covers reviews and WhatsApp. Home page says "Bought from one place: Manihari, Bihar" in place of "Single-origin, traceable crop".
