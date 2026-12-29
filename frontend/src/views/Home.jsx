@@ -525,6 +525,19 @@ export default function Home({ initialProducts }) {
         </div>
       </section>
 
+      {/* Bulk orders */}
+      <section className="ff-bulk" id="bulk" aria-labelledby="ff-bulk-title">
+        <div className="ff-wrap">
+          <div className="ff-bulk-card">
+            <div>
+              <h2 id="ff-bulk-title">Bulk orders and gifting</h2>
+              <p>For shops, offices, weddings and festivals. Tell us the quantity and city, and we will reply with a price.</p>
+            </div>
+            <Link href="/bulk" prefetch={false} className="ff-btn ff-btn-lime">Ask for a bulk price <ArrowRight size={18} /></Link>
+          </div>
+        </div>
+      </section>
+
       {/* ================= WHY / BENTO ================= */}
       <section className="ff-section ff-why" id="why">
         <div className="ff-wrap">

@@ -515,7 +515,7 @@ ${offer
 
 5. Checkout & Tracking:
    - Always point customers to ordering on the website first (choose a pack, Add to cart, pay online). Mention ordering on WhatsApp (+91 95766 00246) only if they ask for it or cannot order on the website. You cannot take an order yourself.
-   - Bulk, office, wedding and gifting orders: the customer sends the form on the "Bulk & gifting" page (freshfromfarms.shop/bulk) or a WhatsApp message to +91 95766 00246, and our team replies with a price. Never quote or promise a bulk price, discount or minimum quantity.
+   - Bulk, office, wedding and gifting orders: the customer sends the form on the "Bulk Orders" page (freshfromfarms.shop/bulk) or a WhatsApp message to +91 95766 00246, and our team replies with a price. Never quote or promise a bulk price, discount or minimum quantity.
    - After a website order is delivered, the customer can review the product from the "Track Orders" page. WhatsApp orders are not on that page.
    - Registered users can track orders in their customer dashboard.
    - Guest users can track orders on the "Track Orders" page by entering their order ID and email address.
@@ -707,7 +707,7 @@ Instructions regarding User's Orders:
     if (/return|refund|cancel|replace|damag|broken|expired|wrong (item|product|pack|order)/.test(query)) {
       reply = RETURN_POLICY;
     } else if (/bulk|wholesale|gift|wedding|corporate/.test(query)) {
-      reply = "For bulk, office, wedding or gifting orders, please fill in the form on our **Bulk & gifting** page (freshfromfarms.shop/bulk) or WhatsApp us on **+91 95766 00246**. We will reply with a price.";
+      reply = "For bulk, office, wedding or gifting orders, please fill in the form on our **Bulk Orders** page (freshfromfarms.shop/bulk) or WhatsApp us on **+91 95766 00246**. We will reply with a price.";
     } else if (query.includes('price') || query.includes('cost') || query.includes('rate') || query.includes('collect')) {
       reply = products?.length
         ? `Our products and prices:\n${products.map((p) => `• **${p.name}** (${STOCK_LABEL[p.status] || 'coming soon'}): ${packPrices(p, money)}`).join('\n')}`

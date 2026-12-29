@@ -41,7 +41,7 @@ export default function MobileDrawer({
     { href: '/', label: 'Shop', hint: 'Makhana flavours & packs', icon: Store, active: pathname === '/' },
     { href: '/my-orders', label: 'Track orders', hint: 'See where your order is', icon: Package, active: pathname === '/my-orders' },
     { href: '/guides', label: 'Makhana guides', hint: 'How it is made, roasted and sized', icon: BookOpen, active: pathname?.startsWith('/guides') },
-    { href: '/bulk', label: 'Bulk & gifting', hint: 'Shops, offices, weddings', icon: Gift, active: pathname === '/bulk' },
+    { href: '/bulk', label: 'Bulk orders', hint: 'Shops, offices, weddings, gifts', icon: Gift, active: pathname === '/bulk' },
     { href: '/contact', label: 'Contact us', hint: 'Questions about an order', icon: MessageCircle, active: pathname === '/contact', onClick: goContact },
   ];
   if (user?.isAdmin) {

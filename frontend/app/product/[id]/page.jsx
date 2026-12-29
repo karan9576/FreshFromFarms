@@ -224,7 +224,7 @@ export default async function ProductDetailPage(props) {
               <div className="pp-perk"><BadgeCheck size={18} /> From Manihari, Bihar</div>
               <div className="pp-perk"><ShieldCheck size={18} /> FSSAI registered</div>
             </div>
-            <p className="pp-policy">{RETURNS_SHORT} Damaged or wrong packs are replaced. <Link href="/returns">Returns policy</Link> · <Link href="/shipping">Shipping policy</Link> · <Link href="/bulk" prefetch={false}>Bulk &amp; gifting</Link></p>
+            <p className="pp-policy">{RETURNS_SHORT} Damaged or wrong packs are replaced. <Link href="/returns">Returns policy</Link> · <Link href="/shipping">Shipping policy</Link> · <Link href="/bulk" prefetch={false}>Bulk orders</Link></p>
           </div>
         </div>
 

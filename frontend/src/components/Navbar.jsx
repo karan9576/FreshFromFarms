@@ -70,6 +70,9 @@ export default function Navbar({ cartCount, onCartClick, user, setUser, authLoad
           <Link href="/" className={pathname === '/' ? 'active-link' : ''}>Shop</Link>
         </li>
         <li>
+          <Link href="/bulk" prefetch={false} className={pathname === '/bulk' ? 'active-link' : ''}>Bulk Orders</Link>
+        </li>
+        <li>
           <Link href="/my-orders" className={pathname === '/my-orders' ? 'active-link' : ''}>Track Orders</Link>
         </li>
         <li>
