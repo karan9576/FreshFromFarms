@@ -10,14 +10,6 @@ const { JWT_SECRET } = require('./config/secrets');
 // Connect to Database (requests also wait for it, see ensureDB below)
 connectDB().then((ok) => {
   if (!ok) return;
-  (async () => { // TEMPORARY, read only: totals before the clean-up rule is switched on
-    const db = require('mongoose').connection.db;
-    const c = db.collection('ratelimits');
-    const now = new Date();
-    const names = (n) => db.collection(n).indexes().then((x) => x.map((k) => k.name + (k.expireAfterSeconds === undefined ? '' : ':ttl')).join(','), (e) => e.codeName);
-    const kinds = await c.aggregate([{ $group: { _id: { $first: { $split: ['$_id', ':'] } }, total: { $sum: 1 }, expired: { $sum: { $cond: [{ $lt: ['$expiresAt', now] }, 1, 0] } }, notDate: { $sum: { $cond: [{ $eq: [{ $type: '$expiresAt' }, 'date'] }, 0, 1] } }, oldest: { $min: '$expiresAt' } } }]).toArray();
-    console.log('[cleanup-check]', JSON.stringify({ kinds, ratelimits: await names('ratelimits'), checkouts: await names('checkouts'), couponholds: await names('couponholds'), coupons: await names('coupons'), ttsusages: await names('ttsusages') }));
-  })().catch((e) => console.error('[cleanup-check] failed', e.codeName || e.name));
   require('./data/ensureCatalog')();
   // One-time database change: only the production backend (Render, or Vercel production)
   // runs it, never a preview deployment, because previews share the production database.
