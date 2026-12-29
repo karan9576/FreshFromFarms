@@ -29,9 +29,9 @@ export default function Page() {
       <h1>Makhana guides</h1>
       <p className="gd-intro">Short, plain answers about makhana, with real photos from Bihar.</p>
       <div className="gd-list">
-        {GUIDES.map((g) => (
+        {GUIDES.map((g, i) => (
           <Link key={g.slug} href={`/guides/${g.slug}`} className="gd-card" prefetch={false} lang={g.lang}>
-            <img {...pic(g.image, '(max-width: 700px) 92vw, 380px')} alt="" loading="lazy" className={g.contain ? 'is-contain' : ''} />
+            <img {...pic(g.image, '(max-width: 700px) 92vw, 380px')} alt="" loading={i < 2 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : undefined} className={g.contain ? 'is-contain' : ''} />
             <h2>{g.title}</h2>
             <p>{g.description}</p>
           </Link>

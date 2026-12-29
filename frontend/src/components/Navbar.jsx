@@ -45,7 +45,7 @@ export default function Navbar({ cartCount, onCartClick, user, setUser, authLoad
   return (
     <nav className="navbar">
       <Link href="/" className="nav-brand" aria-label="FreshFromFarms home">
-        <img src="/brand/logo-color-300.webp" width="300" height="240" alt="FreshFromFarms — Nature's Finest" className="nav-logo" />
+        <img src="/brand/logo-color-180.webp" width="180" height="144" alt="FreshFromFarms — Nature's Finest" className="nav-logo" />
       </Link>
       
       {/* Mobile action buttons (Cart + Hamburger) */}

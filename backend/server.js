@@ -71,7 +71,8 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  maxAge: 7200 // browsers ask permission once in two hours, not before every request
 }));
 
 // Every API request waits for the database connection before any step that reads it

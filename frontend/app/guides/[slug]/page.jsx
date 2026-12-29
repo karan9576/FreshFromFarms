@@ -92,6 +92,7 @@ export default async function GuidePage({ params }) {
       <img {...pic(g.image, '(max-width: 800px) 92vw, 760px')} alt={g.imageAlt} className={`gd-hero ${g.contain ? 'is-contain' : ''}`} fetchPriority="high" />
 
       {g.sections.map((s) => {
+        if (s.ourPrices && (!product || product.isFallback)) return null; // never show out-of-date prices as current
         const table = s.ourPrices ? priceTable : s.table;
         return (
         <section key={s.title}>

@@ -119,6 +119,11 @@ export default function AppShell({ children, offer = null, products = [], minOrd
   useEffect(() => {
     const checkAuthStatus = async () => {
       try {
+        // Sign-in is a saved token. Without one there is nothing to ask the server.
+        if (!localStorage.getItem('token')) {
+          setUser(null);
+          return;
+        }
         const res = await axios.get(
           `${apiURL}/auth/current_user`,
           { withCredentials: true }

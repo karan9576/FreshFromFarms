@@ -11,7 +11,9 @@ const WORDS = ['Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
 export default function ReviewForm({ orderId, item, email, defaultName = '' }) {
   const [rating, setRating] = useState(0);
   const [text, setText] = useState('');
-  const [name, setName] = useState(defaultName);
+  // Until the customer types, show their account name, which can arrive after this form does.
+  const [typedName, setName] = useState(null);
+  const name = typedName ?? defaultName;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');

@@ -49,7 +49,7 @@ export default async function Page() {
           <li>Raw makhana with nothing added: no oil, salt or preservatives.</li>
           <li>Size: {MAKHANA_SIZE}.</li>
           <li>Bought in {SOURCE_PLACE}, and packed in Bhagalpur.</li>
-          {product && <li>Retail packs: {product.variants.map((v) => `${v.weight} at ₹${v.price}`).join(', ')}. See the <Link href="/product/raw-makhana">pack details</Link>.</li>}
+          {product && <li>Retail packs: {product.variants.map((v) => (product.isFallback ? v.weight : `${v.weight} at ₹${v.price}`)).join(', ')}. See the <Link href="/product/raw-makhana">pack details</Link>.</li>}
           <li>FSSAI registration {FSSAI_NO}, GSTIN {GSTIN}.</li>
         </ul>
         {product && <img {...pic(product.image, '220px')} alt="FreshFromFarms raw makhana pack" className="bulk-pack" loading="lazy" />}

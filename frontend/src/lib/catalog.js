@@ -3,7 +3,7 @@ import { getApiUrl } from '../utils/api';
 // One shape for products everywhere on the site, built from what the admin saves in the database.
 // The local list below is used only if the API can't be reached.
 
-const RAW = [{ weight: '200g', price: 240 }, { weight: '250g', price: 300 }];
+const RAW = [{ weight: '200g', price: 290 }, { weight: '250g', price: 340 }];
 const SALTED = [{ weight: '50g', price: 89 }, { weight: '100g', price: 159 }, { weight: '1kg', price: 999 }];
 const FLAV = [{ weight: '50g', price: 99 }, { weight: '100g', price: 179 }, { weight: '1kg', price: 1099 }];
 
@@ -13,7 +13,7 @@ export const FALLBACK_PRODUCTS = [
   { slug: 'peri-peri-makhana', name: 'Peri Peri Makhana', flavour: 'Peri Peri', tagline: 'Spicy', description: "Spiced with fiery African bird's eye chilli and premium herbs.", details: "Zesty bird's eye chilli seasoning on roasted, crunchy water-grown foxnuts. Spicy, bold and nutrient-packed.", highlights: 'Roasted not fried, spicy and bold', variants: FLAV, defaultWeight: '100g', imageUrl: '/packs/periperi.webp', tint: '#f5dccb', accent: '#a8361a' },
   { slug: 'cheese-makhana', name: 'Cheese & Herbs Makhana', flavour: 'Cheese & Herbs', tagline: 'Cheesy', description: 'Rich cheese dusting mixed with natural Italian oregano.', details: 'Creamy cheese seasoning over slow-roasted water lily seeds. A kid-friendly party snack and a better alternative to fried chips.', highlights: 'Gourmet cheese seasoning, kid favourite', variants: FLAV, defaultWeight: '100g', imageUrl: '/packs/cheese.webp', tint: '#f3e8c2', accent: '#8a5d08' },
   { slug: 'mint-makhana', name: 'Mint & Lime Makhana', flavour: 'Mint & Lime', tagline: 'Zesty', description: 'Tangy lemon zest with dried mint leaves for a refreshing kick.', details: 'Seasoned with garden-fresh pudina (mint) and a mild, tangy lime. Refreshing, digestive and crunchy.', highlights: 'Digestive friendly, fresh herb seasoning, natural', variants: FLAV, defaultWeight: '100g', imageUrl: '/packs/mint.webp', tint: '#d6efe4', accent: '#0d6b5f' },
-].map((p) => ({ ...p, status: 'coming_soon' }));
+].map((p) => ({ ...p, status: 'coming_soon', isFallback: true }));
 
 // Images uploaded in the admin panel live on the API server.
 export const mediaUrl = (url) => {
@@ -51,6 +51,7 @@ export function normalizeProduct(p) {
     status,
     available: status === 'available',
     links: p.links || {},
+    isFallback: Boolean(p.isFallback), // the shop could not be reached, so prices may be out of date
     reviews: p.reviews || null, // only on the product page; null = could not be loaded
   };
 }
