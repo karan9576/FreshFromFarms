@@ -1,7 +1,7 @@
 import PolicyPage from '../../src/components/PolicyPage';
 import { pageSocial } from '../../src/lib/seo';
 import { GRIEVANCE_SECTION } from '../../src/data/policies';
-import { DELIVERY_TEXT, DELIVERY_TIME_TEXT } from '../../src/data/delivery';
+import { DELIVERY_TEXT, DELIVERY_TIME_TEXT, MIN_ORDER_TEXT } from '../../src/data/delivery';
 import { RETURNS_TEXT } from '../../src/data/returns';
 
 const title = 'Terms of Use';
@@ -19,6 +19,7 @@ export default function Page() {
     <PolicyPage
       title={title}
       path="/terms"
+      updated="29 December 2026"
       intro="These terms apply when you use www.freshfromfarms.shop or order from it. By placing an order you agree to them."
       sections={[
         {
@@ -40,6 +41,7 @@ export default function Page() {
         {
           title: 'Prices and payment',
           points: [
+            `${MIN_ORDER_TEXT} This applies to orders on this website.`,
             'Prices are in Indian rupees. The cart shows the item price, any discount, the delivery charge and the total before you pay.',
             'We may change prices at any time. A change does not affect an order you have already paid for.',
             'Payments are handled by Razorpay. If money leaves your account but you get no order confirmation, contact us with the payment reference and we will check it.',

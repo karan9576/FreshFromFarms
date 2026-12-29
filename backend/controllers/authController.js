@@ -7,7 +7,7 @@ const User = require('../models/User');
 const Order = require('../models/Order');
 const TtsUsage = require('../models/TtsUsage');
 const emailService = require('../services/emailService');
-const { FREE_DELIVERY_FROM, DELIVERY_PERCENT, deliveryCharge, couponLabel, amountOff, getSiteOffer } = require('../services/pricing');
+const { MIN_ORDER_PACKS, FREE_DELIVERY_FROM, DELIVERY_PERCENT, deliveryCharge, couponLabel, amountOff, getSiteOffer } = require('../services/pricing');
 const { RETURN_POLICY } = require('../data/returnPolicy');
 const { withReviewed } = require('./reviewController');
 const { resetAuthAttempt } = require('../middleware/rateLimiter');
@@ -457,6 +457,7 @@ const buildVoiceRules = (lang) => {
    - Say amounts as "179 rupees" (or "179 रुपये"), never with the ₹ sign.
    - You are an AI assistant. If asked whether you are a human, say clearly that you are an AI assistant for FreshFromFarms.
    - Never ask for, repeat or accept card numbers, CVV, UPI PIN, OTP, bank details or passwords. If the customer starts to share them, stop them politely and say payment is only done on the secure checkout page.
+   - Minimum order on the website: ${MIN_ORDER_PACKS} packs in total, in any mix of sizes.
    - Delivery (from the website FAQ): orders are dispatched within 1 to 2 business days, and delivery then takes 2 to 5 business days depending on location. Delivery is free across India on orders of ${FREE_DELIVERY_FROM} rupees or more. Below that it is ${DELIVERY_PERCENT} percent of the order value.
    - You cannot place, change or cancel orders on a call. Guide the customer to the website for that.
    - If the customer wants to talk to a person, wants a call back, or you cannot answer, offer a call back: ask them to tap the call back button on the screen ("Request a call back" in English, "कॉल बैक मँगवाएँ" in Hindi) and type their name and phone number. Do not collect phone numbers by voice.
@@ -501,7 +502,8 @@ ${products?.length
 
 3. Promotional Offers and Delivery:
    - Delivery time: orders are dispatched within 1 to 2 business days, and delivery then takes 2 to 5 business days depending on location.
-   - Delivery: free on orders of ${money(FREE_DELIVERY_FROM)} or more. Below that, delivery is ${DELIVERY_PERCENT}% of the order value (for example ${money(deliveryCharge(240))} on an order of ${money(240)}).
+   - Delivery: free on orders of ${money(FREE_DELIVERY_FROM)} or more. Below that, delivery is ${DELIVERY_PERCENT}% of the order value (for example ${money(deliveryCharge(400))} on an order of ${money(400)}).
+   - Minimum order on the website: ${MIN_ORDER_PACKS} packs in total, in any mix of sizes. Checkout does not work with fewer. Say this when a customer asks about buying or about one pack.
 ${offer
     ? `   - Coupon: code "${offer.code}" gives ${couponLabel(offer, money)}. The customer types it in the cart before paying.${offer.firstOrderOnly || offer.oncePerCustomer ? ' They must be signed in to use it.' : ''}\n   - This is the only coupon you may mention.`
     : '   - There is no public coupon code right now. If asked, say so and never make one up.'}
@@ -716,8 +718,8 @@ Instructions regarding User's Orders:
       reply = offer
         ? `Yes! Use the code **${offer.code}** in your cart to get **${couponLabel(offer, money)}**.${offer.firstOrderOnly || offer.oncePerCustomer ? ' Please sign in first.' : ''} Delivery is free on orders of ${money(FREE_DELIVERY_FROM)} or more.`
         : `There is no coupon code right now. Delivery is free on orders of ${money(FREE_DELIVERY_FROM)} or more.`;
-    } else if (query.includes('shipping') || query.includes('delivery') || query.includes('charge')) {
-      reply = `Delivery is **free** on orders of **${money(FREE_DELIVERY_FROM)}** or more. Below that, delivery is ${DELIVERY_PERCENT}% of the order value. We dispatch within 1 to 2 business days, and delivery then takes 2 to 5 business days.`;
+    } else if (query.includes('minimum') || query.includes('shipping') || query.includes('delivery') || query.includes('charge')) {
+      reply = `The minimum order is **${MIN_ORDER_PACKS} packs**, in any mix of sizes. Delivery is **free** on orders of **${money(FREE_DELIVERY_FROM)}** or more. Below that, delivery is ${DELIVERY_PERCENT}% of the order value. We dispatch within 1 to 2 business days, and delivery then takes 2 to 5 business days.`;
     } else if (query.includes('contact') || query.includes('phone') || query.includes('whatsapp') || query.includes('call') || query.includes('email')) {
       reply = "You can reach our support team here:\n" +
               "• **Phone/WhatsApp**: +91 9870415174 / +91 9576600246\n" +

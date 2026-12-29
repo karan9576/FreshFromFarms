@@ -1,6 +1,6 @@
 import PolicyPage from '../../src/components/PolicyPage';
 import { pageSocial } from '../../src/lib/seo';
-import { DELIVERY_PERCENT, FREE_DELIVERY_FROM, deliveryCharge, DELIVERY_TIME_TEXT } from '../../src/data/delivery';
+import { DELIVERY_PERCENT, FREE_DELIVERY_FROM, deliveryCharge, DELIVERY_TIME_TEXT, MIN_ORDER_TEXT } from '../../src/data/delivery';
 
 const title = 'Shipping Policy';
 const description = `FreshFromFarms delivers across India. Dispatch in 1 to 2 business days, then 2 to 5 to reach you. Free on orders of ₹${FREE_DELIVERY_FROM} or more, and ${DELIVERY_PERCENT}% of the order value below that.`;
@@ -17,13 +17,15 @@ export default function Page() {
     <PolicyPage
       title={title}
       path="/shipping"
+      updated="29 December 2026"
       intro="We deliver across India."
       sections={[
+        { title: 'Minimum order', points: [MIN_ORDER_TEXT] },
         {
           title: 'Delivery charge',
           points: [
             `Free on orders of ₹${FREE_DELIVERY_FROM} or more.`,
-            `Below ₹${FREE_DELIVERY_FROM}, delivery is ${DELIVERY_PERCENT}% of the order value. For example, ₹${deliveryCharge(240)} on an order of ₹240.`,
+            `Below ₹${FREE_DELIVERY_FROM}, delivery is ${DELIVERY_PERCENT}% of the order value. For example, ₹${deliveryCharge(400)} on an order of ₹400.`,
             'The charge is worked out on the price before any coupon, and is shown in your cart before you pay.',
           ],
         },

@@ -1,5 +1,8 @@
 // Delivery rule shown on the site. The amount charged is worked out on the server
 // (backend/services/pricing.js). Keep both in step.
+// Smallest order, in packs of any size. The server refuses smaller ones.
+export const MIN_ORDER_PACKS = 4;
+export const MIN_ORDER_TEXT = `The minimum order is ${MIN_ORDER_PACKS} packs, in any mix of sizes.`;
 export const FREE_DELIVERY_FROM = 499;
 export const DELIVERY_PERCENT = 5;
 export const deliveryCharge = (subtotal) => (subtotal >= FREE_DELIVERY_FROM ? 0 : Math.round(subtotal * DELIVERY_PERCENT / 100));

@@ -3,7 +3,7 @@
 // Keyed by the product's web address. Prices and pack sizes are NOT kept here: they come
 // from the database, so an admin edit always reaches the page.
 import { MAKHANA_SIZE, SOURCE_PLACE } from './company';
-import { DELIVERY_TEXT, DELIVERY_TIME_TEXT } from './delivery';
+import { DELIVERY_TEXT, DELIVERY_TIME_TEXT, MIN_ORDER_TEXT } from './delivery';
 import { RETURNS_TEXT } from './returns';
 
 export const PRODUCT_INFO = {
@@ -28,6 +28,7 @@ export const PRODUCT_INFO = {
       { q: 'How do I roast raw makhana at home?', a: 'Warm a little ghee or oil in a wide pan on low heat, add the makhana and stir until they turn crisp and snap when pressed. Then add salt or spices. Let them cool before storing.' },
       { q: 'How much protein is in raw makhana?', a: 'About 9.7 g of protein per 100 g, or roughly 2.4 g in a 25 g serving. The same serving has about 88 kcal. These are the approximate values printed on the pack.' },
       { q: 'How long does it stay fresh?', a: 'It is best before 180 days from the packaging date. After opening, keep it in an airtight container in a cool, dry place.' },
+      { q: 'Is there a minimum order?', a: `Yes. ${MIN_ORDER_TEXT}` },
       { q: 'How long does delivery take?', a: `${DELIVERY_TIME_TEXT} ${DELIVERY_TEXT}` },
       { q: 'Can I return or cancel my order?', a: RETURNS_TEXT },
     ],

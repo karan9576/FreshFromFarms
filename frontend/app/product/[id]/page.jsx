@@ -5,7 +5,7 @@ import { BadgeCheck, Clock, Plus, ShieldCheck, Sprout, Truck } from 'lucide-reac
 import { fetchCatalog, fetchProduct } from '../../../src/lib/catalog';
 import { PRODUCT_INFO } from '../../../src/data/productInfo';
 import { RETURNS_SHORT } from '../../../src/data/returns';
-import { FREE_DELIVERY_FROM, deliveryCharge, DISPATCH_DAYS, TRANSIT_DAYS } from '../../../src/data/delivery';
+import { FREE_DELIVERY_FROM, MIN_ORDER_PACKS, deliveryCharge, DISPATCH_DAYS, TRANSIT_DAYS } from '../../../src/data/delivery';
 import { GUIDES } from '../../../src/data/guides';
 import { pic } from '../../../src/lib/img';
 import { jsonLd } from '../../../src/lib/jsonLd';
@@ -120,6 +120,7 @@ export default async function ProductDetailPage(props) {
       url: `${SITE}/product/${product.slug}`,
       priceCurrency: 'INR',
       price: v.price,
+      eligibleQuantity: { '@type': 'QuantitativeValue', minValue: MIN_ORDER_PACKS, unitText: 'packs' },
       availability: `https://schema.org/${availability}`,
       itemCondition: 'https://schema.org/NewCondition',
       hasMerchantReturnPolicy: {
@@ -130,7 +131,7 @@ export default async function ProductDetailPage(props) {
       },
       shippingDetails: {
         '@type': 'OfferShippingDetails',
-        shippingRate: { '@type': 'MonetaryAmount', value: deliveryCharge(v.price), currency: 'INR' },
+        shippingRate: { '@type': 'MonetaryAmount', value: deliveryCharge(v.price * MIN_ORDER_PACKS), currency: 'INR' },
         shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
         deliveryTime: {
           '@type': 'ShippingDeliveryTime',

@@ -1830,3 +1830,8 @@ body {
 .bulk-pack { width: 200px; height: auto; margin-top: 1rem; }
 .ff-field select { width: 100%; padding: 0.9rem 1rem; border: 1px solid var(--ff-line); border-radius: var(--ff-r-sm); background: var(--ff-cream); font: inherit; font-size: 0.95rem; color: var(--ff-ink); }
 @media (max-width: 640px) { .bulk-grid { grid-template-columns: 1fr; } }
+
+.ffc-min { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; margin-bottom: 0.7rem; padding: 0.7rem 0.9rem; border-radius: 12px; background: #fff6e0; font-size: 0.88rem; font-weight: 600; line-height: 1.4; color: #6b4700; }
+.ffc-min button { flex: none; padding: 0.5rem 0.9rem; border: 0; border-radius: 999px; background: #6b4700; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.ffc-checkout:disabled { opacity: 0.5; cursor: not-allowed; }
+.ff-card-min { margin: 0.7rem 0 0; font-size: 0.82rem; color: var(--ff-muted); }

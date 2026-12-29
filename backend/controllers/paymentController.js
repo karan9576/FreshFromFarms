@@ -5,7 +5,7 @@ const { dayKey } = require('../utils/day');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const Checkout = require('../models/Checkout');
-const { buildBill } = require('../services/pricing');
+const { MIN_ORDER_PACKS, buildBill } = require('../services/pricing');
 const couponHold = require('../services/couponHold');
 
 const CHECKOUT_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
@@ -68,6 +68,12 @@ const shippingIsValid = (s) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email) && s.phone.length >= 10 && s.addressLine1 &&
   s.city && s.state && /^\d{6}$/.test(s.pincode);
 
+// The message for an order that is too small, or null. Only checked before paying, so a paid order is never refused.
+const tooFewPacks = (items) => {
+  const missing = MIN_ORDER_PACKS - items.reduce((sum, i) => sum + i.quantity, 0);
+  return missing > 0 ? `The minimum order is ${MIN_ORDER_PACKS} packs. Please add ${missing} more.` : null;
+};
+
 // What the cart shows: item total, coupon discount, delivery and the amount to pay.
 exports.quoteCart = async (req, res) => {
   try {
@@ -88,6 +94,8 @@ exports.createOrder = async (req, res) => {
     if (priced.error) {
       return res.status(400).json({ message: priced.error });
     }
+    const tooFew = tooFewPacks(priced.items);
+    if (tooFew) return res.status(400).json({ message: tooFew });
     // Checked before paying: the same details are required to record the order afterwards.
     const shipping = req.body.shippingInfo ? cleanShipping(req.body.shippingInfo) : undefined;
     if (shipping && !shippingIsValid(shipping)) {
@@ -373,6 +381,8 @@ exports.createCodOrder = async (req, res) => {
     if (priced.error) {
       return res.status(400).json({ message: priced.error });
     }
+    const tooFew = tooFewPacks(priced.items);
+    if (tooFew) return res.status(400).json({ message: tooFew });
     if (!shippingIsValid(shipping)) {
       return res.status(400).json({ message: 'Please fill in all delivery details.' });
     }

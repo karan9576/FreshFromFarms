@@ -1,7 +1,7 @@
 // Shared FAQ content: rendered on the homepage and emitted as FAQPage JSON-LD in app/layout.jsx.
 // Keep both in sync by editing only this file.
 import { FSSAI_NO, GSTIN, MAKHANA_SIZE, SOURCE_PLACE } from './company';
-import { DELIVERY_TEXT, DELIVERY_TIME_TEXT } from './delivery';
+import { DELIVERY_TEXT, DELIVERY_TIME_TEXT, MIN_ORDER_TEXT } from './delivery';
 import { RETURNS_TEXT } from './returns';
 
 export const faqs = [
@@ -16,6 +16,10 @@ export const faqs = [
   {
     q: 'Is FreshFromFarms registered with FSSAI?',
     a: `Yes. Our FSSAI registration number is ${FSSAI_NO} and our GSTIN is ${GSTIN}.`
+  },
+  {
+    q: 'Is there a minimum order?',
+    a: `Yes. ${MIN_ORDER_TEXT}`
   },
   {
     q: 'What are the delivery times and shipping fees?',

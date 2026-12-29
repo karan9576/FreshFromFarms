@@ -12,7 +12,7 @@ import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 
 import { getApiUrl } from '../utils/api';
-import { deliveryCharge, FREE_DELIVERY_FROM } from '../data/delivery';
+import { deliveryCharge, FREE_DELIVERY_FROM, MIN_ORDER_PACKS } from '../data/delivery';
 import { RETURNS_SHORT } from '../data/returns';
 
 // The help buttons load once the page is ready, so they don't slow its first view.
@@ -189,6 +189,7 @@ export default function AppShell({ children, offer = null, products = [] }) {
   };
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const missingPacks = Math.max(0, MIN_ORDER_PACKS - cartCount);
   const cartTotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   const orderLines = cart.map(({ slug, name, weight, quantity }) => ({ slug, name, weight, quantity }));
@@ -420,7 +421,7 @@ export default function AppShell({ children, offer = null, products = [] }) {
             <span className="ffc-head-icon"><ShoppingBag size={18} /></span>
             <div>
               <h3>Your cart</h3>
-              <p>{cartCount} {cartCount === 1 ? 'item' : 'items'}</p>
+              <p>{cartCount} {cartCount === 1 ? 'pack' : 'packs'}</p>
             </div>
           </div>
           <button className="ffc-close" onClick={() => setIsCartOpen(false)} aria-label="Close cart">
@@ -544,10 +545,16 @@ export default function AppShell({ children, offer = null, products = [] }) {
               <div className="ffc-total"><span>Total</span><span>{awaitingCoupon ? '…' : `₹${bill.total}`}</span></div>
             </div>
             {cartError && <p className="ffc-error" role="alert">{cartError}</p>}
+            {missingPacks > 0 && (
+              <div className="ffc-min" role="status">
+                <span>Minimum order is {MIN_ORDER_PACKS} packs. Add {missingPacks} more to check out.</span>
+                <button type="button" onClick={() => updateQuantity(cart[cart.length - 1].id, cart[cart.length - 1].weight, missingPacks)}>Add {missingPacks}</button>
+              </div>
+            )}
             <button
               className="ffc-checkout"
               onClick={handleCheckout}
-              disabled={checkoutStep === 'processing' || awaitingCoupon}
+              disabled={checkoutStep === 'processing' || awaitingCoupon || missingPacks > 0}
             >
               <Lock size={16} />
               {checkoutStep === 'processing' ? 'Processing...' : 'Proceed to Checkout'}

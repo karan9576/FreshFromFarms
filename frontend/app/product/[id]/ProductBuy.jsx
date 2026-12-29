@@ -5,11 +5,11 @@ import Link from 'next/link';
 import { ArrowRight, Check, Clock, MessageCircle, ShoppingBag } from 'lucide-react';
 import { useApp } from '../../../src/components/AppShell';
 import { whatsappUrl } from '../../../src/data/company';
-import { FREE_DELIVERY_FROM, deliveryCharge } from '../../../src/data/delivery';
+import { MIN_ORDER_PACKS, deliveryCharge } from '../../../src/data/delivery';
 
 // Price, pack size and add-to-cart for the product page.
 export default function ProductBuy({ product }) {
-  const { addToCart } = useApp() || {};
+  const { addToCart, cart = [] } = useApp() || {};
   const [weight, setWeight] = useState(product.defaultWeight);
   const [added, setAdded] = useState(false);
   const buyRef = useRef(null);
@@ -25,9 +25,10 @@ export default function ProductBuy({ product }) {
   }, []);
   const v = product.variants.find((x) => x.weight === weight) || product.variants[0];
 
-  // The number of packs of this size that reaches free delivery, if it is a sensible one.
-  const packs = Math.ceil(FREE_DELIVERY_FROM / v.price);
-  const showPacks = product.available && packs > 1 && packs <= 3;
+  // Packs of anything count towards the minimum order.
+  const inCart = cart.reduce((sum, i) => sum + i.quantity, 0);
+  const missing = Math.max(0, MIN_ORDER_PACKS - inCart);
+  const cost = missing * v.price;
 
   const add = (count = 1) => {
     for (let i = 0; i < count; i += 1) addToCart?.({ id: product.id, slug: product.slug, name: product.name, image: product.image }, v.weight, v.price);
@@ -58,10 +59,14 @@ export default function ProductBuy({ product }) {
         </div>
       )}
 
-      {showPacks && (
+      {product.available && missing > 0 && (
         <div className="pp-two">
-          <span><strong>{packs} packs for ₹{packs * v.price}, free delivery.</strong> Delivery on one pack is ₹{deliveryCharge(v.price)}.</span>
-          <button type="button" onClick={() => add(packs)}>Add {packs} packs</button>
+          {inCart > 0 ? (
+            <span><strong>You have {inCart} {inCart === 1 ? 'pack' : 'packs'} in your cart.</strong> Add {missing} more to order.</span>
+          ) : (
+            <span><strong>Minimum order: {MIN_ORDER_PACKS} packs, any mix of sizes.</strong> {missing} packs of {v.weight} cost ₹{cost.toLocaleString('en-IN')}{deliveryCharge(cost) === 0 && ', with free delivery'}.</span>
+          )}
+          <button type="button" onClick={() => add(missing)}>Add {missing} {missing === 1 ? 'pack' : 'packs'}</button>
         </div>
       )}
 
@@ -80,7 +85,7 @@ export default function ProductBuy({ product }) {
         </Link>
       </div>
       {product.available && (
-        <p className="wa-alt">Prefer WhatsApp? <a href={whatsappUrl(`Hi FreshFromFarms, I would like to order:\n${product.name} ${v.weight} (₹${v.price} per pack)\nNumber of packs: 1\nDelivery PIN code: `)} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} aria-hidden="true" /> Order there</a></p>
+        <p className="wa-alt">Prefer WhatsApp? <a href={whatsappUrl(`Hi FreshFromFarms, I would like to order:\n${product.name} ${v.weight} (₹${v.price} per pack)\nNumber of packs: ${MIN_ORDER_PACKS}\nDelivery PIN code: `)} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} aria-hidden="true" /> Order there</a></p>
       )}
       </div>
     </>

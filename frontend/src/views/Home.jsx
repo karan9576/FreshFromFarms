@@ -5,6 +5,7 @@ import Link from 'next/link';
 import axios from 'axios';
 import { getApiUrl } from '../utils/api';
 import { faqs } from '../data/faq';
+import { MIN_ORDER_PACKS } from '../data/delivery';
 import { pic } from '../lib/img';
 import ContactSection from '../components/ContactSection';
 import {
@@ -139,6 +140,7 @@ function ProductCard({ product }) {
             <ArrowUpRight size={18} />
           </Link>
         </div>
+        {product.available && <p className="ff-card-min">Minimum order: {MIN_ORDER_PACKS} packs, any mix of sizes</p>}
         <div className="ff-mkt">
           <span className="ff-mkt-label">{Object.values(product.links || {}).some(Boolean) ? 'Also on' : 'Coming soon on'}</span>
           <div className="ff-mkt-row">
