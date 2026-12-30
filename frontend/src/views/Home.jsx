@@ -286,7 +286,7 @@ function FarmVideo() {
 }
 
 export default function Home({ initialProducts }) {
-  const { offer, minOrder } = useApp() || {};
+  const { offer, minOrder, alwaysFree } = useApp() || {};
   const [activeCategory, setActiveCategory] = useState('all');
   const [products, setProducts] = useState(() => (initialProducts?.length ? initialProducts : fallbackCatalog()));
   const [newsletterEmail, setNewsletterEmail] = useState('');
@@ -651,7 +651,7 @@ export default function Home({ initialProducts }) {
             <p className="ff-lead">Can&apos;t find what you&apos;re looking for? <a href="#contact" onClick={(e) => { e.preventDefault(); scrollTo('contact'); }}>Get in touch</a> and we&apos;ll reply fast.</p>
           </div>
           <div className="ff-faq-list">
-            {getFaqs(minOrder).map((f, i) => (
+            {getFaqs(minOrder, alwaysFree).map((f, i) => (
               <details key={f.q} className="ff-faq-item" open={i === 0}>
                 <summary>
                   <span>{f.q}</span>

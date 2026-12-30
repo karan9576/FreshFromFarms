@@ -1,11 +1,11 @@
 // Shared FAQ content: rendered on the homepage and emitted as FAQPage JSON-LD in app/layout.jsx.
 // Keep both in sync by editing only this file.
 import { FSSAI_NO, GSTIN, MAKHANA_SIZE, SOURCE_PLACE } from './company';
-import { DELIVERY_TEXT, DELIVERY_TIME_TEXT, minOrderText } from './delivery';
+import { deliveryText, DELIVERY_TIME_TEXT, minOrderText } from './delivery';
 import { RETURNS_TEXT } from './returns';
 
-// minOrder: the smallest order in packs, from Admin > Settings.
-export const getFaqs = (minOrder) => [
+// minOrder: the smallest order in packs, from Admin > Settings. alwaysFree: see freeOnEveryOrder in delivery.js.
+export const getFaqs = (minOrder, alwaysFree) => [
   {
     q: 'What is Makhana (Foxnuts / Water Lily Seeds)?',
     a: 'Makhana (Foxnuts) are edible puffed seeds of the Euryale ferox water lily plant, cultivated natively in pristine water ponds across Bihar, India. Our raw makhana has about 9.7 g of protein and 0.1 g of fat per 100 g.'
@@ -24,7 +24,7 @@ export const getFaqs = (minOrder) => [
   }] : []),
   {
     q: 'What are the delivery times and shipping fees?',
-    a: `${DELIVERY_TEXT} ${DELIVERY_TIME_TEXT}`
+    a: `${deliveryText(alwaysFree)} ${DELIVERY_TIME_TEXT}`
   },
   {
     q: 'Can I return or cancel my order?',

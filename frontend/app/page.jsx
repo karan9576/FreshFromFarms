@@ -1,53 +1,17 @@
 import HomeClientWrapper from '../src/components/HomeClientWrapper';
 import { fetchCatalog } from '../src/lib/catalog';
-import { EMAIL } from '../src/data/company';
+import { EMAIL, INSTAGRAM } from '../src/data/company';
+import { FREE_DELIVERY_FROM, freeOnEveryOrder } from '../src/data/delivery';
 import { fetchMinOrder } from '../src/lib/settings';
 import { getFaqs } from '../src/data/faq';
 
 // Re-check the product list at most once a minute so admin changes reach the page.
 export const revalidate = 60;
 
-export const metadata = {
+const metadata = {
   title: 'FreshFromFarms | Buy Raw Makhana, Fox Nuts & Healthy Snacks Online India',
-  description: 'Buy raw Makhana (phool makhana, Indian fox nuts) online, from Manihari, Bihar. 100% natural with nothing added. Free delivery on orders of ₹499 or more.',
-  keywords: [
-    'buy makhana',
-    'buy makhana online',
-    'freshfromfarms',
-    'freshfromfarms shop',
-    'fresh from farms makhana',
-    'raw makhana',
-    'raw makhana online',
-    'buy healthy',
-    'buy healthy breakfast',
-    'buy snacks',
-    'buy healthy snacks',
-    'healthy snacks online',
-    'healthy snacks for weight loss',
-    'foxnuts online',
-    'buy foxnuts online',
-    'water lily seeds buy online',
-    'phool makhana online',
-    'bihar makhana online',
-    'salted makhana online',
-    'himalayan pink salt makhana',
-    'peri peri makhana',
-    'spicy peri peri makhana',
-    'pudina makhana',
-    'mint makhana online',
-    'cheese makhana',
-    'cheddar cheese makhana',
-    'low calorie snacks online',
-    'high protein snacks india',
-    'vrat snacks online',
-    'fasting food makhana',
-    'office snacks online',
-    'kids healthy snacks',
-    'makhana 250g price',
-    'makhana 500g price',
-    'makhana 1kg price',
-    'best makhana brand in india'
-  ],
+  description: 'Buy raw Makhana (phool makhana, Indian fox nuts) online, from Manihari, Bihar. 100% natural with nothing added.',
+  keywords: ['buy raw makhana online', 'raw makhana', 'phool makhana online', 'fox nuts online', 'water lily seeds', 'bihar makhana', 'manihari makhana', 'makhana 250g price', 'makhana 200g price', 'freshfromfarms', 'fresh from farms makhana'],
   alternates: {
     canonical: 'https://www.freshfromfarms.shop',
   },
@@ -63,15 +27,28 @@ export const metadata = {
   }
 };
 
-export default async function HomePage() {
+const load = async () => {
   const [products, minOrder] = await Promise.all([fetchCatalog(), fetchMinOrder()]);
+  return { products, minOrder, alwaysFree: freeOnEveryOrder(minOrder, products) };
+};
+
+export async function generateMetadata() {
+  const { alwaysFree } = await load();
+  const delivery = alwaysFree ? 'Free delivery on every order.' : `Free delivery on orders of ₹${FREE_DELIVERY_FROM} or more.`;
+  return { ...metadata, description: `${metadata.description} ${delivery}` };
+}
+
+export default async function HomePage() {
+  const { products, minOrder, alwaysFree } = await load();
   // JSON-LD Structured Data for Google Rich Snippets
   const organizationSchema = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: 'FreshFromFarms',
+    alternateName: 'Fresh From Farms',
     url: 'https://www.freshfromfarms.shop',
     logo: 'https://www.freshfromfarms.shop/makhana_favicon.png',
+    sameAs: [INSTAGRAM],
     address: {
       '@type': 'PostalAddress',
       streetAddress: 'Sabour Road, Ranitalab',
@@ -93,6 +70,7 @@ export default async function HomePage() {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'FreshFromFarms',
+    alternateName: 'Fresh From Farms',
     url: 'https://www.freshfromfarms.shop',
     potentialAction: {
       '@type': 'SearchAction',
@@ -104,7 +82,7 @@ export default async function HomePage() {
   const faqSchema = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: getFaqs(minOrder).map((f) => ({
+    mainEntity: getFaqs(minOrder, alwaysFree).map((f) => ({
       '@type': 'Question',
       name: f.q,
       acceptedAnswer: { '@type': 'Answer', text: f.a }

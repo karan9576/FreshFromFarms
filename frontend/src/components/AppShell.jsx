@@ -12,7 +12,7 @@ import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 
 import { getApiUrl } from '../utils/api';
-import { deliveryCharge, FREE_DELIVERY_FROM } from '../data/delivery';
+import { deliveryCharge, freeOnEveryOrder, FREE_DELIVERY_FROM } from '../data/delivery';
 import { RETURNS_SHORT } from '../data/returns';
 
 // The help buttons load once the page is ready, so they don't slow its first view.
@@ -53,6 +53,7 @@ export default function AppShell({ children, offer = null, products = [], minOrd
   // The page can be a minute old, so the number the server sends with the bill wins.
   const [liveMinOrder, setLiveMinOrder] = useState(null);
   const minOrder = liveMinOrder || pageMinOrder;
+  const alwaysFree = freeOnEveryOrder(minOrder, products);
   const [checkoutStep, setCheckoutStep] = useState('idle'); // 'idle' | 'processing' | 'success'
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -206,9 +207,11 @@ export default function AppShell({ children, offer = null, products = [], minOrd
   // what will be charged. Until it answers, the same delivery rule is applied here.
   const quoteKey = JSON.stringify([orderLines, couponCode, user?._id || '']);
   const isPricing = quote?.key !== quoteKey;
-  const bill = !isPricing && quote.bill
+  const priced = !isPricing && quote.bill
     ? quote.bill
     : { subtotal: cartTotal, discount: 0, delivery: deliveryCharge(cartTotal), total: cartTotal + deliveryCharge(cartTotal), coupon: null };
+  // A cart still below the minimum order can't be bought, so don't show a charge no order will have.
+  const bill = alwaysFree && missingPacks > 0 ? { ...priced, delivery: 0, total: priced.total - priced.delivery } : priced;
   const awaitingCoupon = !!couponCode && isPricing;
 
   useEffect(() => {
@@ -408,7 +411,7 @@ export default function AppShell({ children, offer = null, products = [], minOrd
     }
   };
 
-  const ctx = { cart, addToCart, updateQuantity, removeFromCart, user, setUser, authLoading, offer, minOrder };
+  const ctx = { cart, addToCart, updateQuantity, removeFromCart, user, setUser, authLoading, offer, minOrder, alwaysFree };
 
   // The admin console has its own layout: no store header, cart or chat there.
   if (isAdminRoute) {
@@ -418,7 +421,7 @@ export default function AppShell({ children, offer = null, products = [], minOrd
   return (
     <AppContext.Provider value={ctx}>
       <VisitTracker pathname={pathname} />
-      <AnnouncementBar offer={offer} />
+      <AnnouncementBar offer={offer} alwaysFree={alwaysFree} />
       <Navbar cartCount={cartCount} onCartClick={() => setIsCartOpen(true)} user={user} setUser={setUser} authLoading={authLoading} />
       
       {children}

@@ -9,6 +9,14 @@ const DELIVERY_PERCENT = 5;
 // Based on the item total before any coupon, so using a code never removes free delivery.
 const deliveryCharge = (subtotal) => (subtotal >= FREE_DELIVERY_FROM ? 0 : Math.round(subtotal * DELIVERY_PERCENT / 100));
 
+// True when even the smallest order allowed has free delivery. products: the catalogue from the database.
+// The website's copy is in frontend/src/data/delivery.js.
+const freeOnEveryOrder = (minOrder, products) => {
+  const prices = (products || []).filter((p) => p.status === 'available')
+    .flatMap((p) => (p.variants?.length ? p.variants.map((v) => v.price) : [p.price])).filter((n) => n > 0);
+  return minOrder > 0 && prices.length > 0 && deliveryCharge(Math.min(...prices) * minOrder) === 0;
+};
+
 const couponDiscount = (coupon, subtotal) => {
   let off = coupon.type === 'percent' ? Math.round(subtotal * coupon.value / 100) : coupon.value;
   if (coupon.type === 'percent' && coupon.maxDiscount) off = Math.min(off, coupon.maxDiscount);
@@ -77,6 +85,6 @@ const getSiteOffer = async () => {
 };
 
 module.exports = {
-  FREE_DELIVERY_FROM, DELIVERY_PERCENT, deliveryCharge, couponDiscount, amountOff, couponLabel,
+  FREE_DELIVERY_FROM, DELIVERY_PERCENT, deliveryCharge, freeOnEveryOrder, couponDiscount, amountOff, couponLabel,
   cleanCode, isExpired, checkCoupon, buildBill, getSiteOffer
 };

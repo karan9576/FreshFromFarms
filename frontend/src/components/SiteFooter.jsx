@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { POLICIES } from '../data/policies';
-import { EMAIL, FSSAI_NO, GSTIN, PHONES } from '../data/company';
+import { EMAIL, FSSAI_NO, GSTIN, INSTAGRAM, PHONES } from '../data/company';
 
 // The footer on every shop page. prefetch={false}: otherwise the photos on those pages
 // start loading in the background while the shopper is still on this one.
@@ -35,6 +35,7 @@ export default function SiteFooter({ products = [] }) {
             <Link href="/contact">Contact us</Link>
             {PHONES.map((p) => <a key={p.tel} href={`tel:${p.tel}`}>{p.label}</a>)}
             <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+            <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">Instagram</a>
             <span className="ff-footer-reg"><img src="/fssai.webp" alt="FSSAI" width="80" height="80" loading="lazy" /> {FSSAI_NO}</span>
             <span className="ff-footer-reg"><img src="/gst.webp" alt="GST" width="100" height="80" loading="lazy" /> {GSTIN}</span>
           </div>

@@ -4,7 +4,7 @@ import { ArrowRight, Plus } from 'lucide-react';
 import { GUIDES, guideBySlug } from '../../../src/data/guides';
 import { fetchProduct } from '../../../src/lib/catalog';
 import { fetchMinOrder } from '../../../src/lib/settings';
-import { minOrderText } from '../../../src/data/delivery';
+import { grams, minOrderText, oneKiloText } from '../../../src/data/delivery';
 import { pic } from '../../../src/lib/img';
 import { SITE_URL, pageSocial } from '../../../src/lib/seo';
 
@@ -17,7 +17,6 @@ const WORDS = {
   hi: { home: 'होम', guides: 'गाइड', faqs: 'आम सवाल', sources: 'स्रोत', more: 'और गाइड', shop: 'हमारा कच्चा मखाना', text: 'बिहार का सादा मखाना, बिना कुछ मिलाए।', buy: (p) => `₹${p} से खरीदें`, see: 'पूरी जानकारी', other: 'Read in English', by: 'FreshFromFarms, भागलपुर', on: (d) => `${d} को अपडेट किया गया`, locale: 'hi-IN', pack: 'पैक', price: 'कीमत', per100: 'प्रति 100 ग्राम', perKg: 'प्रति किलो' },
 };
 
-const grams = (weight) => parseFloat(weight) * (/kg$/i.test(weight) ? 1000 : 1);
 const rupees = (n) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 
 export async function generateMetadata({ params }) {
@@ -50,6 +49,7 @@ export default async function GuidePage({ params }) {
     head: [t.pack, t.price, t.per100, t.perKg],
     rows: product.variants.map((v) => [v.weight, rupees(v.price), rupees(v.price / grams(v.weight) * 100), rupees(v.price / grams(v.weight) * 1000)]),
   };
+  const oneKilo = oneKiloText(product, minOrder);
   const url = `${SITE_URL}/guides/${g.slug}`;
   const org = { '@type': 'Organization', name: 'FreshFromFarms', url: SITE_URL, logo: { '@type': 'ImageObject', url: `${SITE_URL}/makhana_favicon.png` } };
   const jsonLd = [
@@ -106,6 +106,7 @@ export default async function GuidePage({ params }) {
             </div>
           )}
           {s.p?.map((p) => <p key={p}>{p}</p>)}
+          {s.ourPrices && oneKilo && <p><strong>For 1 kg:</strong> {oneKilo}.</p>}
           {s.ourPrices && minOrder > 1 && <p>{minOrderText(minOrder)}</p>}
           {s.steps && <ol>{s.steps.map((x) => <li key={x}>{x}</li>)}</ol>}
           {s.points && <ul>{s.points.map((x) => <li key={x}>{x}</li>)}</ul>}

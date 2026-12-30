@@ -7,7 +7,7 @@ const User = require('../models/User');
 const Order = require('../models/Order');
 const TtsUsage = require('../models/TtsUsage');
 const emailService = require('../services/emailService');
-const { FREE_DELIVERY_FROM, DELIVERY_PERCENT, deliveryCharge, couponLabel, amountOff, getSiteOffer } = require('../services/pricing');
+const { FREE_DELIVERY_FROM, DELIVERY_PERCENT, deliveryCharge, freeOnEveryOrder, couponLabel, amountOff, getSiteOffer } = require('../services/pricing');
 const { getMinOrderPacks } = require('../services/settings');
 const { RETURN_POLICY } = require('../data/returnPolicy');
 const { withReviewed } = require('./reviewController');
@@ -464,7 +464,7 @@ const minOrderRule = (packs) => {
 };
 
 // Rules added to the assistant's prompt when a customer talks to it on a voice call.
-const buildVoiceRules = (lang) => {
+const buildVoiceRules = (lang, alwaysFree) => {
   const language = lang === 'en' ? 'English' : 'Hindi';
   return `
 7. VOICE CALL MODE (this conversation is a spoken call through the "Call us" button on the website):
@@ -473,7 +473,7 @@ const buildVoiceRules = (lang) => {
    - Say amounts as "179 rupees" (or "179 रुपये"), never with the ₹ sign.
    - You are an AI assistant. If asked whether you are a human, say clearly that you are an AI assistant for FreshFromFarms.
    - Never ask for, repeat or accept card numbers, CVV, UPI PIN, OTP, bank details or passwords. If the customer starts to share them, stop them politely and say payment is only done on the secure checkout page.
-   - Delivery (from the website FAQ): orders are dispatched within 1 to 2 business days, and delivery then takes 2 to 5 business days depending on location. Delivery is free across India on orders of ${FREE_DELIVERY_FROM} rupees or more. Below that it is ${DELIVERY_PERCENT} percent of the order value.
+   - Delivery (from the website FAQ): orders are dispatched within 1 to 2 business days, and delivery then takes 2 to 5 business days depending on location. ${alwaysFree ? 'Delivery is free across India on every order.' : `Delivery is free across India on orders of ${FREE_DELIVERY_FROM} rupees or more. Below that it is ${DELIVERY_PERCENT} percent of the order value.`}
    - You cannot place, change or cancel orders on a call. Guide the customer to the website for that.
    - If the customer wants to talk to a person, wants a call back, or you cannot answer, offer a call back: ask them to tap the call back button on the screen ("Request a call back" in English, "कॉल बैक मँगवाएँ" in Hindi) and type their name and phone number. Do not collect phone numbers by voice.
    - Keep the strict grounding rule above. If you do not know, say so briefly and offer the call back.`;
@@ -517,7 +517,7 @@ ${products?.length
 
 3. Promotional Offers and Delivery:
    - Delivery time: orders are dispatched within 1 to 2 business days, and delivery then takes 2 to 5 business days depending on location.
-   - Delivery: free on orders of ${money(FREE_DELIVERY_FROM)} or more. Below that, delivery is ${DELIVERY_PERCENT}% of the order value (for example ${money(deliveryCharge(400))} on an order of ${money(400)}).
+   - Delivery: ${freeOnEveryOrder(minOrder, products) ? 'free across India on every order. There is no delivery charge.' : `free on orders of ${money(FREE_DELIVERY_FROM)} or more. Below that, delivery is ${DELIVERY_PERCENT}% of the order value (for example ${money(deliveryCharge(400))} on an order of ${money(400)}).`}
    - ${minOrderRule(minOrder)}
 ${offer
     ? `   - Coupon: code "${offer.code}" gives ${couponLabel(offer, money)}. The customer types it in the cart before paying.${offer.firstOrderOnly || offer.oncePerCustomer ? ' They must be signed in to use it.' : ''}\n   - This is the only coupon you may mention.`
@@ -579,6 +579,8 @@ exports.chatWithAssistant = async (req, res) => {
     const isVoice = req.body.mode === 'voice';
     const money = isVoice ? inSpokenRupees : inRupeeSign;
     const [products, offer, minOrder] = await Promise.all([loadCatalogue(), getSiteOffer(), loadMinOrder()]);
+    const alwaysFree = freeOnEveryOrder(minOrder, products);
+    const freeFrom = alwaysFree ? 'every order' : `orders of ${money(FREE_DELIVERY_FROM)} or more`;
     const dynamicPrompt = `${buildSystemPrompt(products, money, offer, minOrder)}
 
 6. Current Logged-In User Information:
@@ -596,7 +598,7 @@ Instructions regarding User's Orders:
     // Voice calls ("Call us" button): short spoken replies
     let promptForModel = dynamicPrompt;
     if (isVoice) {
-      promptForModel = `${dynamicPrompt}\n${buildVoiceRules(req.body.lang)}`;
+      promptForModel = `${dynamicPrompt}\n${buildVoiceRules(req.body.lang, alwaysFree)}`;
     }
 
     // 1. Check if Gemini API key is configured
@@ -731,10 +733,10 @@ Instructions regarding User's Orders:
         : "I can't load our prices right now. Please see the shop section of our website for current pack sizes and prices.";
     } else if (query.includes('coupon') || query.includes('discount') || query.includes('offer') || query.includes('promo')) {
       reply = offer
-        ? `Yes! Use the code **${offer.code}** in your cart to get **${couponLabel(offer, money)}**.${offer.firstOrderOnly || offer.oncePerCustomer ? ' Please sign in first.' : ''} Delivery is free on orders of ${money(FREE_DELIVERY_FROM)} or more.`
-        : `There is no coupon code right now. Delivery is free on orders of ${money(FREE_DELIVERY_FROM)} or more.`;
+        ? `Yes! Use the code **${offer.code}** in your cart to get **${couponLabel(offer, money)}**.${offer.firstOrderOnly || offer.oncePerCustomer ? ' Please sign in first.' : ''} Delivery is free on ${freeFrom}.`
+        : `There is no coupon code right now. Delivery is free on ${freeFrom}.`;
     } else if (query.includes('minimum') || query.includes('shipping') || query.includes('delivery') || query.includes('charge')) {
-      reply = `${minOrder > 1 ? `The minimum order is **${minOrder} packs**, in any mix of sizes. ` : minOrder === 1 ? 'There is no minimum order. ' : ''}Delivery is **free** on orders of **${money(FREE_DELIVERY_FROM)}** or more. Below that, delivery is ${DELIVERY_PERCENT}% of the order value. We dispatch within 1 to 2 business days, and delivery then takes 2 to 5 business days.`;
+      reply = `${minOrder > 1 ? `The minimum order is **${minOrder} packs**, in any mix of sizes. ` : minOrder === 1 ? 'There is no minimum order. ' : ''}Delivery is **free** on ${freeFrom}.${alwaysFree ? '' : ` Below that, delivery is ${DELIVERY_PERCENT}% of the order value.`} We dispatch within 1 to 2 business days, and delivery then takes 2 to 5 business days.`;
     } else if (query.includes('contact') || query.includes('phone') || query.includes('whatsapp') || query.includes('call') || query.includes('email')) {
       reply = "You can reach our support team here:\n" +
               "• **Phone/WhatsApp**: +91 9870415174 / +91 9576600246\n" +

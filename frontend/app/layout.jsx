@@ -21,18 +21,7 @@ export const metadata = {
     template: '%s | FreshFromFarms'
   },
   description: 'Buy 100% natural, water-cultivated Makhana (Indian Foxnuts / Water Lily Seeds) from Manihari, Bihar. Raw, preservative-free fox nuts with nothing added.',
-  keywords: [
-    'Makhana',
-    'Raw Makhana',
-    'Indian Foxnuts',
-    'Water Lily Seeds',
-    'Salted Makhana',
-    'Flavoured Makhana',
-    'Peri Peri Makhana',
-    'Bihar Foxnuts',
-    'Healthy Snacking',
-    'FreshFromFarms'
-  ],
+  keywords: ['Raw Makhana', 'Phool Makhana', 'Fox Nuts', 'Water Lily Seeds', 'Bihar Makhana', 'FreshFromFarms'],
   authors: [{ name: 'FreshFromFarms' }],
   creator: 'FreshFromFarms',
   publisher: 'FreshFromFarms',

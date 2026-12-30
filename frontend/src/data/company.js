@@ -13,4 +13,6 @@ export const whatsappUrl = (text) => `https://wa.me/${WHATSAPP.tel.slice(1)}?tex
 // Where we buy our makhana, and its size (1 suta is about 3.175 mm).
 export const SOURCE_PLACE = 'Manihari, in the Katihar district of Bihar';
 export const MAKHANA_SIZE = '5 suta and above (about 16 mm or wider)';
+// Profiles we run, used in the footer and in the data search engines read.
+export const INSTAGRAM = 'https://www.instagram.com/freshfromfarms.shop/';
 export const ADDRESS = 'Sabour Road, Ranitalab, Bhagalpur, Bihar 813210';

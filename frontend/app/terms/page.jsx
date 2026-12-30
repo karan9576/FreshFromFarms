@@ -1,8 +1,9 @@
 import PolicyPage from '../../src/components/PolicyPage';
 import { pageSocial } from '../../src/lib/seo';
+import { fetchCatalog } from '../../src/lib/catalog';
 import { fetchMinOrder } from '../../src/lib/settings';
 import { GRIEVANCE_SECTION } from '../../src/data/policies';
-import { DELIVERY_TEXT, DELIVERY_TIME_TEXT, minOrderText } from '../../src/data/delivery';
+import { deliveryText, DELIVERY_TIME_TEXT, freeOnEveryOrder, minOrderText } from '../../src/data/delivery';
 import { RETURNS_TEXT } from '../../src/data/returns';
 
 const title = 'Terms of Use';
@@ -17,12 +18,12 @@ export const metadata = {
 };
 
 export default async function Page() {
-  const minOrder = await fetchMinOrder();
+  const [minOrder, products] = await Promise.all([fetchMinOrder(), fetchCatalog()]);
   return (
     <PolicyPage
       title={title}
       path="/terms"
-      updated="29 December 2026"
+      updated="30 December 2026"
       intro="These terms apply when you use www.freshfromfarms.shop or order from it. By placing an order you agree to them."
       sections={[
         {
@@ -57,7 +58,7 @@ export default async function Page() {
             'Only one coupon can be used on an order. Coupons cannot be exchanged for cash.',
           ],
         },
-        { title: 'Delivery', points: [`${DELIVERY_TEXT} ${DELIVERY_TIME_TEXT}`] },
+        { title: 'Delivery', points: [`${deliveryText(freeOnEveryOrder(minOrder, products))} ${DELIVERY_TIME_TEXT}`] },
         { title: 'Returns and cancellations', points: [RETURNS_TEXT] },
         {
           title: 'Product and health information',

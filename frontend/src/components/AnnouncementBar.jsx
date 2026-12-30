@@ -3,9 +3,9 @@
 import React from 'react';
 import { FREE_DELIVERY_FROM } from '../data/delivery';
 
-export default function AnnouncementBar({ offer }) {
+export default function AnnouncementBar({ offer, alwaysFree = false }) {
   const announcements = [
-    `🚚 Free Delivery on Orders of ₹${FREE_DELIVERY_FROM} or More`,
+    alwaysFree ? '🚚 Free Delivery on Every Order' : `🚚 Free Delivery on Orders of ₹${FREE_DELIVERY_FROM} or More`,
     ...(offer ? [`🎉 ${offer.label}: use code ${offer.code}`] : []),
     '🌱 100% Natural | No Preservatives',
     '🌾 Raw Makhana, Direct From Bihar'

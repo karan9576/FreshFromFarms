@@ -6,7 +6,7 @@ import { fetchCatalog, fetchProduct } from '../../../src/lib/catalog';
 import { fetchMinOrder } from '../../../src/lib/settings';
 import { PRODUCT_INFO } from '../../../src/data/productInfo';
 import { RETURNS_SHORT } from '../../../src/data/returns';
-import { FREE_DELIVERY_FROM, deliveryCharge, minOrderText, DISPATCH_DAYS, TRANSIT_DAYS } from '../../../src/data/delivery';
+import { FREE_DELIVERY_FROM, deliveryCharge, deliveryText, freeOnEveryOrder, minOrderText, oneKiloText, DISPATCH_DAYS, TRANSIT_DAYS } from '../../../src/data/delivery';
 import { GUIDES } from '../../../src/data/guides';
 import { pic } from '../../../src/lib/img';
 import { jsonLd } from '../../../src/lib/jsonLd';
@@ -79,7 +79,7 @@ export async function generateMetadata(props) {
   return {
     title: { absolute: title },
     description,
-    keywords: [product.name, 'Raw Makhana', 'Buy Makhana Online', 'Bihar Foxnuts', 'Water Lily Seeds', 'Healthy Snacks', 'FreshFromFarms'],
+    keywords: [product.name, 'Raw Makhana', 'Buy Makhana Online', 'Bihar Foxnuts', 'Water Lily Seeds', 'Phool Makhana', 'FreshFromFarms'],
     alternates: { canonical: canonicalUrl },
     openGraph: { title, description, url: canonicalUrl, siteName: 'FreshFromFarms', images: [{ url: abs(product.image), alt: product.name }], type: 'website' },
     twitter: { card: 'summary_large_image', title, description, images: [abs(product.image)] },
@@ -88,8 +88,10 @@ export async function generateMetadata(props) {
 
 export default async function ProductDetailPage(props) {
   const { id } = await props.params;
-  const [product, minOrder] = await Promise.all([fetchProduct(id), fetchMinOrder()]);
+  const [product, minOrder, catalog] = await Promise.all([fetchProduct(id), fetchMinOrder(), fetchCatalog()]);
   if (!product) notFound();
+  const alwaysFree = freeOnEveryOrder(minOrder, catalog);
+  const oneKilo = oneKiloText(product, minOrder);
 
   const info = PRODUCT_INFO[product.slug];
   const { reviews } = product;
@@ -132,7 +134,7 @@ export default async function ProductDetailPage(props) {
       },
       shippingDetails: {
         '@type': 'OfferShippingDetails',
-        shippingRate: { '@type': 'MonetaryAmount', value: deliveryCharge(v.price * (minOrder || 1)), currency: 'INR' },
+        shippingRate: { '@type': 'MonetaryAmount', value: alwaysFree ? 0 : deliveryCharge(v.price * (minOrder || 1)), currency: 'INR' },
         shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
         deliveryTime: {
           '@type': 'ShippingDeliveryTime',
@@ -195,6 +197,7 @@ export default async function ProductDetailPage(props) {
 
             <div className="pp-specs">
               <div className="pp-spec"><span>Pack sizes</span><span>{product.variants.map((v) => `${v.weight}: ₹${v.price}`).join(' · ')}</span></div>
+              {oneKilo && <div className="pp-spec"><span>For 1 kg</span><span>{oneKilo}</span></div>}
               <div className="pp-spec"><span>Flavour</span><span>{product.flavour}</span></div>
               {product.highlights && product.category !== 'raw' && <div className="pp-spec"><span>Key nutrition</span><span>{product.highlights}</span></div>}
             </div>
@@ -222,7 +225,7 @@ export default async function ProductDetailPage(props) {
             </div>
 
             <div className="pp-perks">
-              <div className="pp-perk"><Truck size={18} /> Free delivery from ₹{FREE_DELIVERY_FROM}</div>
+              <div className="pp-perk"><Truck size={18} /> {alwaysFree ? 'Free delivery on every order' : `Free delivery from ₹${FREE_DELIVERY_FROM}`}</div>
               <div className="pp-perk"><BadgeCheck size={18} /> From Manihari, Bihar</div>
               <div className="pp-perk"><ShieldCheck size={18} /> FSSAI registered</div>
             </div>
@@ -243,7 +246,7 @@ export default async function ProductDetailPage(props) {
             <section>
               <h2>Questions about {product.name.toLowerCase()}</h2>
               <div className="ff-faq-list">
-                {[...info.faqs, ...(minOrder > 1 ? [{ q: 'Is there a minimum order?', a: `Yes. ${minOrderText(minOrder)}` }] : [])].map((f, i) => (
+                {[...info.faqs.map((f) => (f.delivery ? { ...f, a: `${f.a} ${deliveryText(alwaysFree)}` } : f)), ...(oneKilo ? [{ q: `How much does 1 kg of ${product.name.toLowerCase()} cost?`, a: `${oneKilo}.` }] : []), ...(minOrder > 1 ? [{ q: 'Is there a minimum order?', a: `Yes. ${minOrderText(minOrder)}` }] : [])].map((f, i) => (
                   <details key={f.q} className="ff-faq-item" open={i === 0}>
                     <summary><span>{f.q}</span><span className="ff-faq-icon"><Plus size={18} /></span></summary>
                     <p>{f.a}</p>
