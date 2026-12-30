@@ -6,6 +6,7 @@ import { ArrowRight, Check, Clock, MessageCircle, ShoppingBag } from 'lucide-rea
 import { useApp } from '../../../src/components/AppShell';
 import { whatsappUrl } from '../../../src/data/company';
 import { deliveryCharge } from '../../../src/data/delivery';
+import { trackView } from '../../../src/lib/track';
 
 // Price, pack size and add-to-cart for the product page.
 export default function ProductBuy({ product }) {
@@ -25,13 +26,19 @@ export default function ProductBuy({ product }) {
   }, []);
   const v = product.variants.find((x) => x.weight === weight) || product.variants[0];
 
+  // Once per opened page, with the pack size it opens on.
+  useEffect(() => {
+    trackView({ id: product.slug, name: product.name, weight: v.weight, price: v.price });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product.slug]);
+
   // Packs of anything count towards the minimum order.
   const inCart = cart.reduce((sum, i) => sum + i.quantity, 0);
   const missing = Math.max(0, minOrder - inCart);
   const cost = missing * v.price;
 
   const add = (count = 1) => {
-    for (let i = 0; i < count; i += 1) addToCart?.({ id: product.id, slug: product.slug, name: product.name, image: product.image }, v.weight, v.price);
+    addToCart?.({ id: product.id, slug: product.slug, name: product.name, image: product.image }, v.weight, v.price, count);
     setAdded(true);
     setTimeout(() => setAdded(false), 1600);
   };

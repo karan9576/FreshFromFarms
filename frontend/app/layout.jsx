@@ -8,6 +8,7 @@ import AppShell from '../src/components/AppShell';
 import { fetchCatalog } from '../src/lib/catalog';
 import { fetchOffer } from '../src/lib/offer';
 import { fetchMinOrder } from '../src/lib/settings';
+import { GA_ID, GA_SCRIPT } from '../src/lib/track';
 
 // Served from the shop's own address, so the page doesn't wait for Google's font server.
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], display: 'swap', variable: '--font-sans' });
@@ -97,20 +98,8 @@ export default async function RootLayout({ children }) {
     <html lang="en" className={`${sans.variable} ${serif.variable} ${poster.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: REFRESH_AT_TOP }} />
-        <Script
-          src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA_ID || 'G-RJD0MW8LK9'}`}
-          strategy="afterInteractive"
-        />
-        <Script id="google-analytics" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', '${process.env.NEXT_PUBLIC_GA_ID || 'G-RJD0MW8LK9'}', {
-              page_path: window.location.pathname,
-            });
-          `}
-        </Script>
+        <script dangerouslySetInnerHTML={{ __html: GA_SCRIPT }} />
+        <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
       </head>
       <body>
         <AppShell offer={offer} products={products} minOrder={minOrder}>

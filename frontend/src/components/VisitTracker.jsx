@@ -2,12 +2,14 @@
 
 import { useEffect } from 'react';
 import { getApiUrl } from '../utils/api';
+import { trackPage } from '../lib/track';
 
 // Tells the backend that a page was opened, for the visit figures in the admin overview.
 // It uses no cookie. The sign-in is sent only so that admins are left out of the count.
 export default function VisitTracker({ pathname }) {
   useEffect(() => {
     if (!pathname || pathname.startsWith('/admin') || pathname.startsWith('/login-success')) return;
+    trackPage();
     try {
       const token = localStorage.getItem('token');
       const params = new URLSearchParams(window.location.search);

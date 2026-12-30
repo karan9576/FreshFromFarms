@@ -16,6 +16,6 @@ export default async function sitemap() {
     { url: `${base}/bulk`, lastModified: new Date('2026-12-29'), changeFrequency: 'monthly', priority: 0.7 },
     { url: `${base}/about`, lastModified: new Date('2026-12-28'), changeFrequency: 'yearly', priority: 0.5 },
     { url: `${base}/contact`, lastModified: new Date('2026-12-28'), changeFrequency: 'yearly', priority: 0.5 },
-    ...POLICIES.map(({ href }) => ({ url: `${base}${href}`, lastModified: new Date({ '/returns': '2026-12-28', '/privacy': '2026-12-29' }[href] || '2026-12-30'), changeFrequency: 'yearly', priority: 0.3 })),
+    ...POLICIES.map(({ href }) => ({ url: `${base}${href}`, lastModified: new Date(href === '/returns' ? '2026-12-28' : '2026-12-30'), changeFrequency: 'yearly', priority: 0.3 })),
   ];
 }

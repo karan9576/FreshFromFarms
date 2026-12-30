@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import React, { useState, useEffect, createContext, useContext } from 'react';
+import React, { useState, useEffect, useRef, createContext, useContext } from 'react';
 import Navbar from './Navbar';
 import AnnouncementBar from './AnnouncementBar';
 import SiteFooter from './SiteFooter';
@@ -12,6 +12,7 @@ import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 
 import { getApiUrl } from '../utils/api';
+import { trackAdd, trackCheckout, trackPurchase } from '../lib/track';
 import { deliveryCharge, freeOnEveryOrder, FREE_DELIVERY_FROM } from '../data/delivery';
 import { RETURNS_SHORT } from '../data/returns';
 
@@ -161,7 +162,7 @@ export default function AppShell({ children, offer = null, products = [], minOrd
     }
   }, [cart]);
 
-  const addToCart = (product, weight, price) => {
+  const addToCart = (product, weight, price, count = 1) => {
     if (!product) return;
     const finalPrice = typeof price === 'number' && !isNaN(price) ? price : (product.price || 199);
     const finalWeight = weight || '100g';
@@ -171,12 +172,13 @@ export default function AppShell({ children, offer = null, products = [], minOrd
       if (existingItem) {
         return prevCart.map(item => 
           item.id === product.id && item.weight === finalWeight 
-            ? { ...item, quantity: item.quantity + 1, price: finalPrice }
+            ? { ...item, quantity: item.quantity + count, price: finalPrice }
             : item
         );
       }
-      return [...prevCart, { ...product, weight: finalWeight, price: finalPrice, quantity: 1 }];
+      return [...prevCart, { ...product, weight: finalWeight, price: finalPrice, quantity: count }];
     });
+    trackAdd({ id: product.slug || product.id, name: product.name, weight: finalWeight, price: finalPrice, quantity: count });
 
     // Cart item added silently without opening drawer
   };
@@ -195,6 +197,13 @@ export default function AppShell({ children, offer = null, products = [], minOrd
 
   const removeFromCart = (id, weight) => {
     setCart(prevCart => prevCart.filter(item => !(item.id === id && item.weight === weight)));
+  };
+
+  // The "Add 3" button in the cart, for a cart below the minimum order.
+  const addMissingPacks = () => {
+    const last = cart[cart.length - 1];
+    updateQuantity(last.id, last.weight, missingPacks);
+    trackAdd({ id: last.slug || last.id, name: last.name, weight: last.weight, price: last.price, quantity: missingPacks });
   };
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -270,7 +279,13 @@ export default function AppShell({ children, offer = null, products = [], minOrd
     });
   };
 
-  const finishOrder = () => {
+  // The items as the server priced them, for the shop events. It answers in the order of the cart.
+  const eventItems = (items) => cart.map((c, n) => ({ id: c.slug || c.id, name: c.name, weight: c.weight, quantity: c.quantity, price: items?.[n]?.price ?? c.price }));
+  const startedCart = useRef(''); // closing the payment window and trying again is still one checkout
+
+  const finishOrder = (order, paid) => {
+    trackPurchase(paid.orderId, paid.total ?? (order.amount ? order.amount / 100 : bill.total), eventItems(paid.items));
+    startedCart.current = '';
     setCheckoutStep('success');
     setTimeout(() => {
       setCart([]);
@@ -334,7 +349,7 @@ export default function AppShell({ children, offer = null, products = [], minOrd
       const order = orderResponse.data;
       // An earlier payment for this cart had gone through without being confirmed: it is now
       if (order.alreadyPaid) {
-        finishOrder();
+        finishOrder(order, order);
         return;
       }
       let paid = false;
@@ -367,7 +382,7 @@ export default function AppShell({ children, offer = null, products = [], minOrd
             });
             
             if (verifyRes.status === 200) {
-              finishOrder();
+              finishOrder(order, verifyRes.data);
             } else {
               alert('Payment signature verification failed.');
               setCheckoutStep('idle');
@@ -391,6 +406,11 @@ export default function AppShell({ children, offer = null, products = [], minOrd
       setCheckoutStep('idle');
       const rzp = new window.Razorpay(options);
       rzp.open();
+      const thisCart = JSON.stringify(orderLines);
+      if (startedCart.current !== thisCart) {
+        startedCart.current = thisCart;
+        trackCheckout(order.amount / 100, eventItems(order.items));
+      }
 
     } catch (err) {
       console.error('Checkout Error:', err);
@@ -561,7 +581,7 @@ export default function AppShell({ children, offer = null, products = [], minOrd
             {missingPacks > 0 && (
               <div className="ffc-min" role="status">
                 <span>Minimum order is {minOrder} packs. Add {missingPacks} more to check out.</span>
-                <button type="button" onClick={() => updateQuantity(cart[cart.length - 1].id, cart[cart.length - 1].weight, missingPacks)}>Add {missingPacks}</button>
+                <button type="button" onClick={addMissingPacks}>Add {missingPacks}</button>
               </div>
             )}
             <button

@@ -110,7 +110,7 @@ exports.createOrder = async (req, res) => {
     }
 
     const { instance, keyId } = getRazorpayInstance();
-    const reply = (order) => res.json({ ...order, key: keyId, timeout: couponHold.PAY_WINDOW_SEC });
+    const reply = (order) => res.json({ ...order, items: priced.items, key: keyId, timeout: couponHold.PAY_WINDOW_SEC });
 
     const cartKey = crypto.createHash('sha256').update(JSON.stringify([priced.items, bill.total])).digest('hex');
     const hold = await couponHold.acquire({ coupon: bill.rules, user: req.user, cartKey });
@@ -126,8 +126,8 @@ exports.createOrder = async (req, res) => {
         const { items = [] } = await instance.orders.fetchPayments(open.id);
         const payment = items.find((p) => p.status === 'captured');
         if (payment && shipping) {
-          const { orderId } = await recordPaidOrder({ razorpayOrderId: open.id, razorpayPaymentId: payment.id, shipping, cartItems: req.body.cartItems, user: req.user, instance });
-          if (orderId) return res.json({ alreadyPaid: true, orderId });
+          const result = await recordPaidOrder({ razorpayOrderId: open.id, razorpayPaymentId: payment.id, shipping, cartItems: req.body.cartItems, user: req.user, instance });
+          if (result.orderId) return res.json({ alreadyPaid: true, ...result });
         }
         return res.status(400).json({ message: 'You have already paid for this cart. Please contact support so we can confirm your order.' });
       }
@@ -220,12 +220,19 @@ const paidBill = async (razorpayOrderId, cartItems, instance) => {
   return { items: priced.items, total: paid.amount / 100, discount, delivery, couponCode: notes.coupon || undefined };
 };
 
-// Saves the order for a payment that has gone through, once. Returns { orderId } or { error }.
+// What the browser is told about a saved order: its number, what was paid and for what.
+const saved = (order) => ({
+  orderId: order._id,
+  total: order.totalAmount,
+  items: order.items.map(({ name, weight, price, quantity }) => ({ name, weight, price, quantity }))
+});
+
+// Saves the order for a payment that has gone through, once. Returns saved(order) or { error }.
 const recordPaidOrder = async ({ razorpayOrderId, razorpayPaymentId, shipping, cartItems, user, instance }) => {
   // A payment can only create one order
   const existing = await Order.findOne({ razorpayOrderId: razorpayOrderId });
   if (existing) {
-    return { orderId: existing._id };
+    return saved(existing);
   }
 
   if (!shippingIsValid(shipping)) {
@@ -258,7 +265,7 @@ const recordPaidOrder = async ({ razorpayOrderId, razorpayPaymentId, shipping, c
   } catch (err) {
     if (err && err.code === 11000) {
       const already = await Order.findOne({ razorpayOrderId: razorpayOrderId });
-      if (already) return { orderId: already._id };
+      if (already) return saved(already);
     }
     throw err;
   }
@@ -296,7 +303,7 @@ const recordPaidOrder = async ({ razorpayOrderId, razorpayPaymentId, shipping, c
     console.error('Error triggering order confirmation email notification:', err);
   }
 
-  return { orderId: newOrder._id };
+  return saved(newOrder);
 };
 
 exports.verifyPayment = async (req, res) => {
@@ -322,7 +329,7 @@ exports.verifyPayment = async (req, res) => {
         instance
       });
       if (result.error) return res.status(400).json({ message: result.error });
-      return res.json({ message: 'Payment verified successfully', orderId: result.orderId });
+      return res.json({ message: 'Payment verified successfully', ...result });
     } else {
       return res.status(400).json({ message: 'Invalid signature sent!' });
     }

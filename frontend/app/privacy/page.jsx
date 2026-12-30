@@ -19,7 +19,7 @@ export default function Page() {
     <PolicyPage
       title={title}
       path="/privacy"
-      updated="29 December 2026"
+      updated="30 December 2026"
       intro="This page explains what information we collect when you use our website, why we need it, and the choices you have. We do not sell your personal information."
       sections={[
         {
@@ -31,7 +31,8 @@ export default function Page() {
             'Reviews: the stars, words and name you give when you review a product. If we approve the review, these are shown on the product page to everyone, with the date. Your email address and order are not shown.',
             'WhatsApp: if you order or ask a question there, your phone number and what you send us.',
             'Chat and voice assistant: what you type or say to it.',
-            'Technical information: your IP address, which we use to block misuse and count visits, and usage information from Google Analytics, such as the pages you open and your device type.',
+            'Technical information: your IP address, which we use to block misuse and count visits, and usage information from Google Analytics and the Meta Pixel, such as the pages you open and your device type.',
+            'Shopping activity: the products you view or add to your cart, when you start to pay, and the order number, items and amount of a paid order. We send these to Google Analytics and, through the Meta Pixel, to Meta. We do not include your name, phone number, email or address.',
             'Visit counts: the pages opened, the type of device and the kind of website visitors came from, such as Google. We keep these only as daily totals, without your name or IP address.',
           ],
         },
@@ -48,6 +49,7 @@ export default function Page() {
             'To apply coupon rules, such as one use per customer, and to prevent fraud and misuse.',
             'To send offers, if you signed up for them.',
             'To understand how the website is used and improve it.',
+            'To see which advertisements lead to orders, and to show our advertisements on Google, Facebook and Instagram.',
             'To keep the tax and business records the law requires.',
           ],
         },
@@ -58,6 +60,7 @@ export default function Page() {
             'Delivery partners, who need your name or order details, phone number and address to deliver.',
             'Brevo, which sends our emails.',
             'Google, for sign-in, website analytics, fonts and the chat and voice assistant.',
+            'Meta (Facebook and Instagram), through the Meta Pixel, for measuring and showing advertisements.',
             'WhatsApp (Meta), if you choose to message us there.',
             'Vercel and MongoDB, which host our website and database.',
             'A postal PIN code service, which receives only the PIN code you type so we can fill in your city and state.',
@@ -79,7 +82,7 @@ export default function Page() {
           title: 'Cookies and browser storage',
           points: [
             'Your browser stores your cart and, if you sign in, your login, so they are still there when you come back.',
-            'Google Analytics uses cookies to count visits. You can block or delete cookies in your browser settings, and the shop will still work.',
+            'Google Analytics uses cookies to count visits, and the Meta Pixel uses cookies to link visits and orders to our advertisements. You can block or delete cookies in your browser settings, and the shop will still work.',
           ],
         },
         {
