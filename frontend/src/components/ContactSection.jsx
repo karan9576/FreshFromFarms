@@ -53,7 +53,7 @@ export default function ContactSection({ page = false }) {
               <span className="ff-ccard-icon"><Mail size={18} /></span>
               <div>
                 <h3>Email support</h3>
-                <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+                <a href={`mailto:${EMAIL}`}>{EMAIL.split('@')[0]}@<wbr />{EMAIL.split('@')[1]}</a>
               </div>
             </div>
             {page && (

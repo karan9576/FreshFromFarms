@@ -340,7 +340,11 @@ export default function Home({ initialProducts }) {
   // The raw makhana section follows the live product: real price, sizes and stock.
   const rawProduct = products.find((p) => p.slug === 'raw-makhana');
 
-  const filteredProducts = activeCategory === 'all' ? products : products.filter(p => p.category === activeCategory);
+  // Only flavours with a product get a tab, so no tab opens an empty shelf. One kind only: no tabs.
+  const tabs = [['raw', 'Raw'], ['salted', 'Salted'], ['flavoured', 'Flavoured']].filter(([key]) => products.some((p) => p.category === key));
+  if (tabs.length) tabs.unshift(['all', 'All']);
+  const shownCategory = tabs.some(([key]) => key === activeCategory) ? activeCategory : 'all';
+  const filteredProducts = shownCategory === 'all' ? products : products.filter(p => p.category === shownCategory);
 
   // The five pouches at the top show only the products visible in the admin
   // panel, spread evenly so both sides mirror each other. Left to right the
@@ -378,8 +382,6 @@ export default function Home({ initialProducts }) {
       { cls: 'p-peri', img: '/packs/periperi.webp', alt: '', label: 'Shop Peri Peri Makhana', onClick: () => handlePouchClick('flavoured') },
       { cls: 'p-raw', img: '/packs/raw.webp', alt: 'FreshFromFarms Foxnuts Makhana 200g pack', label: 'See our Foxnuts Makhana', onClick: () => scrollTo('raw') },
     ];
-
-  const tabs = [['all', 'All'], ['raw', 'Raw'], ['salted', 'Salted'], ['flavoured', 'Flavoured']];
 
   return (
     <div className="ff-home">
@@ -503,19 +505,19 @@ export default function Home({ initialProducts }) {
               <h2 className="ff-h2">Pick your <em>crunch.</em></h2>
               <p className="ff-lead">Our pure Foxnuts Makhana comes first. Roasted &amp; seasoned flavours are on their way.</p>
             </div>
-            <div className="ff-tabs" role="tablist" aria-label="Filter products">
+            {tabs.length > 2 && <div className="ff-tabs" role="tablist" aria-label="Filter products">
               {tabs.map(([key, label]) => (
                 <button
                   key={key}
                   role="tab"
-                  aria-selected={activeCategory === key}
-                  className={`ff-tab ${activeCategory === key ? 'is-active' : ''}`}
+                  aria-selected={shownCategory === key}
+                  className={`ff-tab ${shownCategory === key ? 'is-active' : ''}`}
                   onClick={() => setActiveCategory(key)}
                 >
                   {label}
                 </button>
               ))}
-            </div>
+            </div>}
           </div>
 
           <div className="ff-grid">

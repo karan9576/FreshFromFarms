@@ -244,8 +244,8 @@ export default function MyOrders() {
           </form>
 
           <div style={{ textAlign: 'center', marginTop: '1.5rem', borderTop: '1px solid rgba(12, 56, 35, 0.1)', paddingTop: '1.5rem' }}>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Registered user? </span>
-            <a href="/login" style={{ fontSize: '0.85rem', color: 'var(--primary-color)', fontWeight: 700, textDecoration: 'none' }}>Sign In with Google</a>
+            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Have an account? </span>
+            <a href="/login" style={{ fontSize: '0.85rem', color: 'var(--primary-color)', fontWeight: 700, textDecoration: 'none' }}>Sign In</a>
           </div>
         </div>
 

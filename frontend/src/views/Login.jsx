@@ -247,7 +247,7 @@ export default function Login({ setUser }) {
             <p style={{ color: 'var(--text-muted)', marginBottom: '2rem', fontSize: '0.9rem', textAlign: 'center', lineHeight: '1.4' }}>
               {isSignUp 
                 ? 'Sign up to shop Indian foxnuts and track checkout progress.' 
-                : 'Sign in to access your customer dashboard or admin panel.'}
+                : 'Sign in to see your orders and check out faster.'}
             </p>
             
             {(errorType || localError) && (

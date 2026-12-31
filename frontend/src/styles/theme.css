@@ -1099,7 +1099,7 @@ body {
   color: var(--ff-lime);
 }
 .ff-ccard h3 { font-size: 0.95rem; font-weight: 800; margin-bottom: 0.3rem; letter-spacing: -0.01em; }
-.ff-ccard a { display: block; color: var(--ff-terra); font-weight: 700; font-size: 0.92rem; text-decoration: none; word-break: break-word; line-height: 1.6; }
+.ff-ccard a { display: block; color: var(--ff-terra); font-weight: 700; font-size: 0.92rem; text-decoration: none; overflow-wrap: break-word; line-height: 1.6; }
 .ff-ccard a:hover { text-decoration: underline; }
 .ff-reg { display: flex; align-items: center; gap: 0.55rem; font-size: 0.9rem; margin-top: 0.4rem; color: var(--ff-ink); }
 .ff-reg img { height: 20px; width: auto; }
@@ -1631,8 +1631,9 @@ body {
 
 /* Chat assistant on small screens */
 @media (max-width: 640px) {
-  .ff-chatbot { bottom: 16px !important; right: 16px !important; }
-  .ff-chatbot-toggle { width: 52px !important; height: 52px !important; }
+  .ff-chatbot { bottom: 16px !important; right: 10px !important; }
+  .ff-chatbot-toggle { width: 48px !important; height: 48px !important; }
+  .ff-hero-cta { margin-right: 48px; } /* keeps clear of the call and chat buttons */
   .ff-chatbot-panel {
     position: fixed !important;
     left: 12px !important; right: 12px !important; bottom: 80px !important;
@@ -1655,6 +1656,7 @@ body {
   .ff-making-steps {
     display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 1rem;
     margin: 0 calc(-1 * var(--ff-gutter, 1.25rem)); padding: 0 var(--ff-gutter, 1.25rem) 0.5rem;
+    scroll-padding-left: var(--ff-gutter, 1.25rem);
     scrollbar-width: none;
   }
   .ff-making-steps::-webkit-scrollbar { display: none; }
