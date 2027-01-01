@@ -69,7 +69,7 @@ export const GUIDES = [
     lang: 'hi',
     pair: 'how-makhana-is-made',
     title: 'मखाना कैसे बनता है',
-    seoTitle: 'मखाना कैसे बनता है? तालाब से पैकेट तक पूरी प्रक्रिया',
+    seoTitle: 'Makhana Kaise Banta Hai? मखाना कैसे बनता है',
     description: 'मखाना कैसे बनता है, आसान भाषा में: तालाब से बीज निकालना, धूप में सुखाना, छँटाई, दो बार भूनना और हाथ से फोड़ना। बिहार की असली तस्वीरों के साथ।',
     image: '/farm/drying-4.webp',
     imageAlt: 'बिहार में धूप में सूखते मखाने के बीज',
