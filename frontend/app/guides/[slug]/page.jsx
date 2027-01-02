@@ -116,7 +116,7 @@ export default async function GuidePage({ params }) {
               <figcaption>{s.img.caption}</figcaption>
             </figure>
           )}
-          {s.video && <video src={s.video.src} poster={s.video.poster} aria-label={s.video.label} width="576" height="1024" controls muted playsInline loop preload="none" />}
+          {s.video && <video src={s.video.src} poster={s.video.poster} aria-label={s.video.label} width="720" height="1280" controls muted playsInline loop preload="none" />}
         </section>
         );
       })}
