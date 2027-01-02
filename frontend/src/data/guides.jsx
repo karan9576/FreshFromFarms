@@ -50,7 +50,6 @@ export const GUIDES = [
       {
         title: '6. Popped by hand',
         p: ['This is the hard part. A few hot seeds are placed on a flat surface and struck once with a wooden mallet. The shell breaks and the kernel puffs up at once. It has to be done within seconds, while the seed is still hot.'],
-        video: { src: '/farm/popping-hands.mp4', poster: '/farm/popping-hands-poster.webp', label: 'Makhana being popped by hand with a wooden mallet' },
       },
       {
         title: '7. Sorted and packed',
@@ -102,7 +101,6 @@ export const GUIDES = [
       {
         title: '6. हाथ से फोड़ना',
         p: ['यह सबसे मुश्किल काम है। कुछ गरम बीज सपाट जगह पर रखकर लकड़ी के हथौड़े से एक चोट मारी जाती है। छिलका टूटता है और दाना तुरंत फूल जाता है। यह कुछ ही सेकंड में करना होता है, जब तक बीज गरम रहे।'],
-        video: { src: '/farm/popping-hands.mp4', poster: '/farm/popping-hands-poster.webp', label: 'लकड़ी के हथौड़े से हाथ से फोड़ा जाता मखाना' },
       },
       {
         title: '7. सफाई, छँटाई और पैकिंग',
